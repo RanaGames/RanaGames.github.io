@@ -23570,5 +23570,23 @@ body.show-menu #bottomNav .bn-item.bn-active .bn-icon{color:#ffe0a0!important;}
 #mainMenu #customBtn .g-icon{font-size:0!important;} #mainMenu #customBtn .g-icon::before{content:"";display:block;width:18px;height:18px;background:currentColor;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4%206h16M4%2012h16M4%2018h16%22%2F%3E%3Ccircle%20cx%3D%228%22%20cy%3D%226%22%20r%3D%222%22%20fill%3D%22%23101725%22%2F%3E%3Ccircle%20cx%3D%2216%22%20cy%3D%2212%22%20r%3D%222%22%20fill%3D%22%23101725%22%2F%3E%3Ccircle%20cx%3D%2210%22%20cy%3D%2218%22%20r%3D%222%22%20fill%3D%22%23101725%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat;-webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4%206h16M4%2012h16M4%2018h16%22%2F%3E%3Ccircle%20cx%3D%228%22%20cy%3D%226%22%20r%3D%222%22%20fill%3D%22%23101725%22%2F%3E%3Ccircle%20cx%3D%2216%22%20cy%3D%2212%22%20r%3D%222%22%20fill%3D%22%23101725%22%2F%3E%3Ccircle%20cx%3D%2210%22%20cy%3D%2218%22%20r%3D%222%22%20fill%3D%22%23101725%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat;}
 #mainMenu #aboutBtn .g-icon{font-size:0!important;} #mainMenu #aboutBtn .g-icon::before{content:"";display:block;width:18px;height:18px;background:currentColor;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%229%22%2F%3E%3Cpath%20d%3D%22M12%2011v6M12%207h.01%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat;-webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%229%22%2F%3E%3Cpath%20d%3D%22M12%2011v6M12%207h.01%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat;}
 </style>
+<style id="kd-menu-fix">
+/* Menu fit fix (2026-11-29): the Royal Art hero poster was 39svh tall and pushed
+   the Shop/About row behind the bottom nav; the toast rendered as a huge oval
+   covering menu cards. CSS-only: poster capped + cover-cropped, rows tightened,
+   toast shrunk to a slim pill floating above the nav. No logic/saves touched. */
+#mainMenu .menu-hero{height:min(23svh,200px)!important;margin:0 0 7px!important;}
+#mainMenu .menu-hero::before{background-size:cover!important;background-position:center 16%!important;}
+#mainMenu .menu-topbar{margin:2px 0 6px!important;}
+#mainMenu #nxQpBtn{min-height:50px!important;}
+#mainMenu #nxQpBlock{gap:5px!important;}
+#mainMenu .ri-heading{margin:6px 2px 0!important;}
+#mainMenu .g-opts{gap:6px!important;}
+#mainMenu .g-opts>.gbtn{min-height:66px!important;padding:7px 10px!important;}
+#mainMenu .g-trirow .gbtn{min-height:48px!important;}
+#mainMenu .radiobar{min-height:36px!important;}
+.toast{font-size:13px!important;line-height:1.35!important;padding:8px 14px!important;width:min(84vw,340px)!important;max-width:84vw!important;bottom:calc(74px + env(safe-area-inset-bottom))!important;pointer-events:none!important;}
+</style>
+
 </body>
 </html>
