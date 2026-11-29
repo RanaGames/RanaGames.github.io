@@ -7084,8 +7084,8 @@ function genFaces(){
    landing in their slots instead of vanishing. The overlay stays
    pointer-events:none and absolutely positioned — it never reflows
    the board. */
-var ROLL_HOLD_MS = 1000; /* halved from 2000 — settled dice stay readable half as long */
-var ROLL_HOLD_CAP_MS = 3250; /* halved from 6500 — the overlay never lingers past this */
+var ROLL_HOLD_MS = 500; /* 2026-11-29: half a second less on screen, at the user's request */
+var ROLL_HOLD_CAP_MS = 2750; /* 2026-11-29: cap cut by the same half second */
 var ROLL_FADE_MS = 440;
 var _rollOverlay = { gen: 0, settled: false, acted: false, settledAt: 0, dismissing: false, holdTimer: null, capTimer: null, count: 0 };
 function _rollOverlayReduced(){
