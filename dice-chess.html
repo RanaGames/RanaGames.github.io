@@ -23812,6 +23812,32 @@ body.kd-priv #setupScreen #srvBox .row:has(> #srvJoinBtn){display:none !importan
 body.kd-priv #setupScreen #srvBox .row:has(> #srvQueueBtn){display:none !important;}
 body.kd-priv #setupScreen #startBtn{display:none !important;}
 </style>
+<style id="kd-srv-page">
+/* Server Rooms page (2026-11-29): the whole live box — server rooms,
+   friend (P2P) rooms, room chat — exists ONLY on the page opened by
+   the Server Rooms button (body.kd-srv) or on the standalone private
+   page (body.kd-priv, subset). The plain Live setup page keeps just
+   the match settings: name, match type, stake, timer, Start. */
+#setupScreen #liveBox{display:none !important;}
+body.kd-srv #setupScreen #liveBox{display:block !important;}
+body.kd-priv #setupScreen #liveBox{display:block !important;}
+body.kd-priv #setupScreen .p2pbox{display:none !important;}
+body.kd-priv #setupScreen .chatentry{display:none !important;}
+</style>
+<style id="kd-custom-move">
+/* Custom settings live ONLY under Private Match (2026-11-29): the
+   Custom category leaves the battle picker and the Custom Game
+   button leaves the main menu. The Private Match page gains a
+   Custom Rules box that opens the same settings sheet the Custom
+   mode always opened. */
+[data-nx-cat="custom"]{display:none !important;}
+#customBtn{display:none !important;}
+#kdPrivCustomBox{display:none;}
+body.kd-priv #kdPrivCustomBox{display:block;}
+#kdPrivCustomBtn{width:100%;}
+</style>
+
+
 
 
 
@@ -23841,6 +23867,12 @@ body.kd-priv #setupScreen #startBtn{display:none !important;}
   function kdGoSrv(target){
     try { document.body.classList.remove("show-nxplay"); } catch(e){}
     try { enterModeFromMenu("live"); } catch(e){}
+    try {
+      document.body.classList.remove("kd-priv");
+      document.body.classList.add("kd-srv");
+      var t = document.getElementById("setupTitle");
+      if (t && target === document.getElementById("srvBox")) t.textContent = "Server Rooms";
+    } catch(e){}
     setTimeout(function(){
       var t = target || document.getElementById("srvBox");
       if (t && t.scrollIntoView) t.scrollIntoView({ block: "start" });
@@ -23909,19 +23941,44 @@ body.kd-priv #setupScreen #startBtn{display:none !important;}
         try { document.body.classList.remove("show-nxplay"); } catch(e){}
         try { enterModeFromMenu("live"); } catch(e){}
         try {
+          document.body.classList.remove("kd-srv");
           document.body.classList.add("kd-priv");
           var t = document.getElementById("setupTitle");
           if (t) t.textContent = "Create Private Match";
           window.scrollTo(0, 0);
         } catch(e){}
       }
+      setInterval(function(){
+        try {
+          if (!document.body.classList.contains("show-setup")) return;
+          if (document.body.classList.contains("kd-srv") || document.body.classList.contains("kd-priv")) return;
+          var w = document.getElementById("srvWaitRoom");
+          if (w && getComputedStyle(w).display !== "none" && w.getBoundingClientRect().height > 0) document.body.classList.add("kd-srv");
+        } catch(e){}
+      }, 600);
       document.addEventListener("click", function(ev){
         try {
           var el = ev.target;
-          if (el && el.closest && el.closest("#setupBack, #srvWaitLeaveBtn, #srvLeaveBtn, [data-menu-mode], .backtomenu")) document.body.classList.remove("kd-priv");
+          if (el && el.closest && el.closest("#setupBack, #srvWaitLeaveBtn, #srvLeaveBtn, [data-menu-mode], .backtomenu")){ document.body.classList.remove("kd-priv"); document.body.classList.remove("kd-srv"); }
         } catch(e){}
       }, true);
       setInterval(function(){
+        try {
+          if (typeof NX !== "undefined" && NX && NX.category === "custom"){
+            NX.category = "classic"; NX.modeId = "normal";
+            if (document.body.classList.contains("show-nxplay") && typeof nxRenderPlay === "function") nxRenderPlay();
+          }
+          if (!document.getElementById("kdPrivCustomBox")){
+            var vb = document.getElementById("variantBox");
+            if (vb && vb.parentNode){
+              var box = document.createElement("div");
+              box.className = "variantbox"; box.id = "kdPrivCustomBox";
+              box.innerHTML = '<div class="vtitle">Custom Rules</div><button type="button" id="kdPrivCustomBtn">Custom Rules — your setup, your way</button>';
+              vb.parentNode.insertBefore(box, vb.nextSibling);
+              document.getElementById("kdPrivCustomBtn").addEventListener("click", function(){ try { nxOpenSheet(); } catch(e){} });
+            }
+          }
+        } catch(e){}
         try {
           var vis = step2.style.display !== "none" && step2.getBoundingClientRect().height > 0;
           var line = (document.getElementById("nxOppLine") || {}).textContent || "";
