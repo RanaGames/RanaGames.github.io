@@ -7465,7 +7465,7 @@ function handleRemoteRoll(data){
       G.diceUsed = [false,false,false];
       G.activeDie = null; G.roll = null; G.rollMoves = []; G.selected = null;
       G.phase = "await-move";
-      setStatus("<b>" + escHtml(who) + " rolled</b> " + faces.map(dieDescribe).join(" · ") + ".");
+      setStatus("Tap a die to spend it, in any order you like.");
       renderBoard();
     }
   }, faces, rollerCol);
@@ -7496,9 +7496,7 @@ function settleRolls(faces){
   G.diceUsed=faces.map(function(){ return false; }); G.activeDie=null; G.roll=null; G.rollMoves=[]; G.selected=null;
   G.aiPlan=null;
   G.phase="await-move";
-  var who = escHtml(playerName(G.st.turn));
-  setStatus("<b>" + who + " rolled</b> " + faces.map(dieDescribe).join(" · ") +
-    ". Tap a die to spend it, in any order you like.");
+  setStatus("Tap a die to spend it, in any order you like.");
   renderBoard();
   broadcastState();
   if (G.variant==="guard" && G.guardTurnInCheck) guardAfterRoll();
@@ -12163,7 +12161,6 @@ document.getElementById("setupBack").addEventListener("click", function(){
   document.body.classList.add("show-menu");
   closeInfoScreens();
   document.body.classList.add("show-menu");
-  document.body.classList.add((G.mode==="live" || G.mode==="link") ? "show-online" : "show-offline");
   window.scrollTo(0,0);
 });
 document.getElementById("setupLoadBtn").addEventListener("click", function(){
@@ -12459,7 +12456,6 @@ function srvExitToLobby(notice){
     document.body.classList.add("show-menu");
     closeInfoScreens();
   }
-  document.body.classList.add("show-online");
   window.scrollTo(0, 0);
   if (notice){
     srvSetStatus("Server: " + notice, "");
@@ -14534,7 +14530,6 @@ function qpGoOnlineMenu(){
   document.body.classList.add("show-menu");
   closeInfoScreens();
   document.body.classList.add("show-menu");
-  document.body.classList.add("show-online");
   window.scrollTo(0,0);
 }
 function qpStartQuickPlay(queueClass){
@@ -16656,7 +16651,7 @@ function trnOpen(){
 }
 function trnBackToOnline(){
   closeInfoScreens();
-  document.body.classList.add("show-online");
+  document.body.classList.add("show-menu");
   window.scrollTo(0,0);
 }
 function trnShowLobbyView(){
@@ -18152,7 +18147,6 @@ function viewsExitToOnline(){
   document.body.classList.remove("playing");
   document.body.classList.add("show-menu");
   closeInfoScreens();
-  document.body.classList.add("show-online");
   try{ resetGameOnly(); }catch(e){}
   try{ var b = document.getElementById("board"); if (b) b.inert = false; }catch(e){}
   window.scrollTo(0,0);
@@ -23696,15 +23690,18 @@ body.show-about::before,body.show-learn::before{content:"";position:fixed;inset:
 body.playing .utilrow .endturnbtn{width:auto;flex:0 1 auto;margin:0;margin-top:0;padding:6px 9px;font-size:11.5px;font-weight:800;border-radius:9px;white-space:nowrap;align-self:stretch;}
 </style>
 <style id="kd-flip-fix">
-/* Local 2 Players screen flip (2026-11-29): on Black's turn the whole
-   match view rotates 180 degrees for the player sitting opposite.
-   The wrap already fills the screen, so rotating it about its centre
-   changes nothing's size or position — taps follow the transform.
-   Only while playing; clears itself when the match ends or is left. */
-body.playing .wrap{transition:transform .55s cubic-bezier(.22,.82,.24,1);}
-body.playing.kd-flip180 .wrap{transform:rotate(180deg);}
-html.reduce-motion body.playing .wrap{transition:none;}
-@media (prefers-reduced-motion: reduce){body.playing .wrap{transition:none;}}
+/* Local 2 Players screen flip (2026-11-29, corrected same day): on
+   Black's turn everything EXCEPT the board rotates 180 degrees, so
+   two players can sit facing each other with the phone still between
+   them. Each section around the board (header, player bars, dice
+   dock, status, button row) flips in its own place; the board itself
+   is never transformed at all — it stays exactly where it was, like
+   a real board on a table. Only while playing; clears itself when
+   the match ends or is left. */
+body.playing .wrap > header.top,body.playing #boardStage > :not(.boardframe){transition:transform .55s cubic-bezier(.22,.82,.24,1);}
+body.playing.kd-flip180 .wrap > header.top,body.playing.kd-flip180 #boardStage > :not(.boardframe){transform:rotate(180deg);}
+html.reduce-motion body.playing .wrap > header.top,html.reduce-motion body.playing #boardStage > :not(.boardframe){transition:none;}
+@media (prefers-reduced-motion: reduce){body.playing .wrap > header.top,body.playing #boardStage > :not(.boardframe){transition:none;}}
 </style>
 <style id="kd-rollbanner-fix">
 /* Rolling banner (2026-11-29, at the user's order): the "{name} is
@@ -23745,6 +23742,14 @@ html.reduce-motion body.playing .wrap{transition:none;}
 body.show-menu:not(.show-about):not(.show-learn)::before{content:"";position:fixed;inset:0;z-index:0;background:linear-gradient(rgba(5,8,18,.70),rgba(5,8,18,.84)),var(--kd-arena-art) center/cover no-repeat;pointer-events:none;}
 body.show-menu .wrap{position:relative;z-index:1;background:transparent;}
 </style>
+<style id="kd-utilbtns-fix">
+/* Util row (2026-11-29, at the user's order): the New Game and Undo
+   buttons are gone from the match button row. The buttons are hidden
+   wherever they would appear; the row keeps Flip Board, Moves,
+   Specials, Full Screen and the End Turn chip. */
+#newBtn,#undoBtn{display:none !important;}
+</style>
+
 
 
 
