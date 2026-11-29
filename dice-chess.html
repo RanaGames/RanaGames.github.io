@@ -23753,6 +23753,38 @@ body.show-menu .wrap{position:relative;z-index:1;background:transparent;}
    Specials, Full Screen and the End Turn chip. */
 #newBtn,#undoBtn{display:none !important;}
 </style>
+<style id="kd-setup-slim">
+/* Setup page streamlined (2026-11-29, at the user's order — "too
+   cluttered"): the helper paragraphs and the per-mode description
+   lines are hidden, the title and boxes are tightened. Same controls,
+   same order — just far less text. */
+#setupScreen .screen-sub{display:none !important;}
+#setupScreen .vdesc{display:none !important;}
+#setupScreen .nhint{display:none !important;}
+#setupScreen .screen-title{font-size:27px;margin:0 0 8px;}
+#setupScreen .variantbox{padding:11px 12px;margin:0 0 10px;}
+#setupScreen .vtitle{font-size:13px;margin-bottom:7px;}
+#setupScreen .variantgroup-label{font-size:11px;margin:9px 0 4px;}
+#setupScreen .varianttoggle{gap:6px;}
+#setupScreen .varianttoggle button{padding:8px 6px;min-height:0;}
+#setupScreen .variantgrid button small{display:none !important;}
+#setupScreen .variantgrid button b{font-size:14.5px;}
+#setupScreen .namebox{margin-bottom:10px;}
+#setupScreen .nfield{margin-bottom:7px;}
+#setupScreen .nfield label{font-size:11px;}
+#setupScreen .nfield input{padding:9px 11px;}
+</style>
+<style id="kd-setup-slim2">
+/* Setup page, second pass (2026-11-29): every remaining descriptive
+   paragraph on the setup page is hidden (status lines live in divs and
+   stay), the Special Dice info box is removed from the page entirely,
+   and two small static notes go too. Special Dice themselves stay ON —
+   this only removes the info text, as ordered. */
+#setupScreen p{display:none !important;}
+#setupScreen #specialsBox{display:none !important;}
+#setupScreen .ce-note{display:none !important;}
+#setupScreen .qp-ranked-note{display:none !important;}
+</style>
 
 
 
@@ -23762,5 +23794,60 @@ body.show-menu .wrap{position:relative;z-index:1;background:transparent;}
 
 
 
+
+
+
+<script id="kd-nx-srv">
+/* Choose How to Play additions (2026-11-29, at the user's order):
+   a "Server Rooms" button on the opponent picker, and "Quick Play"
+   + "Create Private Match" options inside the Play Online battle
+   picker. Each opens the Live setup straight at its section — no new
+   flows, the existing server controls do the work. */
+(function(){
+  function ready(fn){ if (document.readyState !== "loading") fn(); else document.addEventListener("DOMContentLoaded", fn); }
+  function kdGoSrv(target){
+    try { document.body.classList.remove("show-nxplay"); } catch(e){}
+    try { enterModeFromMenu("live"); } catch(e){}
+    setTimeout(function(){
+      var t = target || document.getElementById("srvBox");
+      if (t && t.scrollIntoView) t.scrollIntoView({ block: "start" });
+    }, 350);
+  }
+  function mkBtn(id, icon, name, sub){
+    var b = document.createElement("button");
+    b.className = "nx-opp"; b.type = "button"; b.id = id;
+    b.innerHTML = '<span class="nx-opp-ic" aria-hidden="true">' + icon + '</span><span class="nx-opp-main"><span class="nx-opp-name">' + name + '</span><span class="nx-opp-sub">' + sub + '</span></span><span class="nx-chev" aria-hidden="true">›</span>';
+    return b;
+  }
+  ready(function(){
+    var grid = document.querySelector("#nxPlay .nx-oppgrid");
+    if (grid && !document.getElementById("nxSrvRooms")){
+      var b = mkBtn("nxSrvRooms", "🖥️", "Server Rooms", "Create, browse &amp; join rooms on the server");
+      grid.appendChild(b);
+      b.addEventListener("click", function(){ kdGoSrv(document.getElementById("srvBox")); });
+    }
+    var step2 = document.getElementById("nxStep2");
+    if (step2 && !document.getElementById("nxQuickPlay")){
+      var qp = mkBtn("nxQuickPlay", "⚡", "Quick Play", "Jump into a Casual or Ranked game on the server");
+      qp.style.display = "none"; qp.style.width = "100%"; qp.style.marginTop = "10px"; qp.style.textAlign = "left";
+      var cp = mkBtn("nxCreatePriv", "🔒", "Create Private Match", "A server room with a code — invite a friend");
+      cp.style.display = "none"; cp.style.width = "100%"; cp.style.marginTop = "10px"; cp.style.textAlign = "left";
+      var sum = document.getElementById("nxSummary");
+      if (sum && sum.parentElement === step2){ step2.insertBefore(qp, sum.nextSibling); step2.insertBefore(cp, qp.nextSibling); }
+      else { step2.appendChild(qp); step2.appendChild(cp); }
+      qp.addEventListener("click", function(){ kdGoSrv(document.getElementById("qpBox") || document.getElementById("srvBox")); });
+      cp.addEventListener("click", function(){ kdGoSrv(document.getElementById("srvCreatePassword") || document.getElementById("srvBox")); });
+      setInterval(function(){
+        try {
+          var vis = step2.style.display !== "none" && step2.getBoundingClientRect().height > 0;
+          var line = (document.getElementById("nxOppLine") || {}).textContent || "";
+          var show = (vis && /online/i.test(line)) ? "" : "none";
+          qp.style.display = show; cp.style.display = show;
+        } catch(e){}
+      }, 400);
+    }
+  });
+})();
+</script>
 </body>
 </html>
