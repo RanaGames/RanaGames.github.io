@@ -23900,6 +23900,21 @@ body.show-campaign #setupScreen,body.show-campaign #nxPlay{display:none !importa
 #campSplash .cs-skip{margin:10px auto 0;display:block;background:none;border:none;color:rgba(243,236,215,.65);font-size:13px;cursor:pointer;text-decoration:underline;}
 
 </style>
+<style id="kd-hint-css">
+#kdHint{position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:80;pointer-events:none;display:none;background:rgba(8,12,24,.88);color:#ffe9a8;border:1px solid rgba(255,205,66,.65);padding:6px 14px;border-radius:999px;font:600 13px/1.35 system-ui,-apple-system,sans-serif;white-space:normal;max-width:92%;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+.kd-hint-pulse{animation:kdHintPulse .9s ease-in-out infinite !important}
+@keyframes kdHintPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.14);box-shadow:0 0 0 3px rgba(255,205,66,.9),0 0 16px rgba(255,205,66,.85)}}
+body.kd-hint-stage2 .sq.movable{animation:kdHintGlow .9s ease-in-out infinite}
+@keyframes kdHintGlow{0%,100%{filter:brightness(1)}50%{filter:brightness(1.4)}}
+</style>
+<style id="kd-camp-scrollfix">
+/* Campaign ladder scroll fix (2026-11-29): the app shell locks the page
+   (body and .wrap are overflow:hidden at viewport height), so the
+   in-flow campaign screen — 2,600px+ of ladder — could never scroll.
+   Make the campaign screen its own full-screen scroll container,
+   the same pattern the campaign overlays already use. */
+body.show-campaign #campScreen{position:fixed;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;z-index:70;background:linear-gradient(180deg,#0a1122,#06080f);}
+</style>
 
 
 
@@ -24725,6 +24740,93 @@ function campInit(){
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", campInit);
 else campInit();
 
+</script>
+<script id="kd-hint">
+(function(){
+  "use strict";
+  /* First-turn teaching hint: tap a die -> tap a glowing piece -> the
+     turn passes on its own when the dice are spent. Shows only until
+     the player completes the flow once (localStorage dicechess-hint-v1),
+     only on human turns in offline modes (Vs Computer / local 2P),
+     never in server games. Pure watcher layer: it reads G state and
+     never touches game logic; it dismisses itself by being played. */
+  var KEY = "dicechess-hint-v1";
+  function done(){ try{ return !!localStorage.getItem(KEY); }catch(e){ return false; } }
+  function markDone(){ try{ localStorage.setItem(KEY, "1"); }catch(e){} }
+  var bar = null, lastText = "", spentShown = false, epTurn = null;
+  function ensureBar(){
+    if (bar && bar.isConnected) return bar;
+    bar = document.createElement("div");
+    bar.id = "kdHint";
+    var host = document.querySelector(".boardwrap") || document.body;
+    if (host === document.body){ bar.style.position = "fixed"; bar.style.bottom = "18%"; bar.style.top = "auto"; }
+    host.appendChild(bar);
+    return bar;
+  }
+  function clearFx(){
+    document.body.classList.remove("kd-hint-stage2");
+    var els = document.querySelectorAll(".kd-hint-pulse");
+    for (var i = 0; i < els.length; i++) els[i].classList.remove("kd-hint-pulse");
+  }
+  function hide(){
+    if (bar) bar.style.display = "none";
+    lastText = "";
+    clearFx();
+  }
+  function show(text){
+    var b = ensureBar();
+    if (lastText !== text){ b.textContent = text; lastText = text; }
+    b.style.display = "block";
+  }
+  function tick(){
+    try{
+      if (typeof G === "undefined" || !G || !G.st || G.over){ hide(); return; }
+      if (typeof SRV !== "undefined" && SRV && SRV.active){ hide(); return; }
+      if (!document.body.classList.contains("playing")){ hide(); return; }
+      var humanContext = (G.mode === "local") ||
+        (G.mode === "ai" && G.st.turn !== (G.aiColor || "b"));
+      var used = 0, i;
+      for (i = 0; i < (G.diceUsed || []).length; i++) if (G.diceUsed[i]) used++;
+      /* Completion is checked BEFORE the display phase gate: when the
+         last playable die is spent, the game can auto-end the turn in
+         the same beat (phase jumps to no-move), and a watcher that
+         only looks during await-move would miss the spend entirely
+         and never mark the flow taught. It is still gated to a real
+         turn: this watcher must first have seen this side's turn
+         begin clean (await-move, no dice spent) in a live match. */
+      if (humanContext && G.phase === "await-move" && used === 0) epTurn = G.st.turn;
+      if (humanContext && used > 0 && epTurn === G.st.turn &&
+          (G.phase === "await-move" || G.phase === "no-move")){
+        markDone();
+        if (!spentShown && G.phase === "await-move") spentShown = true;
+        if (spentShown && G.phase === "await-move"){
+          clearFx();
+          show("That's it \u2014 same for your other dice. Your turn passes on its own when they're spent.");
+        } else hide();
+        return;
+      }
+      if (!humanContext || G.phase !== "await-move"){ hide(); return; }
+      if (done()){ hide(); return; }
+      if (G.activeDie === null || G.activeDie === undefined){
+        document.body.classList.remove("kd-hint-stage2");
+        for (i = 0; i < (G.dice || []).length; i++){
+          var el = document.getElementById("ddie" + i);
+          if (!el) continue;
+          var can = !G.diceUsed[i] && (typeof dieCanPlay === "function" ? dieCanPlay(i) : true);
+          el.classList.toggle("kd-hint-pulse", !!can);
+        }
+        show("\uD83D\uDC46 Tap a die first");
+      } else {
+        clearFx();
+        document.body.classList.add("kd-hint-stage2");
+        if (G.specialMode === "shield") show("Now tap one of your pieces to shield it");
+        else if (G.specialMode === "swap") show("Now tap two of your pieces to swap them");
+        else show("Now tap a glowing piece");
+      }
+    }catch(e){}
+  }
+  setInterval(tick, 250);
+})();
 </script>
 </body>
 </html>
