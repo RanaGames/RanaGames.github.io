@@ -6168,7 +6168,7 @@ function renderDice(){
     dock.classList.add("on");
     var rolled = !!G.dice[0];
     document.getElementById("dockLabel").textContent = rolled
-      ? (G.over ? "Dice — game over" : playerName(G.st.turn) + "'s dice · " + diceLeft() + " of " + G.dice.length + " left")
+      ? (G.over ? "Dice — game over" : (playerName(G.st.turn)==="You" ? "Your dice" : playerName(G.st.turn) + "'s dice") + " · " + diceLeft() + " of " + G.dice.length + " left")
       : "Dice — tap Roll";
     var hint = document.getElementById("dockHint");
     if (!rolled) hint.textContent = "Hit Roll — your dice land here";
@@ -6961,13 +6961,17 @@ function setSfx(on){
 }
 
 /* ---------- game flow ---------- */
+var _toastTimer=null;
 function toast(msg){
   var t=document.getElementById("toast");
   t.textContent=msg; t.classList.add("on");
-  setTimeout(function(){ t.classList.remove("on"); }, 2600);
+  if (_toastTimer) clearTimeout(_toastTimer);
+  _toastTimer=setTimeout(function(){ t.classList.remove("on"); }, 2600);
 }
+function hideToast(){ var t=document.getElementById("toast"); if (t) t.classList.remove("on"); if (_toastTimer){ clearTimeout(_toastTimer); _toastTimer=null; } }
 function startTurn(){ kdSyncLocalFlip();
   CALL_OVERRIDE=null;
+  hideToast(); // a toast from the previous turn never carries over
   if (typeof TT!=="undefined" && TT) TT.epoch++; // a genuinely new turn instance — the turn clock re-arms
   // A shield lasts until the START of its owner's next turn — clear it now.
   if (G.shield && G.shield.owner===G.st.turn) G.shield=null;
@@ -7955,6 +7959,7 @@ function afterDieSpent(noteText){
   checkDicePlayable();
 }
 function spendActiveDie(){
+  hideToast(); // guidance for the die just spent must not linger into the next step
   noteFirstDieAction();
   if (G.activeDie!==null && G.activeDie!==undefined) G.diceUsed[G.activeDie]=true;
   G.activeDie=null; G.roll=null; G.rollMoves=[]; G.selected=null; G.specialMode=null; G.swapFirst=null;
@@ -8147,8 +8152,9 @@ function onSquare(r,c){
   // select any of your pieces that this die lets you move
   var canStart = G.rollMoves.some(function(m){ return m.fr===r && m.fc===c; });
   if (p && p.c===G.st.turn && canStart){
-    G.selected = {r:r,c:c};
-    sfxSelect();
+    // tapping the already-selected piece puts it back down (deselect)
+    if (G.selected && G.selected.r===r && G.selected.c===c){ G.selected = null; }
+    else { G.selected = {r:r,c:c}; sfxSelect(); }
   } else if (p && p.c!==G.st.turn){
     // invalid tap: nothing changes — just explain
     toast("That's your opponent's piece — tap one of your glowing pieces");
@@ -8185,6 +8191,7 @@ function doMove(m){
     toast("Hill entry blocked — your King must be safe before and after entering.");
     renderBoard(); return;
   }
+  hideToast();
   noteFirstDieAction();
   if (typeof SRV!=="undefined" && SRV.active){ srvSubmitMove(m); return; }
   /* LIVE-BOARD GUARD: never apply a move the live board no longer
@@ -23915,6 +23922,38 @@ body.kd-hint-stage2 .sq.movable{animation:kdHintGlow .9s ease-in-out infinite}
    the same pattern the campaign overlays already use. */
 body.show-campaign #campScreen{position:fixed;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;z-index:70;background:linear-gradient(180deg,#0a1122,#06080f);}
 </style>
+<style id="kd-priv-scrollfix">
+/* Private-match + Server Rooms setup scroll fix (2026-11-29): same
+   shell lock as the campaign list — the setup screen's content is
+   taller than the phone screen (Create button sits below the fold),
+   so on the standalone private page (body.kd-priv) and the Server
+   Rooms page (body.kd-srv) the setup screen becomes its own scroll
+   area instead of relying on the locked page. */
+body.kd-priv #setupScreen, body.kd-srv #setupScreen{height:100dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;}
+</style>
+<script id="kd-priv-classic">
+/* Create Private Match opens on Classic (2026-11-29, at the user's
+   order — "can't make a normal private match / just classic dice"):
+   the match type used to carry over silently from whatever was played
+   last (e.g. the Campaign's final rung leaves King of the Hill
+   selected), so the private page now starts on Classic every time.
+   The player can still tap any other type on the page itself.
+   Delegated listener: the button is created by another layer, so
+   this never depends on which script ran first. */
+(function(){
+  document.addEventListener("click", function(ev){
+    try {
+      var el = ev.target;
+      if (!el || !el.closest || !el.closest("#nxCreatePriv")) return;
+      setTimeout(function(){
+        try {
+          if (document.body.classList.contains("kd-priv") && typeof setPendingVariant === "function") setPendingVariant("normal");
+        } catch(e){}
+      }, 60);
+    } catch(e){}
+  }, true);
+})();
+</script>
 
 
 
@@ -24753,7 +24792,7 @@ else campInit();
   var KEY = "dicechess-hint-v1";
   function done(){ try{ return !!localStorage.getItem(KEY); }catch(e){ return false; } }
   function markDone(){ try{ localStorage.setItem(KEY, "1"); }catch(e){} }
-  var bar = null, lastText = "", spentShown = false, epTurn = null;
+  var bar = null, lastText = "", spentShown = false, spentAt = 0, epTurn = null;
   function ensureBar(){
     if (bar && bar.isConnected) return bar;
     bar = document.createElement("div");
@@ -24798,8 +24837,11 @@ else campInit();
       if (humanContext && used > 0 && epTurn === G.st.turn &&
           (G.phase === "await-move" || G.phase === "no-move")){
         markDone();
-        if (!spentShown && G.phase === "await-move") spentShown = true;
-        if (spentShown && G.phase === "await-move"){
+        if (!spentShown && G.phase === "await-move"){ spentShown = true; spentAt = Date.now(); }
+        var stage3Fresh = spentShown && G.phase === "await-move" &&
+          (Date.now() - spentAt <= 3500) &&
+          (G.activeDie === null || G.activeDie === undefined);
+        if (stage3Fresh){
           clearFx();
           show("That's it \u2014 same for your other dice. Your turn passes on its own when they're spent.");
         } else hide();
