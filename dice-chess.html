@@ -23784,6 +23784,17 @@ body.show-menu .wrap{position:relative;z-index:1;background:transparent;}
 #setupScreen #specialsBox{display:none !important;}
 #setupScreen .ce-note{display:none !important;}
 #setupScreen .qp-ranked-note{display:none !important;}
+#setupScreen #qpBox{display:none !important;}
+</style>
+<style id="kd-nx-qp">
+/* Quick Play sub-options on the battle screen (2026-11-29): Casual /
+   Ranked / accept-either live under the Quick Play option, indented. */
+#nxQpPanel{margin-left:14px;}
+#nxQpPanel .nx-opp{width:100%;margin-top:8px;text-align:left;}
+.nxqp-pill{flex:0 0 auto;width:44px;height:24px;border-radius:999px;background:#2a3350;position:relative;transition:background .15s;}
+.nxqp-pill .nxqp-knob{position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#8b93b0;transition:all .15s;}
+.nxqp-pill.on{background:#c9a227;}
+.nxqp-pill.on .nxqp-knob{left:23px;background:#ffffff;}
 </style>
 
 
@@ -23797,12 +23808,17 @@ body.show-menu .wrap{position:relative;z-index:1;background:transparent;}
 
 
 
+
 <script id="kd-nx-srv">
-/* Choose How to Play additions (2026-11-29, at the user's order):
-   a "Server Rooms" button on the opponent picker, and "Quick Play"
-   + "Create Private Match" options inside the Play Online battle
-   picker. Each opens the Live setup straight at its section — no new
-   flows, the existing server controls do the work. */
+/* Choose How to Play additions (2026-11-29, at the user's order —
+   reorganisation only, existing flows moved, nothing new built):
+   a "Server Rooms" button on the opponent picker; in the Play Online
+   battle picker, a "Quick Play" option that expands in place to the
+   two queue choices (Casual / Ranked, plus the accept-either switch)
+   and a "Create Private Match" option. The queue choices live ONLY
+   here now — the setup page's Quick Play box is hidden. Casual and
+   Ranked call the game's own qpStartQuickPlay(), exactly what the
+   old setup buttons called. */
 (function(){
   function ready(fn){ if (document.readyState !== "loading") fn(); else document.addEventListener("DOMContentLoaded", fn); }
   function kdGoSrv(target){
@@ -23828,14 +23844,49 @@ body.show-menu .wrap{position:relative;z-index:1;background:transparent;}
     }
     var step2 = document.getElementById("nxStep2");
     if (step2 && !document.getElementById("nxQuickPlay")){
-      var qp = mkBtn("nxQuickPlay", "⚡", "Quick Play", "Jump into a Casual or Ranked game on the server");
+      var qp = mkBtn("nxQuickPlay", "⚡", "Quick Play", "Casual or Ranked matchmaking on the server");
       qp.style.display = "none"; qp.style.width = "100%"; qp.style.marginTop = "10px"; qp.style.textAlign = "left";
+      var panel = document.createElement("div");
+      panel.id = "nxQpPanel"; panel.style.display = "none";
+      var cas = mkBtn("nxQpCasual", "🎲", "Quick Play — Casual", "Unstaked · open to everyone");
+      var rnk = mkBtn("nxQpRanked", "🏆", "Quick Play — Ranked", "Classic Dice Chess · free account needed");
+      var tgl = document.createElement("button");
+      tgl.className = "nx-opp"; tgl.type = "button"; tgl.id = "nxQpExpand";
+      tgl.style.width = "100%"; tgl.style.marginTop = "8px"; tgl.style.textAlign = "left";
+      tgl.innerHTML = '<span class="nxqp-pill" id="nxQpPill"><span class="nxqp-knob"></span></span><span class="nx-opp-main"><span class="nx-opp-name">Accept either game type</span><span class="nx-opp-sub">If no match is found quickly</span></span>';
+      panel.appendChild(cas); panel.appendChild(rnk); panel.appendChild(tgl);
       var cp = mkBtn("nxCreatePriv", "🔒", "Create Private Match", "A server room with a code — invite a friend");
       cp.style.display = "none"; cp.style.width = "100%"; cp.style.marginTop = "10px"; cp.style.textAlign = "left";
       var sum = document.getElementById("nxSummary");
-      if (sum && sum.parentElement === step2){ step2.insertBefore(qp, sum.nextSibling); step2.insertBefore(cp, qp.nextSibling); }
-      else { step2.appendChild(qp); step2.appendChild(cp); }
-      qp.addEventListener("click", function(){ kdGoSrv(document.getElementById("qpBox") || document.getElementById("srvBox")); });
+      if (sum && sum.parentElement === step2){ step2.insertBefore(qp, sum.nextSibling); step2.insertBefore(panel, qp.nextSibling); step2.insertBefore(cp, panel.nextSibling); }
+      else { step2.appendChild(qp); step2.appendChild(panel); step2.appendChild(cp); }
+      function syncPill(){
+        try {
+          var on = (typeof QP !== "undefined" && QP) ? !!QP.expandOk : false;
+          var pill = document.getElementById("nxQpPill");
+          if (pill) pill.className = "nxqp-pill" + (on ? " on" : "");
+        } catch(e){}
+      }
+      syncPill();
+      qp.addEventListener("click", function(){
+        var open = panel.style.display !== "none";
+        panel.style.display = open ? "none" : "";
+        var chev = qp.querySelector(".nx-chev");
+        if (chev) chev.textContent = open ? "›" : "⌄";
+        if (!open) syncPill();
+      });
+      tgl.addEventListener("click", function(){
+        try {
+          if (typeof QP !== "undefined" && QP){
+            QP.expandOk = !QP.expandOk;
+            var real = document.getElementById("qpExpandToggle");
+            if (real) real.setAttribute("aria-checked", QP.expandOk ? "true" : "false");
+          }
+        } catch(e){}
+        syncPill();
+      });
+      cas.addEventListener("click", function(){ try { qpStartQuickPlay("casual"); } catch(e){} });
+      rnk.addEventListener("click", function(){ try { qpStartQuickPlay("ranked"); } catch(e){} });
       cp.addEventListener("click", function(){ kdGoSrv(document.getElementById("srvCreatePassword") || document.getElementById("srvBox")); });
       setInterval(function(){
         try {
@@ -23843,6 +23894,7 @@ body.show-menu .wrap{position:relative;z-index:1;background:transparent;}
           var line = (document.getElementById("nxOppLine") || {}).textContent || "";
           var show = (vis && /online/i.test(line)) ? "" : "none";
           qp.style.display = show; cp.style.display = show;
+          if (show === "none") panel.style.display = "none";
         } catch(e){}
       }, 400);
     }
