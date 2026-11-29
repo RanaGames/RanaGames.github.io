@@ -23721,10 +23721,11 @@ html.reduce-motion body.playing .wrap,html.reduce-motion body.playing .boardfram
 #specialsChip{display:none !important;}
 </style>
 <style id="kd-tray">
-/* Rolled-pieces tray (2026-11-29): chips parked on the board's top edge
-   showing what the current player rolled this turn. Absolutely positioned
-   inside the board wrap, so the board's size and fit never change. */
-.kdtray{position:absolute;top:-13px;right:8px;z-index:26;display:flex;gap:6px;pointer-events:none;}
+/* Rolled-pieces tray (2026-11-29): chips centred above the board's top
+   edge showing what the current player rolled this turn. Absolutely
+   positioned inside the board wrap, so the board's size and fit never
+   change. */
+.kdtray{position:absolute;top:-15px;left:50%;transform:translateX(-50%);z-index:26;display:flex;gap:6px;pointer-events:none;}
 .kdchip{width:27px;height:27px;border-radius:50%;display:grid;place-items:center;font-size:16px;line-height:1;box-shadow:0 3px 8px rgba(0,0,0,.5);border:1px solid rgba(232,193,90,.75);}
 .kdchip.tw{background:linear-gradient(180deg,#1b2748,#0d1530);color:#f7f1de;text-shadow:0 1px 2px rgba(0,0,0,.85);}
 .kdchip.tb{background:linear-gradient(180deg,#fdf6dd,#e8dcc0);color:#20294a;text-shadow:0 0 3px rgba(255,255,255,.4);}
