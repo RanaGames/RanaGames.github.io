@@ -23691,17 +23691,20 @@ body.playing .utilrow .endturnbtn{width:auto;flex:0 1 auto;margin:0;margin-top:0
 </style>
 <style id="kd-flip-fix">
 /* Local 2 Players screen flip (2026-11-29, corrected same day): on
-   Black's turn everything EXCEPT the board rotates 180 degrees, so
-   two players can sit facing each other with the phone still between
-   them. Each section around the board (header, player bars, dice
-   dock, status, button row) flips in its own place; the board itself
-   is never transformed at all — it stays exactly where it was, like
-   a real board on a table. Only while playing; clears itself when
-   the match ends or is left. */
-body.playing .wrap > header.top,body.playing #boardStage > :not(.boardframe){transition:transform .55s cubic-bezier(.22,.82,.24,1);}
-body.playing.kd-flip180 .wrap > header.top,body.playing.kd-flip180 #boardStage > :not(.boardframe){transform:rotate(180deg);}
-html.reduce-motion body.playing .wrap > header.top,html.reduce-motion body.playing #boardStage > :not(.boardframe){transition:none;}
-@media (prefers-reduced-motion: reduce){body.playing .wrap > header.top,body.playing #boardStage > :not(.boardframe){transition:none;}}
+   Black's turn the whole game rotates 180 degrees, so two players
+   can sit facing each other with the phone still between them — the
+   controls swap ends and face the player whose turn it is. The board
+   frame counter-rotates by the same amount, so the pieces stay on
+   the same squares, facing the same way, exactly as White sees them.
+   Both rotations run with the same timing, so the board's contents
+   never spin. Only while playing; clears itself when the match ends
+   or is left. */
+body.playing .wrap{transition:transform .55s cubic-bezier(.22,.82,.24,1);}
+body.playing.kd-flip180 .wrap{transform:rotate(180deg);}
+body.playing .boardframe{transition:transform .55s cubic-bezier(.22,.82,.24,1);}
+body.playing.kd-flip180 .boardframe{transform:rotate(180deg);}
+html.reduce-motion body.playing .wrap,html.reduce-motion body.playing .boardframe{transition:none;}
+@media (prefers-reduced-motion: reduce){body.playing .wrap,body.playing .boardframe{transition:none;}}
 </style>
 <style id="kd-rollbanner-fix">
 /* Rolling banner (2026-11-29, at the user's order): the "{name} is
