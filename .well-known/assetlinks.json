@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "io.github.kingsanddice",
+        "sha256_cert_fingerprints": ["E2:A7:92:92:6A:5D:0F:DD:55:A3:BF:F4:5F:BF:AA:66:82:99:DB:68:DD:B8:F3:43:8C:BF:B0:61:33:1A:DA:BC"]
+      }
+    }]
