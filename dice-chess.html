@@ -23796,6 +23796,23 @@ body.show-menu .wrap{position:relative;z-index:1;background:transparent;}
 .nxqp-pill.on{background:#c9a227;}
 .nxqp-pill.on .nxqp-knob{left:23px;background:#ffffff;}
 </style>
+<style id="kd-priv-page">
+/* Standalone Create Private Match page (2026-11-29): arriving via the
+   Create Private Match option adds body.kd-priv; the setup screen then
+   shows only what a private match needs — name, match type, stake,
+   timer, server status, password + Create, and the waiting room. */
+body.kd-priv #setupScreen #srvBox .srv-title{display:none !important;}
+body.kd-priv #setupScreen #srvBalance{display:none !important;}
+body.kd-priv #setupScreen #srvBox .row:has(> #srvBrowseBtn){display:none !important;}
+body.kd-priv #setupScreen #srvBox .row:has(> #specOpenBtn2){display:none !important;}
+body.kd-priv #setupScreen label[for="srvCodeIn"]{display:none !important;}
+body.kd-priv #setupScreen #srvCodeIn{display:none !important;}
+body.kd-priv #setupScreen #srvJoinPwWrap{display:none !important;}
+body.kd-priv #setupScreen #srvBox .row:has(> #srvJoinBtn){display:none !important;}
+body.kd-priv #setupScreen #srvBox .row:has(> #srvQueueBtn){display:none !important;}
+body.kd-priv #setupScreen #startBtn{display:none !important;}
+</style>
+
 
 
 
@@ -23887,7 +23904,23 @@ body.show-menu .wrap{position:relative;z-index:1;background:transparent;}
       });
       cas.addEventListener("click", function(){ try { qpStartQuickPlay("casual"); } catch(e){} });
       rnk.addEventListener("click", function(){ try { qpStartQuickPlay("ranked"); } catch(e){} });
-      cp.addEventListener("click", function(){ kdGoSrv(document.getElementById("srvCreatePassword") || document.getElementById("srvBox")); });
+      cp.addEventListener("click", function(){ kdGoPriv(); });
+      function kdGoPriv(){
+        try { document.body.classList.remove("show-nxplay"); } catch(e){}
+        try { enterModeFromMenu("live"); } catch(e){}
+        try {
+          document.body.classList.add("kd-priv");
+          var t = document.getElementById("setupTitle");
+          if (t) t.textContent = "Create Private Match";
+          window.scrollTo(0, 0);
+        } catch(e){}
+      }
+      document.addEventListener("click", function(ev){
+        try {
+          var el = ev.target;
+          if (el && el.closest && el.closest("#setupBack, #srvWaitLeaveBtn, #srvLeaveBtn, [data-menu-mode], .backtomenu")) document.body.classList.remove("kd-priv");
+        } catch(e){}
+      }, true);
       setInterval(function(){
         try {
           var vis = step2.style.display !== "none" && step2.getBoundingClientRect().height > 0;
