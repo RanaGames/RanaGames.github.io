@@ -10422,15 +10422,30 @@ updateStripChatUI();
    and whenever a sibling in the column appears or disappears
    (End Turn button, match clocks, move callout, team panel). */
 var boardFitQueued = false;
+var kdBoardLock = { w:"", sw:0, t:0 };
 function fitBoardToScreen(){
   boardFitQueued = false;
-  if (!document.body.classList.contains("playing")) return;
+  if (!document.body.classList.contains("playing")){ kdBoardLock.w = ""; kdBoardLock.t = 0; return; }
   var stage = document.getElementById("boardStage");
   var frame = stage ? stage.querySelector(".boardframe") : null;
   var board = document.getElementById("board");
   if (!stage || !frame || !board) return;
   if (document.body.classList.contains("board-fs-on") || document.fullscreenElement){
     if (frame.style.width) frame.style.width = "";
+    kdBoardLock.w = ""; kdBoardLock.t = 0;
+    return;
+  }
+  /* Board-size lock (2026-11-29): once a match has settled, the board size is
+     FROZEN for the rest of the match. Text changes (status wraps, chat
+     messages, dock hints), the browser toolbar showing/hiding, and any other
+     height-only churn must never resize the board mid-match. A refit is
+     allowed only during the first ~1.2 s of a match (setup churn: chat
+     strip, clocks, player bars) or when the stage WIDTH changes (rotation
+     or a genuinely different screen size). */
+  var swNow = stage.clientWidth;
+  var now = Date.now();
+  if (kdBoardLock.w && swNow === kdBoardLock.sw && (now - kdBoardLock.t) > 1200){
+    if (frame.style.width !== kdBoardLock.w) frame.style.width = kdBoardLock.w;
     return;
   }
   // Frame chrome: how much wider/taller the frame is than the board
@@ -10438,7 +10453,7 @@ function fitBoardToScreen(){
   var extraW = frame.offsetWidth - board.offsetWidth;
   var extraH = frame.offsetHeight - board.offsetHeight;
   var usedH = 0;
-  for (var i = 0; i < stage.children.length; i++){
+  for (var i = 0; i < stage.children.length; i++) {
     var el = stage.children[i];
     if (el === frame) continue;
     var cs = getComputedStyle(el);
@@ -10450,6 +10465,8 @@ function fitBoardToScreen(){
   if (size < 180) size = 180; /* never crush the board below playable */
   var target = (size + extraW) + "px";
   if (frame.style.width !== target) frame.style.width = target;
+  if (!kdBoardLock.w || swNow !== kdBoardLock.sw) kdBoardLock.t = now;
+  kdBoardLock.w = target; kdBoardLock.sw = swNow;
 }
 function queueBoardFit(){
   if (boardFitQueued) return;
