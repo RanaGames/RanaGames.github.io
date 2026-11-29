@@ -4048,7 +4048,7 @@ html.comp-reduce .board.shuffle-reveal .piece,html.comp-reduce .board.shuffle-re
           <p class="al-suggest-hint" id="alSuggestHint"></p>
         </div>
       </div>
-      <button class="endturnbtn" id="endTurnBtn" type="button">End Turn — pass remaining dice</button>
+      
       <div class="endturnhint" id="endTurnHint" role="note"></div>
       <button class="endturnbtn guardreroll" id="guardRerollBtn" type="button">♚ Reroll useless dice — find an escape</button>
       <button class="endturnbtn" id="srvDrawBtn" type="button">Offer draw</button>
@@ -4056,6 +4056,7 @@ html.comp-reduce .board.shuffle-reveal .piece,html.comp-reduce .board.shuffle-re
       <button class="endturnbtn" id="srvRematchBtn" type="button">Rematch</button>
       <button class="endturnbtn" id="srvLobbyBtn" type="button">Return to Lobby</button>
       <div class="utilrow" id="utilRow">
+        <button class="endturnbtn" id="endTurnBtn" type="button">End Turn — pass remaining dice</button>
         <div id="utilActions"></div>
         <button class="utilbtn" id="movesBtn" type="button">Moves</button>
         <button class="utilbtn" id="specialsBtn" type="button">✨ Specials</button>
@@ -6647,9 +6648,8 @@ function renderStatus(){
     if (showEnd){
       var gate = endTurnGate();
       etb.disabled = !gate.ok;
-      etb.textContent = gate.ok
-        ? "End Turn — pass remaining " + diceLeft() + (diceLeft()===1 ? " die (it is lost)" : " dice (they are lost)")
-        : "End Turn — unlocks on your last die";
+      etb.textContent = gate.ok ? "\u23ED End Turn" : "\u23ED End Turn \u00B7 last die";
+      etb.title = gate.ok ? ("Pass the remaining " + diceLeft() + (diceLeft()===1 ? " die \u2014 it is lost" : " dice \u2014 they are lost")) : gate.reason;
       if (eth){
         eth.classList.toggle("on", !gate.ok);
         eth.textContent = gate.ok ? "" : gate.reason + " — it unlocks when one die is left, or if every remaining die is stuck.";
@@ -23615,6 +23615,17 @@ body.playing::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:
 body.playing .wrap{position:relative;z-index:1;background:transparent;}
 body.show-about::before,body.show-learn::before{content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;background:linear-gradient(rgba(5,7,15,.72),rgba(5,7,15,.84)),var(--kd-arena-art) center/cover no-repeat #05070f;}
 </style>
+<style id="kd-endturn-fix">
+/* End Turn (2026-11-29, at the user's order): the full-width End Turn bar
+   that used to appear in the stage column and push the bottom button row
+   (New Game / Undo / Flip / Moves / Specials / Full screen) out of view is
+   gone. The same button — same gate, same click — now lives IN that row as
+   a compact chip, and its separate hint line no longer renders. The util
+   row's height never changes, so nothing at the bottom moves any more. */
+#endTurnHint{display:none !important;}
+body.playing .utilrow .endturnbtn{width:auto;flex:0 1 auto;margin:0;margin-top:0;padding:6px 9px;font-size:11.5px;font-weight:800;border-radius:9px;white-space:nowrap;align-self:stretch;}
+</style>
+
 
 
 </body>
