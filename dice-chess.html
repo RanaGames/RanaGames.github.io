@@ -6147,7 +6147,7 @@ function renderDice(){
     die.setAttribute("aria-label", dieAriaText(i, "Die"));
     if (die.parentElement){ die.parentElement.classList.toggle("used", !!G.diceUsed[i]); die.parentElement.classList.toggle("waiting", waiting); die.parentElement.classList.toggle("active", G.activeDie===i); }
     var lab = document.getElementById("dielabel" + i);
-    if (lab){ lab.textContent = pieceName + (waiting ? " · stuck" : ""); lab.classList.toggle("on", !!pieceName); }
+    if (lab){ lab.textContent = pieceName; lab.classList.toggle("on", !!pieceName); }
     var dd = document.getElementById("ddie" + i);
     if (dd){
       paintDie(dd, G.dice[i]);
@@ -6161,7 +6161,7 @@ function renderDice(){
       if (dd.parentElement){ dd.parentElement.classList.toggle("used", !!G.diceUsed[i]); dd.parentElement.classList.toggle("waiting", waiting); dd.parentElement.classList.toggle("active", G.activeDie===i); }
     }
     var dlab = document.getElementById("ddlabel" + i);
-    if (dlab){ dlab.textContent = pieceName + (waiting ? " · stuck" : ""); dlab.classList.toggle("on", !!pieceName); }
+    if (dlab){ dlab.textContent = pieceName; dlab.classList.toggle("on", !!pieceName); }
   }
   var dock = document.getElementById("boardDock");
   if (dock){
@@ -6609,7 +6609,79 @@ function kdSyncLocalFlip(){
   try { flip = !!(typeof G!=="undefined" && G && G.mode==="local" && !G.over && G.st && G.st.turn==="b"); } catch(e){ flip = false; }
   document.body.classList.toggle("kd-flip180", flip);
 }
-function renderStatus(){ kdSyncLocalFlip();
+/* Rolled-pieces tray (2026-11-29): after each roll, the pieces the dice
+   chose fly from the board to a tray on the board's top edge and stay
+   there for the turn, so everyone can see what the player got. Chips
+   grey out as their dice are spent. Presentation only. */
+function kdTrayEl(){
+  var t = document.getElementById("kdTray");
+  if (!t){
+    var wrap = document.querySelector(".boardwrap");
+    if (!wrap) return null;
+    t = document.createElement("div");
+    t.id = "kdTray"; t.className = "kdtray"; t.setAttribute("aria-hidden", "true");
+    wrap.appendChild(t);
+  }
+  return t;
+}
+function kdTrayGlyph(face){
+  if (typeof face === "string" && typeof SPECIAL_INFO !== "undefined" && SPECIAL_INFO[face]) return SPECIAL_INFO[face].sym;
+  var t = (typeof DIE_FOR !== "undefined") ? DIE_FOR[face] : null;
+  return t ? GLYPH[t] : "?";
+}
+function kdTrayRender(faces, col, used, activeDie){
+  var tray = kdTrayEl(); if (!tray) return;
+  var html = "";
+  for (var i = 0; i < faces.length; i++){
+    var f = faces[i];
+    if (f === null || f === undefined) continue;
+    var cls = "kdchip " + (typeof f === "string" ? "sp" : (col === "b" ? "tb" : "tw")) + (used && used[i] ? " spent" : "") + (activeDie === i ? " act" : "");
+    html += '<span class="' + cls + '" data-i="' + i + '">' + kdTrayGlyph(f) + '</span>';
+  }
+  if (tray._kdHtml !== html){ tray.innerHTML = html; tray._kdHtml = html; }
+}
+function kdTraySync(){
+  var tray = kdTrayEl(); if (!tray) return;
+  if (typeof G === "undefined" || !G || !G.dice || !document.body.classList.contains("playing")){ if (tray._kdHtml){ tray.innerHTML = ""; tray._kdHtml = ""; } return; }
+  kdTrayRender(G.dice, G.st ? G.st.turn : "w", G.diceUsed, G.activeDie);
+}
+function kdTrayFly(faces, col){
+  try {
+    if (!faces || !faces.length) return;
+    kdTrayRender(faces, col, null, null);
+    var tray = kdTrayEl(); if (!tray) return;
+    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    var wrap = document.querySelector(".boardwrap"); if (!wrap) return;
+    var wr = wrap.getBoundingClientRect();
+    for (var i = 0; i < faces.length; i++){
+      (function(i){
+        var chip = tray.querySelector('[data-i="' + i + '"]');
+        var die = document.getElementById("bdie" + i);
+        if (!chip || !die) return;
+        var cr = chip.getBoundingClientRect(), dr = die.getBoundingClientRect();
+        if (!cr.width || !dr.width) return;
+        var ghost = document.createElement("div");
+        ghost.className = "kdchip kdghost " + (typeof faces[i] === "string" ? "sp" : (col === "b" ? "tb" : "tw"));
+        ghost.textContent = kdTrayGlyph(faces[i]);
+        ghost.style.left = (dr.left + dr.width / 2 - wr.left) + "px";
+        ghost.style.top = (dr.top + dr.height / 2 - wr.top) + "px";
+        wrap.appendChild(ghost);
+        var dx = (cr.left + cr.width / 2) - (dr.left + dr.width / 2);
+        var dy = (cr.top + cr.height / 2) - (dr.top + dr.height / 2);
+        chip.style.opacity = "0";
+        var done = false;
+        var finish = function(){ if (done) return; done = true; ghost.remove(); chip.style.opacity = ""; };
+        var anim = ghost.animate([
+          { transform: "translate(-50%,-50%) scale(1.3)", opacity: 1 },
+          { transform: "translate(calc(-50% + " + dx + "px), calc(-50% + " + dy + "px)) scale(.95)", opacity: 1 }
+        ], { duration: 480, delay: i * 80, easing: "cubic-bezier(.22,.82,.24,1)", fill: "forwards" });
+        if (anim && anim.finished) anim.finished.then(finish);
+        setTimeout(finish, 480 + i * 80 + 500);
+      })(i);
+    }
+  } catch(e){}
+}
+function renderStatus(){ kdTraySync(); kdSyncLocalFlip();
   var turn = G.st.turn;
   document.getElementById("turnSwatch").className = "swatch " + turn;
   document.getElementById("turnLabel").textContent =
@@ -7217,7 +7289,7 @@ function animateDice(cb, predetermined, rollerCol){
     buildBoardCube(el, faces[idx]);
     el.style.setProperty("--slotx", Math.round((idx - (faces.length-1)/2) * (cubeSize + 14)) + "px");
     var f0 = rollNormalFace();
-    paintDie(dockDice[idx], f0);
+    /* dock dice stay as they are until the reveal */
   });
   /* 3D TUMBLE: each cube drops in from the board's top edge, bounces
      and rolls across a few squares (travel keyframes on the wrapper,
@@ -7280,7 +7352,7 @@ function animateDice(cb, predetermined, rollerCol){
     for (var i=0;i<faces.length;i++){
       var f = rollNormalFace();
       renderDie(f, i);
-      paintDie(dockDice[i], f);
+      /* dock dice hold still — they change only at the reveal */
     }
     sfxDiceTick(ticks / need);
     if (++ticks >= need){
@@ -7330,14 +7402,7 @@ function animateDice(cb, predetermined, rollerCol){
       // faces exactly on top — nothing to stage here. The settled
       // dice stay readable for the ROLL_HOLD_MS hold below, then
       // dismissRollOverlay lifts them down into the tray.
-      // tray dice mirror the same bounce-settle
-      if (!reduced) dockDice.forEach(function(d, idx){
-        if (d && d.animate) d.animate([
-          { transform: "translateY(-7px) scale(1.07)" },
-          { transform: "translateY(1px) scale(.99)", offset: 0.6 },
-          { transform: "translateY(0) scale(1)" }
-        ], { duration: 300, delay: idx*40, easing: "cubic-bezier(.22,.82,.24,1)", fill: "none" });
-      });
+
       /* The dice have landed. Fire the settle callback NOW — exactly
          once — so the tray dice become playable immediately instead of
          play waiting on the overlay fade. The settled board dice and
@@ -7347,7 +7412,7 @@ function animateDice(cb, predetermined, rollerCol){
          and the cap clears them if nobody acts. Clearing fades the
          dice down toward the dock tray — see dismissRollOverlay. */
       _rollOverlay.settled = true;
-      _rollOverlay.settledAt = Date.now();
+      _rollOverlay.settledAt = Date.now(); try{ kdTrayFly(faces, rollerCol); }catch(e){}
       _rollOverlay.holdTimer = setTimeout(function(){
         if (rollGen !== _rollOverlay.gen) return;
         if (_rollOverlay.acted) dismissRollOverlay(rollGen);
@@ -23655,6 +23720,33 @@ html.reduce-motion body.playing .wrap{transition:none;}
    de-labelled the same way. */
 #specialsChip{display:none !important;}
 </style>
+<style id="kd-tray">
+/* Rolled-pieces tray (2026-11-29): chips parked on the board's top edge
+   showing what the current player rolled this turn. Absolutely positioned
+   inside the board wrap, so the board's size and fit never change. */
+.kdtray{position:absolute;top:-13px;right:8px;z-index:26;display:flex;gap:6px;pointer-events:none;}
+.kdchip{width:27px;height:27px;border-radius:50%;display:grid;place-items:center;font-size:16px;line-height:1;box-shadow:0 3px 8px rgba(0,0,0,.5);border:1px solid rgba(232,193,90,.75);}
+.kdchip.tw{background:linear-gradient(180deg,#1b2748,#0d1530);color:#f7f1de;text-shadow:0 1px 2px rgba(0,0,0,.85);}
+.kdchip.tb{background:linear-gradient(180deg,#fdf6dd,#e8dcc0);color:#20294a;text-shadow:0 0 3px rgba(255,255,255,.4);}
+.kdchip.sp{background:linear-gradient(180deg,#1b2748,#0d1530);color:#ffd968;}
+.kdchip.spent{opacity:.32;filter:grayscale(.85);}
+.kdchip.act{border-color:#ffe98a;box-shadow:0 0 0 2px rgba(255,233,138,.55),0 3px 8px rgba(0,0,0,.5);}
+.kdghost{position:absolute;z-index:27;pointer-events:none;margin:0;}
+</style>
+<style id="kd-dock-fix">
+/* Dock dice + menu background (2026-11-29).
+   The bottom dice no longer shuffle faces while the board dice roll —
+   they hold still and only change when the board dice are revealed
+   (the tick-loop and start paints and the bounce were removed in JS).
+   The labels under the dice keep the piece name, but the "stuck"
+   wording is gone: a stuck die shows it with its dashed amber outline
+   and amber label instead. And the main menu gets the arena art as
+   its background, like About / How to Play. */
+body.show-menu:not(.show-about):not(.show-learn)::before{content:"";position:fixed;inset:0;z-index:0;background:linear-gradient(rgba(5,8,18,.70),rgba(5,8,18,.84)),var(--kd-arena-art) center/cover no-repeat;pointer-events:none;}
+body.show-menu .wrap{position:relative;z-index:1;background:transparent;}
+</style>
+
+
 
 
 
