@@ -3874,7 +3874,7 @@ html.comp-reduce .board.shuffle-reveal .piece,html.comp-reduce .board.shuffle-re
     <p class="screen-sub">Names, match type, turn timer and stake — locked in when you tap Start. Special Dice are always on.</p>
     <div id="setupBody"></div>
     <div class="variantbox" id="specialsBox" aria-label="Special dice">
-      <div class="vtitle">Special Dice <span id="specialsSummary" style="color:var(--ink-soft);font-weight:650;">· Always On</span></div>
+      <div class="vtitle">Special Dice <span id="specialsSummary" style="color:var(--ink-soft);font-weight:650;"></span></div>
       <div class="vdesc">Special Dice are always part of the game — every rolled die can come up special instead of numbered. There is no off switch.</div>
     </div>
     <div class="variantbox" id="aiDiffBox" style="display:none;" aria-label="Computer difficulty">
@@ -4260,10 +4260,7 @@ html.comp-reduce .board.shuffle-reveal .piece,html.comp-reduce .board.shuffle-re
                   </div>
                 </div>
                 <div class="srv-wait-shuffle" id="srvWaitShuffle" style="display:none;"></div>
-                <div class="srv-setrow">
-                  <span class="srv-setlabel">Special Dice</span>
-                  <span style="font-size:13px;font-weight:700;">Always On</span>
-                </div>
+                
                 <div class="srv-setrow">
                   <span class="srv-setlabel">Turn timer</span>
                   <div class="varianttoggle timer-toggle" role="group" aria-label="Waiting room turn timer">
@@ -5142,7 +5139,7 @@ html.comp-reduce .board.shuffle-reveal .piece,html.comp-reduce .board.shuffle-re
     <div id="qpMain">
       <div class="qp-ringwrap" aria-hidden="true"><span class="qp-ring"></span><span class="qp-ring r2"></span><span class="qp-die">⚄</span></div>
       <h2 class="qp-title" id="qpTitle">Searching for an opponent…</h2>
-      <p class="qp-sub" id="qpQueueLine">Casual · Normal · Specials: Always On</p>
+      <p class="qp-sub" id="qpQueueLine">Casual · Normal</p>
       <div class="qp-elapsed" id="qpElapsed" aria-label="Time searching">0:00</div>
       <p class="qp-timing" id="qpTiming">Search widens after 0:20 · gives up after 2:00</p>
       <p class="qp-note" id="qpNote" role="status"></p>
@@ -5710,7 +5707,7 @@ function syncSpecialsUI(){
   // Owner ruling: Special Dice are ALWAYS ON in every mode — no off state exists.
   G.specialsOn = true; G.pendingSpecials = true;
   var sum = document.getElementById("specialsSummary");
-  if (sum) sum.textContent = "· Always On";
+  if (sum) sum.textContent = "";
   var chip = document.getElementById("specialsChip");
   if (chip){ chip.textContent = "Specials: Always On"; chip.classList.add("spec-on"); }
 }
@@ -6604,7 +6601,15 @@ function renderMoves(){
   el.scrollTop = el.scrollHeight;
 }
 function setStatus(html){ document.getElementById("statusMsg").innerHTML = html; }
-function renderStatus(){
+/* Local 2 Players (2026-11-29): the whole screen turns upside down for
+   Black's turn, so the player sitting opposite can play. Synced from
+   renderStatus/startTurn; the class only takes effect while playing. */
+function kdSyncLocalFlip(){
+  var flip = false;
+  try { flip = !!(typeof G!=="undefined" && G && G.mode==="local" && !G.over && G.st && G.st.turn==="b"); } catch(e){ flip = false; }
+  document.body.classList.toggle("kd-flip180", flip);
+}
+function renderStatus(){ kdSyncLocalFlip();
   var turn = G.st.turn;
   document.getElementById("turnSwatch").className = "swatch " + turn;
   document.getElementById("turnLabel").textContent =
@@ -6889,7 +6894,7 @@ function toast(msg){
   t.textContent=msg; t.classList.add("on");
   setTimeout(function(){ t.classList.remove("on"); }, 2600);
 }
-function startTurn(){
+function startTurn(){ kdSyncLocalFlip();
   CALL_OVERRIDE=null;
   if (typeof TT!=="undefined" && TT) TT.epoch++; // a genuinely new turn instance — the turn clock re-arms
   // A shield lasts until the START of its owner's next turn — clear it now.
@@ -10659,7 +10664,7 @@ function startFromSetup(){
   readNameInputs();
   newGame(G.mode);
   enterGameView();
-  toast(variantLabel() + " · Specials: Always On — roll when ready");
+  toast(variantLabel() + " — roll when ready");
 }
 document.querySelectorAll("[data-menu-mode]").forEach(function(btn){
   btn.addEventListener("click", function(){ enterModeFromMenu(btn.getAttribute("data-menu-mode")); });
@@ -12297,7 +12302,7 @@ function srvRenderWaitRoom(){
   if (hostBox) hostBox.style.display = iAmHost ? "" : "none";
   if (roBox){
     roBox.style.display = iAmHost ? "none" : "";
-    roBox.innerHTML = "<b>" + (mode==="hill" ? "King of the Hill" : mode==="shuffle" ? "Royal Shuffle" : "Normal") + "</b> · Special Dice <b>Always On</b> · Turn timer <b>" + ((SRV.timerSec!=null ? SRV.timerSec : G.pendingTimerSec) > 0 ? ((SRV.timerSec!=null ? SRV.timerSec : G.pendingTimerSec) + "s") : "Off") + "</b> · Stake <b>" + fmtCoins(stake) + "</b> server coins each" +
+    roBox.innerHTML = "<b>" + (mode==="hill" ? "King of the Hill" : mode==="shuffle" ? "Royal Shuffle" : "Normal") + "</b> · Turn timer <b>" + ((SRV.timerSec!=null ? SRV.timerSec : G.pendingTimerSec) > 0 ? ((SRV.timerSec!=null ? SRV.timerSec : G.pendingTimerSec) + "s") : "Off") + "</b> · Stake <b>" + fmtCoins(stake) + "</b> server coins each" +
       (SRV.hasPassword ? " · 🔒 Password-protected" : "") +
       "<br><span style='color:var(--ink-soft);font-weight:600;'>Set by the host — changes show here as they make them.</span>";
   }
@@ -14380,7 +14385,7 @@ function qpQueueLine(){
   var info = SRV.queueInfo || null;
   var qc = QP.queueClass ? (QP.queueClass==="ranked" ? "Ranked" : "Casual") : "Matchmaking";
   var mode = info ? info.mode : srvServerMode();
-  var line = qc + " · " + (mode==="hill" ? "King of the Hill" : mode==="shuffle" ? "Royal Shuffle" : "Normal") + " · Specials: Always On";
+  var line = qc + " · " + (mode==="hill" ? "King of the Hill" : mode==="shuffle" ? "Royal Shuffle" : "Normal");
   if (QP.quick && QP.expandOk) line += " · either game type OK";
   return line;
 }
@@ -23625,6 +23630,34 @@ body.show-about::before,body.show-learn::before{content:"";position:fixed;inset:
 #endTurnHint{display:none !important;}
 body.playing .utilrow .endturnbtn{width:auto;flex:0 1 auto;margin:0;margin-top:0;padding:6px 9px;font-size:11.5px;font-weight:800;border-radius:9px;white-space:nowrap;align-self:stretch;}
 </style>
+<style id="kd-flip-fix">
+/* Local 2 Players screen flip (2026-11-29): on Black's turn the whole
+   match view rotates 180 degrees for the player sitting opposite.
+   The wrap already fills the screen, so rotating it about its centre
+   changes nothing's size or position — taps follow the transform.
+   Only while playing; clears itself when the match ends or is left. */
+body.playing .wrap{transition:transform .55s cubic-bezier(.22,.82,.24,1);}
+body.playing.kd-flip180 .wrap{transform:rotate(180deg);}
+html.reduce-motion body.playing .wrap{transition:none;}
+@media (prefers-reduced-motion: reduce){body.playing .wrap{transition:none;}}
+</style>
+<style id="kd-rollbanner-fix">
+/* Rolling banner (2026-11-29, at the user's order): the "{name} is
+   rolling..." text that sat above the dice in the middle of the board
+   while rolling is gone. The dice themselves are unchanged. */
+#rollBanner{display:none !important;}
+</style>
+<style id="kd-specials-fix">
+/* Specials label (2026-11-29, at the user's order): the "Specials: Always
+   On" chip is gone from the match status row. Special Dice themselves are
+   unchanged — they are simply part of the game, so they no longer carry a
+   label saying so. The setup summary, queue line and start toast were
+   de-labelled the same way. */
+#specialsChip{display:none !important;}
+</style>
+
+
+
 
 
 
