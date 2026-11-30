@@ -25049,5 +25049,36 @@ else campInit();
 .kdtray[data-side="right"]{left:auto;right:-33px;}
 .kdtray[data-side="left"]{left:-33px;right:auto;}
 </style>
+<script id="kd-squarewatch">
+/* Square watchdog (2026-11-30): the fit pins the board square at fit
+   time; this watcher guards the whole match. If anything — a layout
+   state the fit never sees, an engine quirk, another layer touching
+   the box — pulls the board out of square by more than a pixel while
+   a match is running, the board's height is re-pinned to its actual
+   width on the spot and the lock is updated to match, so the fit
+   machinery can never restore the wrong height afterwards. */
+(function(){
+  function pin(){
+    if (!document.body.classList.contains("playing")) return;
+    if (document.body.classList.contains("board-fs-on") || document.fullscreenElement) return;
+    var b = document.getElementById("board");
+    if (!b) return;
+    var w = b.offsetWidth;
+    if (!w) return;
+    if (Math.abs(b.offsetHeight - w) > 1){
+      b.style.height = w + "px";
+      try { kdBoardLock.bh = w + "px"; } catch(e){}
+    }
+  }
+  function arm(){
+    var b = document.getElementById("board");
+    if (!b || b.__kdSqWatch) return;
+    b.__kdSqWatch = 1;
+    new ResizeObserver(function(){ pin(); }).observe(b);
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", arm);
+  else arm();
+})();
+</script>
 </body>
 </html>
