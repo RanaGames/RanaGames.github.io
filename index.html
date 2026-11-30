@@ -5827,8 +5827,8 @@ function capturedLists(){
 function fmtCoins(n){ return Number(n||0).toLocaleString("en-US"); }
 function lowerBalance(){ return Math.min(G.coins.w, G.coins.b); }
 function pendingStakeValue(){
-  if (G.pendingAllIn) return lowerBalance();
-  return Math.max(0, Math.min(Math.floor(G.pendingStake||0), lowerBalance()));
+  /* Coins removed (2026-11-30, his call): matches are never staked. */
+  return 0;
 }
 function setPendingStake(val, allIn){
   G.pendingAllIn = !!allIn;
@@ -6631,6 +6631,7 @@ function kdTrayGlyph(face){
 }
 function kdTrayRender(faces, col, used, activeDie){
   var tray = kdTrayEl(); if (!tray) return;
+  tray.setAttribute("data-side", col === "b" ? "left" : "right");
   var html = "";
   for (var i = 0; i < faces.length; i++){
     var f = faces[i];
@@ -8159,6 +8160,21 @@ function onSquare(r,c){
     // invalid tap: nothing changes — just explain
     toast("That's your opponent's piece — tap one of your glowing pieces");
   } else if (p && p.c===G.st.turn){
+    // own piece this die can't move: if another remaining die CAN move
+    // it, switch to that die and pick the piece up — the same courtesy
+    // as tapping the piece with no die chosen. Only when no remaining
+    // die can move it does the tap fall through to the explanation.
+    var swDie = dieForPieceTap(r, c, p);
+    if (swDie>=0 && swDie!==G.activeDie){
+      if (G.variant==="zombie" && G.dice[swDie]==="WILD" && capturedOwnPieces(G.st.turn).length) selectWildAsMove(swDie);
+      else selectDie(swDie);
+      if (G.activeDie===swDie && G.rollMoves.some(function(m){ return m.fr===r && m.fc===c; })){
+        G.selected = { r:r, c:c };
+        sfxSelect();
+      }
+      renderBoard();
+      return;
+    }
     toast("That " + NAME_FOR[p.t] + " can't move with the dice you have left — tap a glowing piece");
   } else if (G.selected){
     toast("Not a legal square for that piece — tap a highlighted destination");
@@ -10521,7 +10537,10 @@ function fitBoardToScreen(){
      or a genuinely different screen size). */
   var swNow = stage.clientWidth;
   var now = Date.now();
-  if (kdBoardLock.w && swNow === kdBoardLock.sw && (now - kdBoardLock.t) > 1200){
+  /* Hardened 2026-11-30: a width wobble under 60px (phone browser
+     toolbars showing/hiding twitch the layout width by a few px) no
+     longer unlocks a refit — only a rotation-scale change does. */
+  if (kdBoardLock.w && Math.abs(swNow - kdBoardLock.sw) < 60 && (now - kdBoardLock.t) > 1200){
     if (frame.style.width !== kdBoardLock.w) frame.style.width = kdBoardLock.w;
     return;
   }
@@ -10537,7 +10556,9 @@ function fitBoardToScreen(){
     if (cs.display === "none" || cs.position === "fixed" || cs.position === "absolute") continue;
     usedH += el.offsetHeight + (parseFloat(cs.marginTop) || 0) + (parseFloat(cs.marginBottom) || 0);
   }
-  var size = Math.floor(Math.min(stage.clientWidth - extraW, stage.clientHeight - usedH - extraH));
+  /* 46px of width is reserved for the revealed-pieces rail, which
+     lives in the empty space beside the board (2026-11-30). */
+  var size = Math.floor(Math.min(stage.clientWidth - extraW - 46, stage.clientHeight - usedH - extraH));
   if (!(size > 0)) return;
   if (size < 180) size = 180; /* never crush the board below playable */
   var target = (size + extraW) + "px";
@@ -10902,11 +10923,8 @@ function buyOrEquipCosmetic(id){
   COSMETICS.forEach(function(x){ if (x.id===id) item = x; });
   if (!item) return;
   if (PROFILE.owned.indexOf(id) < 0){
-    if (G.coins.w < item.price){ toast("Not enough virtual coins — " + item.name + " costs " + fmtCoins(item.price)); return; }
-    G.coins.w -= item.price;
     PROFILE.owned.push(id);
-    saveCoins();
-    toast(item.name + " unlocked for " + fmtCoins(item.price) + " virtual coins");
+    toast(item.name + " unlocked — free");
   }
   // equip / unequip
   if (item.kind==="board") PROFILE.board = (PROFILE.board===id) ? null : id;
@@ -10933,11 +10951,11 @@ function renderCosmetics(){
     var row = document.createElement("div"); row.className = "cosm-item" + (eq ? " eq" : "");
     var tx = document.createElement("span"); tx.className = "cosm-tx";
     var b = document.createElement("b"); b.textContent = item.name;
-    var sm = document.createElement("small"); sm.textContent = item.desc + (owned ? "" : " · " + fmtCoins(item.price) + " coins");
+    var sm = document.createElement("small"); sm.textContent = item.desc + (owned ? "" : " · Free");
     tx.appendChild(b); tx.appendChild(sm);
     var btn = document.createElement("button"); btn.type = "button"; btn.className = "cosm-btn";
-    btn.textContent = !owned ? "Buy · " + fmtCoins(item.price) : (eq ? "Equipped ✓" : "Equip");
-    btn.setAttribute("aria-label", (!owned ? "Buy " : (eq ? "Unequip " : "Equip ")) + item.name);
+    btn.textContent = !owned ? "Get free" : (eq ? "Equipped ✓" : "Equip");
+    btn.setAttribute("aria-label", (!owned ? "Get " : (eq ? "Unequip " : "Equip ")) + item.name);
     btn.addEventListener("click", function(){ buyOrEquipCosmetic(item.id); });
     row.appendChild(tx); row.appendChild(btn);
     box.appendChild(row);
@@ -14389,7 +14407,7 @@ function srvCreate(){
   srvEnsureLiveMode();
   srvConnect(function(){
     // Server rooms stake against the SERVER balance, not device coins.
-    var stake = G.pendingAllIn ? (SRV.balance!=null && SRV.balance>0 ? SRV.balance : 1000) : Math.max(0, Math.floor(G.pendingStake||0));
+    var stake = 0; /* coins removed (2026-11-30): server rooms are created unstaked */
     if (SRV.balance!=null){
       var cap = SRV.balance>0 ? SRV.balance : 1000; // a broke balance is reset to 1,000 by the server at start
       if (stake>cap){ stake = cap; srvNote("Stake capped at " + fmtCoins(cap) + " — that's your server balance."); }
@@ -15279,7 +15297,7 @@ function kdPurchase(itemId){
   if (!it || !it.approved) return { ok:false, code:"ITEM_NOT_FOUND" };
   if (!itemAvailableNow(it)) return { ok:false, code:"ITEM_UNAVAILABLE" };
   if (econOwns(itemId)) return { ok:false, code:"ALREADY_OWNED" };
-  var cur = it.price.currency, amt = it.price.amount;
+  var cur = it.price.currency, amt = 0; /* cosmetics are free (2026-11-30) */
   if (econBalance(cur) < amt) return { ok:false, code:"INSUFFICIENT_FUNDS", needed:amt, have:econBalance(cur) };
   if (it.legacy){
     /* legacy items debit + grant through the game's existing cosmetic
@@ -15383,7 +15401,7 @@ function claimTierCrowns(uptoIdx, source){
    SHOP & LOCKER UI
    ============================================================ */
 var SHOP = { tab:"featured", view:"shop", heroIdx:0, heroTimer:null, pendingItem:null, previewItem:null };
-function priceText(it){ return it.price.currency==="crowns" ? ("♛ " + fmtCoins(it.price.amount)) : ("● " + fmtCoins(it.price.amount) + " coins"); }
+function priceText(it){ return "Free"; }
 function cardState(it){
   if (it.category==="emote"){
     if (econOwns(it.id) && emoteEquipped(it)) return "equipped";
@@ -15841,8 +15859,8 @@ showGameOver = function(title, msg){
     var baseWin = 0, streakBonus = 0, crownBonus = 0, tierCrowns = 0;
     if (!srv){
       if (result==="victory" && (G.mode==="ai" || G.mode==="local")){
-        baseWin = BASE_WIN_COINS; G.coins.w += 0; G.coins[side] += baseWin;
-        if (typeof STATS!=="undefined" && STATS.streak >= 2){ streakBonus = Math.min(25, 5*(STATS.streak-1)); G.coins[side] += streakBonus; }
+        baseWin = 0; /* coins removed (2026-11-30): wins no longer pay out coins */
+        if (typeof STATS!=="undefined" && STATS.streak >= 2){ streakBonus = 0; }
         econLog("match_reward", null, "coins", baseWin + streakBonus, G.coins.w);
       }
       if (result==="victory" && G.mode==="ai" && G.aiDifficulty==="hard"){
@@ -24874,5 +24892,25 @@ else campInit();
   setInterval(tick, 250);
 })();
 </script>
+<style id="kd-nocoins-tray">
+/* Coins removed + revealed-pieces rail (2026-11-30, his calls):
+   no coin balances, stakes, pots or prices anywhere; every cosmetic
+   is free. The rolled-pieces tray leaves the top bar and becomes a
+   vertical rail in the empty space beside the board — right side
+   for White's roll, left side for Black's. */
+#stakeBox{display:none!important}
+.coinbal{display:none!important}
+.barplus{display:none!important}
+.coinpill{display:none!important}
+.shop-bals{display:none!important}
+#potChip{display:none!important}
+#srvBalance{display:none!important}
+#profBalW,#profBalB{display:none!important}
+.balrow:has(#profBalW){display:none!important}
+#shopTabs [data-shop-tab="earn"]{display:none!important}
+.kdtray{top:50%;bottom:auto;transform:translateY(-50%);flex-direction:column;gap:6px;}
+.kdtray[data-side="right"]{left:auto;right:-33px;}
+.kdtray[data-side="left"]{left:-33px;right:auto;}
+</style>
 </body>
 </html>
