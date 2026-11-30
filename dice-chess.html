@@ -3931,6 +3931,7 @@ html.comp-reduce .board.shuffle-reveal .piece,html.comp-reduce .board.shuffle-re
       <button class="giconbtn" id="giSettings" type="button" aria-label="Settings" title="Settings">⚙</button>
       <button class="giconbtn board-fs-toggle" id="giBoardFs" type="button" aria-label="Board full screen" aria-pressed="false" title="Board full screen — make the board fill the screen">⛶</button>
       <button class="giconbtn is-off" id="giRadio" type="button" aria-label="Radio" title="Radio — off in this match">📻</button>
+      <button class="giconbtn" id="giNext" type="button" aria-label="Next track" title="Next track">⏭</button>
       <button class="giconbtn" id="voiceChatBtn" type="button" aria-label="Voice chat" title="Voice chat (Live only)" style="display:none;">🎤</button>
       <button class="giconbtn" id="vcBtn" type="button" aria-label="Voice controls — tap and speak a command" title="Voice controls" style="display:none;">🎙</button>
     </div>
@@ -11341,6 +11342,11 @@ function radioRenderUI(){
     gi.title = MUSIC.station==="off" ? "Radio — Off" :
       ("Radio: " + name + (document.body.classList.contains("playing") ? (MUSIC.inGameOn ? " (playing in this match)" : " (off in this match — tap to change)") : ""));
   }
+  var gn = document.getElementById("giNext");
+  if (gn){
+    gn.classList.toggle("is-off", MUSIC.station==="off");
+    gn.title = MUSIC.station==="off" ? "Next track — radio is off" : "Next track";
+  }
   var ron = document.getElementById("radioInGameOn"), roff = document.getElementById("radioInGameOff");
   if (ron) ron.classList.toggle("on", MUSIC.inGameOn);
   if (roff) roff.classList.toggle("on", !MUSIC.inGameOn);
@@ -11418,6 +11424,12 @@ document.addEventListener("pointerdown", function(){
     if (typeof closePanels==="function") closePanels();
     radioRenderUI();
     if (typeof openSheet==="function") openSheet("panelRadio");
+  });
+  var gn2 = document.getElementById("giNext");
+  if (gn2) gn2.addEventListener("click", function(){
+    if (MUSIC.station==="off") return;
+    MUSIC.unlocked = true;
+    radioNextTrack();
   });
   var ron = document.getElementById("radioInGameOn"), roff = document.getElementById("radioInGameOff");
   if (ron) ron.addEventListener("click", function(){
