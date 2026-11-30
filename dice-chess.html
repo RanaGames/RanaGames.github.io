@@ -10544,14 +10544,16 @@ var boardFitQueued = false;
 var kdBoardLock = { w:"", sw:0, t:0 };
 function fitBoardToScreen(){
   boardFitQueued = false;
-  if (!document.body.classList.contains("playing")){ kdBoardLock.w = ""; kdBoardLock.t = 0; return; }
+  if (!document.body.classList.contains("playing")){ kdBoardLock.w = ""; kdBoardLock.h = ""; kdBoardLock.bh = ""; kdBoardLock.t = 0; var _bf0 = document.querySelector("#boardStage .boardframe"); if (_bf0) _bf0.style.height = ""; var _bd0 = document.getElementById("board"); if (_bd0) _bd0.style.height = ""; return; }
   var stage = document.getElementById("boardStage");
   var frame = stage ? stage.querySelector(".boardframe") : null;
   var board = document.getElementById("board");
   if (!stage || !frame || !board) return;
   if (document.body.classList.contains("board-fs-on") || document.fullscreenElement){
     if (frame.style.width) frame.style.width = "";
-    kdBoardLock.w = ""; kdBoardLock.t = 0;
+    if (frame.style.height) frame.style.height = "";
+    if (board.style.height) board.style.height = "";
+    kdBoardLock.w = ""; kdBoardLock.h = ""; kdBoardLock.bh = ""; kdBoardLock.t = 0;
     return;
   }
   /* Board-size lock (2026-11-29): once a match has settled, the board size is
@@ -10573,6 +10575,8 @@ function fitBoardToScreen(){
      kd-boardfreeze listener below. */
   if (kdBoardLock.w && (now - kdBoardLock.t) > 1200){
     if (frame.style.width !== kdBoardLock.w) frame.style.width = kdBoardLock.w;
+    if (kdBoardLock.h && frame.style.height !== kdBoardLock.h) frame.style.height = kdBoardLock.h;
+    if (kdBoardLock.bh && board.style.height !== kdBoardLock.bh) board.style.height = kdBoardLock.bh;
     return;
   }
   // Frame chrome: how much wider/taller the frame is than the board
@@ -10612,6 +10616,28 @@ function fitBoardToScreen(){
     }
   } catch(e){}
   if (frame.style.width !== target) frame.style.width = target;
+  /* Square pin (2026-11-30): the board's squareness used to rest on a
+     single aspect-ratio rule plus grid/flex behaviour, and on the
+     phone it could still come up stretched. Pin the box in pixels
+     instead: the board's height is set to its computed edge, and the
+     frame's height to the edge plus its measured chrome. Both are
+     kept in the lock and re-applied with the width (see the lock
+     branch above), so no layout state can pull the board out of
+     square mid-match. The pin engages only on a sane chrome
+     measurement (10-80px). */
+  /* Pin from the board's ACTUAL rendered edge, not the target
+     arithmetic: stylesheet min-width rules can make the frame's used
+     width differ from the inline width (a 320px floor vs a 314px
+     target in the rig), and pinning to the arithmetic edge would
+     itself squash the board by the difference. */
+  var boardEdge = board.offsetWidth;
+  if (boardEdge > 0 && extraH >= 10 && extraH <= 80){
+    var bh = boardEdge + "px";
+    var fh = (boardEdge + extraH) + "px";
+    if (board.style.height !== bh) board.style.height = bh;
+    if (frame.style.height !== fh) frame.style.height = fh;
+    kdBoardLock.h = fh; kdBoardLock.bh = bh;
+  }
   if (!kdBoardLock.w || swNow !== kdBoardLock.sw) kdBoardLock.t = now;
   kdBoardLock.w = target; kdBoardLock.sw = swNow;
 }
