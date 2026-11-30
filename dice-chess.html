@@ -3,7 +3,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <style id="kd-boot-cover">
 /* Boot cover (2026-11-30): the title screen's own styles live in a
    late layer, so on launch the menu painted first and the title
@@ -24257,6 +24257,79 @@ window.addEventListener("orientationchange", function(){
     try { kdBoardLock.w = ""; kdBoardLock.t = 0; queueBoardFit(); } catch(e){}
   }, 450);
 });
+</script>
+<style id="kd-noutil-css">
+/* Bottom utility bar removed (2026-11-30, his order: the options are
+   pointless). The whole #utilRow stays hidden during matches; the
+   four option buttons (Flip Board lives in #utilActions, Moves,
+   Specials, Full Screen) are gone for good. The one thing in that
+   row that is gameplay, End Turn, still appears — alone in the row —
+   at the moment it becomes usable (last die / no-move valve), via
+   the kd-noutil watcher below. */
+body.playing #boardStage #utilRow{display:none;}
+body.playing #boardStage #utilRow.kd-et{display:flex;}
+body.playing #boardStage #utilRow #utilActions,
+body.playing #boardStage #utilRow #movesBtn,
+body.playing #boardStage #utilRow #specialsBtn,
+body.playing #boardStage #utilRow #boardFsBtn,
+body.playing #boardStage #utilRow #codeBtn{display:none;}
+</style>
+<script id="kd-noutil">
+/* Companion to kd-noutil-css: mirrors the End Turn button's usable
+   state onto the row. The game marks the button .on for the whole
+   move phase but keeps it disabled until the gate opens; the row is
+   shown only when the button is on AND enabled. Runs from the same
+   renderStatus chain as the tray and capture rails. */
+(function(){
+  function sync(){
+    var row = document.getElementById("utilRow");
+    if (!row) return;
+    var et = document.getElementById("endTurnBtn");
+    var show = !!(et && et.classList.contains("on") && !et.disabled);
+    row.classList.toggle("kd-et", show);
+  }
+  window.kdUtilSync = sync;
+  if (typeof renderStatus === "function"){
+    var _kdPrevRs = renderStatus;
+    renderStatus = function(){ _kdPrevRs.apply(this, arguments); try { sync(); } catch(e){} };
+  }
+})();
+</script>
+<style id="kd-touchguard-css">
+/* Touch protection (2026-11-30, ported from Frontline's kit at his
+   order): no text highlighting or selection anywhere in the game, no
+   iOS Copy / Look Up callout on long-press, no tap-highlight flash.
+   Text fields keep normal behaviour so names, room codes and chat
+   can still be typed, pasted and selected. */
+*:not(input):not(textarea){
+  -webkit-tap-highlight-color:transparent;
+  -webkit-touch-callout:none;
+  -webkit-user-select:none;
+  user-select:none;
+}
+body{touch-action:manipulation;}
+</style>
+<script id="kd-touchguard">
+/* Gesture half of the touch protection: pinch-zoom gesture events
+   are cancelled at page level, and the long-press context menu is
+   suppressed everywhere except inside text fields. The viewport
+   meta (maximum-scale + user-scalable=no) and touch-action cover
+   double-tap zoom. */
+(function(){
+  ["gesturestart", "gesturechange", "gestureend"].forEach(function(t){
+    document.addEventListener(t, function(e){ e.preventDefault(); }, { passive: false });
+  });
+  document.addEventListener("contextmenu", function(e){
+    var t = e.target;
+    if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return;
+    e.preventDefault();
+  });
+  document.addEventListener("dblclick", function(e){
+    var t = e.target;
+    if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return;
+    e.preventDefault();
+  }, { passive: false });
+})();
 </script>
 <script id="kd-campaign">
 "use strict";
