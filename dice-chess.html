@@ -4,6 +4,15 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<style id="kd-boot-cover">
+/* Boot cover (2026-11-30): the title screen's own styles live in a
+   late layer, so on launch the menu painted first and the title
+   snapped over it — a flash of another page. These critical rules
+   sit in the head so the title covers everything from first paint;
+   the late layer still supplies the full title styling. */
+.title-screen{position:fixed;inset:0;z-index:120;display:flex;align-items:center;justify-content:center;background:#05070f;}
+body.title-open{background:#05070f;overflow:hidden;}
+</style>
 <meta name="color-scheme" content="light dark" />
 <meta name="theme-color" content="#05070f" />
 <meta name="mobile-web-app-capable" content="yes" />
@@ -4870,7 +4879,7 @@ html.comp-reduce .board.shuffle-reveal .piece,html.comp-reduce .board.shuffle-re
   <div class="modal">
     <div class="big" aria-hidden="true">♞</div>
     <h2>What is your in-game name?</h2>
-    <p>It shows on the menu, in game setups and to a friend in Live rooms. Just a display name — no account. Your name, stats and coins are saved only on this device. Server-room coins are tracked by the game server for your device session instead.</p>
+    <p>It shows on the menu, in game setups and to a friend in Live rooms. Just a display name — no account. Your name and stats are saved only on this device.</p>
     <input id="nameInput" type="text" maxlength="16" placeholder="Guest Player" autocomplete="off" style="width:100%;font-size:16px;padding:12px;border-radius:11px;border:1px solid var(--line-strong);background:var(--panel-2);color:var(--ink);text-align:center;margin-bottom:14px;" />
     <div><button id="nameConfirm" type="button">Let's Play</button></div>
     <div id="nameGoogleWrap" style="display:none;">
@@ -6632,6 +6641,23 @@ function kdTrayGlyph(face){
 function kdTrayRender(faces, col, used, activeDie){
   var tray = kdTrayEl(); if (!tray) return;
   tray.setAttribute("data-side", col === "b" ? "left" : "right");
+  /* Rail placement (2026-11-30): the chips sit fully OUTSIDE the board
+     frame, measured from the frame's own box — a fixed offset from the
+     board left them sitting on the frame's rank numbers. 31px out on
+     Black's side (27px chip + 4px gap), 4px gap on White's side. If
+     measurement is unavailable the stylesheet offsets are the fallback. */
+  try {
+    var wrapEl = tray.parentElement;
+    var frameEl = wrapEl && wrapEl.closest ? wrapEl.closest(".boardframe") : null;
+    if (wrapEl && frameEl){
+      var wr2 = wrapEl.getBoundingClientRect(), fr2 = frameEl.getBoundingClientRect();
+      if (fr2.width){
+        if (col === "b") tray.style.left = Math.round(fr2.left - wr2.left - 31) + "px";
+        else tray.style.left = Math.round(fr2.right - wr2.left + 4) + "px";
+        tray.style.right = "auto";
+      }
+    }
+  } catch(e){}
   var html = "";
   for (var i = 0; i < faces.length; i++){
     var f = faces[i];
@@ -10556,9 +10582,9 @@ function fitBoardToScreen(){
     if (cs.display === "none" || cs.position === "fixed" || cs.position === "absolute") continue;
     usedH += el.offsetHeight + (parseFloat(cs.marginTop) || 0) + (parseFloat(cs.marginBottom) || 0);
   }
-  /* 46px of width is reserved for the revealed-pieces rail, which
-     lives in the empty space beside the board (2026-11-30). */
-  var size = Math.floor(Math.min(stage.clientWidth - extraW - 46, stage.clientHeight - usedH - extraH));
+  /* 64px of width is reserved for the revealed-pieces rail, which
+     lives in the empty space OUTSIDE the board frame (2026-11-30). */
+  var size = Math.floor(Math.min(stage.clientWidth - extraW - 64, stage.clientHeight - usedH - extraH));
   if (!(size > 0)) return;
   if (size < 180) size = 180; /* never crush the board below playable */
   var target = (size + extraW) + "px";
@@ -23929,13 +23955,7 @@ body.show-campaign #setupScreen,body.show-campaign #nxPlay{display:none !importa
 #campSplash .cs-skip{margin:10px auto 0;display:block;background:none;border:none;color:rgba(243,236,215,.65);font-size:13px;cursor:pointer;text-decoration:underline;}
 
 </style>
-<style id="kd-hint-css">
-#kdHint{position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:80;pointer-events:none;display:none;background:rgba(8,12,24,.88);color:#ffe9a8;border:1px solid rgba(255,205,66,.65);padding:6px 14px;border-radius:999px;font:600 13px/1.35 system-ui,-apple-system,sans-serif;white-space:normal;max-width:92%;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.35)}
-.kd-hint-pulse{animation:kdHintPulse .9s ease-in-out infinite !important}
-@keyframes kdHintPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.14);box-shadow:0 0 0 3px rgba(255,205,66,.9),0 0 16px rgba(255,205,66,.85)}}
-body.kd-hint-stage2 .sq.movable{animation:kdHintGlow .9s ease-in-out infinite}
-@keyframes kdHintGlow{0%,100%{filter:brightness(1)}50%{filter:brightness(1.4)}}
-</style>
+
 <style id="kd-camp-scrollfix">
 /* Campaign ladder scroll fix (2026-11-29): the app shell locks the page
    (body and .wrap are overflow:hidden at viewport height), so the
@@ -24131,6 +24151,18 @@ body.kd-priv #setupScreen, body.kd-srv #setupScreen{height:100dvh;overflow-y:aut
   });
 })();
 </script>
+<style id="kd-barfix">
+/* Player-bar lock (2026-11-30): the NX layer hides the captured-pieces
+   row while it is empty (.captured:empty{display:none}), so the bar
+   grew 41px -> 66px on the first capture and the board dropped 25px
+   with it. The row now always holds its line, so both bars are full
+   height from the first frame and the board never moves. Extra
+   captured glyphs clip on the one line. Selectors carry #boardStage
+   to outrank the NX rules they counter. */
+body.playing #boardStage .playerbar{min-height:66px;box-sizing:border-box;}
+body.playing #boardStage .playerbar .captured{display:flex;flex-basis:100%;width:100%;max-width:100%;height:21px;min-height:21px;flex-wrap:nowrap;overflow:hidden;}
+body.playing #boardStage .playerbar .captured:empty{display:flex;}
+</style>
 <script id="kd-campaign">
 "use strict";
 /* ================================================================
@@ -24802,96 +24834,7 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 else campInit();
 
 </script>
-<script id="kd-hint">
-(function(){
-  "use strict";
-  /* First-turn teaching hint: tap a die -> tap a glowing piece -> the
-     turn passes on its own when the dice are spent. Shows only until
-     the player completes the flow once (localStorage dicechess-hint-v1),
-     only on human turns in offline modes (Vs Computer / local 2P),
-     never in server games. Pure watcher layer: it reads G state and
-     never touches game logic; it dismisses itself by being played. */
-  var KEY = "dicechess-hint-v1";
-  function done(){ try{ return !!localStorage.getItem(KEY); }catch(e){ return false; } }
-  function markDone(){ try{ localStorage.setItem(KEY, "1"); }catch(e){} }
-  var bar = null, lastText = "", spentShown = false, spentAt = 0, epTurn = null;
-  function ensureBar(){
-    if (bar && bar.isConnected) return bar;
-    bar = document.createElement("div");
-    bar.id = "kdHint";
-    var host = document.querySelector(".boardwrap") || document.body;
-    if (host === document.body){ bar.style.position = "fixed"; bar.style.bottom = "18%"; bar.style.top = "auto"; }
-    host.appendChild(bar);
-    return bar;
-  }
-  function clearFx(){
-    document.body.classList.remove("kd-hint-stage2");
-    var els = document.querySelectorAll(".kd-hint-pulse");
-    for (var i = 0; i < els.length; i++) els[i].classList.remove("kd-hint-pulse");
-  }
-  function hide(){
-    if (bar) bar.style.display = "none";
-    lastText = "";
-    clearFx();
-  }
-  function show(text){
-    var b = ensureBar();
-    if (lastText !== text){ b.textContent = text; lastText = text; }
-    b.style.display = "block";
-  }
-  function tick(){
-    try{
-      if (typeof G === "undefined" || !G || !G.st || G.over){ hide(); return; }
-      if (typeof SRV !== "undefined" && SRV && SRV.active){ hide(); return; }
-      if (!document.body.classList.contains("playing")){ hide(); return; }
-      var humanContext = (G.mode === "local") ||
-        (G.mode === "ai" && G.st.turn !== (G.aiColor || "b"));
-      var used = 0, i;
-      for (i = 0; i < (G.diceUsed || []).length; i++) if (G.diceUsed[i]) used++;
-      /* Completion is checked BEFORE the display phase gate: when the
-         last playable die is spent, the game can auto-end the turn in
-         the same beat (phase jumps to no-move), and a watcher that
-         only looks during await-move would miss the spend entirely
-         and never mark the flow taught. It is still gated to a real
-         turn: this watcher must first have seen this side's turn
-         begin clean (await-move, no dice spent) in a live match. */
-      if (humanContext && G.phase === "await-move" && used === 0) epTurn = G.st.turn;
-      if (humanContext && used > 0 && epTurn === G.st.turn &&
-          (G.phase === "await-move" || G.phase === "no-move")){
-        markDone();
-        if (!spentShown && G.phase === "await-move"){ spentShown = true; spentAt = Date.now(); }
-        var stage3Fresh = spentShown && G.phase === "await-move" &&
-          (Date.now() - spentAt <= 3500) &&
-          (G.activeDie === null || G.activeDie === undefined);
-        if (stage3Fresh){
-          clearFx();
-          show("That's it \u2014 same for your other dice. Your turn passes on its own when they're spent.");
-        } else hide();
-        return;
-      }
-      if (!humanContext || G.phase !== "await-move"){ hide(); return; }
-      if (done()){ hide(); return; }
-      if (G.activeDie === null || G.activeDie === undefined){
-        document.body.classList.remove("kd-hint-stage2");
-        for (i = 0; i < (G.dice || []).length; i++){
-          var el = document.getElementById("ddie" + i);
-          if (!el) continue;
-          var can = !G.diceUsed[i] && (typeof dieCanPlay === "function" ? dieCanPlay(i) : true);
-          el.classList.toggle("kd-hint-pulse", !!can);
-        }
-        show("\uD83D\uDC46 Tap a die first");
-      } else {
-        clearFx();
-        document.body.classList.add("kd-hint-stage2");
-        if (G.specialMode === "shield") show("Now tap one of your pieces to shield it");
-        else if (G.specialMode === "swap") show("Now tap two of your pieces to swap them");
-        else show("Now tap a glowing piece");
-      }
-    }catch(e){}
-  }
-  setInterval(tick, 250);
-})();
-</script>
+
 <style id="kd-nocoins-tray">
 /* Coins removed + revealed-pieces rail (2026-11-30, his calls):
    no coin balances, stakes, pots or prices anywhere; every cosmetic
