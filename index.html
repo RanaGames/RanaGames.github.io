@@ -10624,20 +10624,28 @@ function fitBoardToScreen(){
      frame's height to the edge plus its measured chrome. Both are
      kept in the lock and re-applied with the width (see the lock
      branch above), so no layout state can pull the board out of
-     square mid-match. The pin engages only on a sane chrome
-     measurement (10-80px). */
+     square mid-match. */
   /* Pin from the board's ACTUAL rendered edge, not the target
      arithmetic: stylesheet min-width rules can make the frame's used
      width differ from the inline width (a 320px floor vs a 314px
      target in the rig), and pinning to the arithmetic edge would
      itself squash the board by the difference. */
   var boardEdge = board.offsetWidth;
-  if (boardEdge > 0 && extraH >= 10 && extraH <= 80){
+  if (boardEdge > 0){
+    /* The BOARD pin is unconditional (2026-11-30, second fix): if the
+       board is already stretched when a fit measures it, extraH comes
+       out wrong (small or negative) — gating the board pin on that
+       measurement let a stretched board keep the lock empty and stay
+       stretched all match. Squareness never depends on the chrome
+       measurement; only the frame's height pin still uses it. */
     var bh = boardEdge + "px";
-    var fh = (boardEdge + extraH) + "px";
     if (board.style.height !== bh) board.style.height = bh;
-    if (frame.style.height !== fh) frame.style.height = fh;
-    kdBoardLock.h = fh; kdBoardLock.bh = bh;
+    kdBoardLock.bh = bh;
+    if (extraH >= 10 && extraH <= 80){
+      var fh = (boardEdge + extraH) + "px";
+      if (frame.style.height !== fh) frame.style.height = fh;
+      kdBoardLock.h = fh;
+    }
   }
   if (!kdBoardLock.w || swNow !== kdBoardLock.sw) kdBoardLock.t = now;
   kdBoardLock.w = target; kdBoardLock.sw = swNow;
@@ -25066,6 +25074,14 @@ else campInit();
 .kdtray[data-side="right"]{left:auto;right:-33px;}
 .kdtray[data-side="left"]{left:-33px;right:auto;}
 </style>
+<style id="kd-squarecss">
+/* Square, structurally (2026-11-30): the board wrap is a grid item in
+   the frame's grid; with the default stretch alignment a definite row
+   height could pull the wrap — and on some engines the board inside
+   it — taller than the board's own aspect-ratio height. Start-align
+   the wrap so its height is always its content: the board itself. */
+.boardwrap{ align-self:start; }
+</style>
 <script id="kd-squarewatch">
 /* Square watchdog (2026-11-30): the fit pins the board square at fit
    time; this watcher guards the whole match. If anything — a layout
@@ -25093,6 +25109,16 @@ else campInit();
     b.__kdSqWatch = 1;
     new ResizeObserver(function(){ pin(); }).observe(b);
   }
+  /* Poll while a match runs (2026-11-30, second fix): the observer
+     only fires when the board's size CHANGES. A board that is already
+     stretched on the very first layout of a match — and then never
+     resizes again — gives the observer nothing to fire on after the
+     menu, so the stretch survived the whole match. The poll closes
+     that hole: any out-of-square board is corrected within ~600 ms,
+     whatever state it was born in. */
+  setInterval(function(){
+    if (document.body.classList.contains("playing")) pin();
+  }, 600);
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", arm);
   else arm();
 })();
