@@ -10563,10 +10563,15 @@ function fitBoardToScreen(){
      or a genuinely different screen size). */
   var swNow = stage.clientWidth;
   var now = Date.now();
-  /* Hardened 2026-11-30: a width wobble under 60px (phone browser
-     toolbars showing/hiding twitch the layout width by a few px) no
-     longer unlocks a refit — only a rotation-scale change does. */
-  if (kdBoardLock.w && Math.abs(swNow - kdBoardLock.sw) < 60 && (now - kdBoardLock.t) > 1200){
+  /* Hard freeze (2026-11-30, second hardening): after the settle
+     window the locked width ALWAYS wins for the rest of the match.
+     The earlier width-delta test still let transient viewport states
+     on phones (keyboard zoom, app-switch relayout, webview chrome)
+     force a full refit at a momentary size, so the board kept
+     landing on a second or third size mid-match. The only mid-match
+     unlock now is a real orientation change, handled by the
+     kd-boardfreeze listener below. */
+  if (kdBoardLock.w && (now - kdBoardLock.t) > 1200){
     if (frame.style.width !== kdBoardLock.w) frame.style.width = kdBoardLock.w;
     return;
   }
@@ -10588,6 +10593,24 @@ function fitBoardToScreen(){
   if (!(size > 0)) return;
   if (size < 180) size = 180; /* never crush the board below playable */
   var target = (size + extraW) + "px";
+  /* Size memo (2026-11-30): the height term above moves with the phone
+     browser's toolbar (dvh), so two matches started under different
+     toolbar states used to lock onto different board sizes. Once a
+     size has been computed for a given stage width from a sane,
+     unobstructed layout, that size is reused for every later fit at
+     the same width — the board is the same size in every match.
+     Keyed by stage width, so a rotation (new width) computes fresh.
+     The key carries a version: bump it when the match chrome changes
+     height (the slim-bars change is why this starts at v2). */
+  try {
+    var memo = JSON.parse(localStorage.getItem("dicechess-boardsize-v2") || "{}");
+    var memoKey = String(swNow);
+    if (memo[memoKey]) target = memo[memoKey];
+    else if (stage.clientHeight >= Math.floor((window.screen.height || 0) * 0.85)){
+      memo[memoKey] = target;
+      localStorage.setItem("dicechess-boardsize-v2", JSON.stringify(memo));
+    }
+  } catch(e){}
   if (frame.style.width !== target) frame.style.width = target;
   if (!kdBoardLock.w || swNow !== kdBoardLock.sw) kdBoardLock.t = now;
   kdBoardLock.w = target; kdBoardLock.sw = swNow;
@@ -24152,17 +24175,89 @@ body.kd-priv #setupScreen, body.kd-srv #setupScreen{height:100dvh;overflow-y:aut
 })();
 </script>
 <style id="kd-barfix">
-/* Player-bar lock (2026-11-30): the NX layer hides the captured-pieces
-   row while it is empty (.captured:empty{display:none}), so the bar
-   grew 41px -> 66px on the first capture and the board dropped 25px
-   with it. The row now always holds its line, so both bars are full
-   height from the first frame and the board never moves. Extra
-   captured glyphs clip on the one line. Selectors carry #boardStage
-   to outrank the NX rules they counter. */
-body.playing #boardStage .playerbar{min-height:66px;box-sizing:border-box;}
-body.playing #boardStage .playerbar .captured{display:flex;flex-basis:100%;width:100%;max-width:100%;height:21px;min-height:21px;flex-wrap:nowrap;overflow:hidden;}
-body.playing #boardStage .playerbar .captured:empty{display:flex;}
+/* Slim player bars + capture rails (2026-11-30): the name bars are a
+   single thin row and no longer carry the captured pieces at all —
+   the captures live beside the board instead (see kd-capsrail), in
+   the same side gutters as the rolled-pieces rail. Bar height is
+   fixed by the one row, so the board never moves. Selectors carry
+   #boardStage to outrank the NX rules they counter. */
+body.playing #boardStage .playerbar{flex-wrap:nowrap;padding-top:5px;padding-bottom:5px;}
+body.playing #boardStage .playerbar .captured{display:none;}
+.kdcaps{position:absolute;width:27px;display:flex;flex-direction:column;align-items:center;pointer-events:none;z-index:6;}
+.kdcaps .kdcap{width:20px;height:20px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fffdf4,#e9dfc2);border:1px solid #a8853c;box-shadow:0 1px 3px rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;font-size:13px;line-height:1;flex:0 0 auto;}
+.kdcaps .kdcap.cap-w{color:#fbf8ec;text-shadow:0 0 2px rgba(0,0,0,.9),0 1px 2px rgba(0,0,0,.75);}
+.kdcaps .kdcap.cap-b{color:#14100c;}
+.kdcaps .kdmd{margin-top:4px;font:700 10px/1.4 system-ui,sans-serif;color:#0b0e18;background:linear-gradient(180deg,#ffe98a,#f6d776);border-radius:999px;padding:1px 6px;white-space:nowrap;}
 </style>
+<script id="kd-capsrail">
+/* Capture rails (2026-11-30): the pieces each player has captured,
+   shown beside the board on that player's side — White's captures in
+   the right gutter, Black's in the left, fanned from the top of the
+   frame so they stay clear of the centred dice rail. Fed by the
+   game's own capturedLists(); re-rendered from renderStatus like
+   the dice tray. Positions are measured off the frame's box. */
+(function(){
+  function railEl(id, side){
+    var e = document.getElementById(id);
+    if (e) return e;
+    var wrap = document.querySelector(".boardwrap");
+    if (!wrap) return null;
+    e = document.createElement("div");
+    e.id = id; e.className = "kdcaps"; e.setAttribute("data-side", side);
+    wrap.appendChild(e);
+    return e;
+  }
+  function paint(e, list, pieceCol, diffFor, fr, wr, isRight, budget){
+    if (!e) return;
+    var sorted = (list || []).slice().sort(function(a, b){ return VALUE[b] - VALUE[a]; });
+    var html = "";
+    sorted.forEach(function(t){ html += '<span class="kdcap cap-' + pieceCol + '">' + GLYPH[t] + "</span>"; });
+    if (diffFor > 0) html += '<span class="kdmd">+' + diffFor + "</span>";
+    if (e._kdHtml !== html){ e.innerHTML = html; e._kdHtml = html; }
+    e.style.display = html ? "flex" : "none";
+    if (!html) return;
+    var n = sorted.length;
+    var chips = e.querySelectorAll(".kdcap");
+    var step = n > 1 ? Math.min(12, (budget - 20) / (n - 1)) : 0;
+    for (var i = 0; i < chips.length; i++) chips[i].style.marginTop = i === 0 ? "0px" : (-(20 - step)) + "px";
+    e.style.top = Math.round(fr.top - wr.top + 6) + "px";
+    e.style.left = Math.round(isRight ? (fr.right - wr.left + 4) : (fr.left - wr.left - 31)) + "px";
+    e.style.right = "auto";
+  }
+  function kdCapsSync(){
+    var wEl = railEl("kdCapsW", "right"), bEl = railEl("kdCapsB", "left");
+    if (!document.body.classList.contains("playing") || typeof capturedLists !== "function"){
+      [wEl, bEl].forEach(function(e){ if (e){ e.style.display = "none"; e._kdHtml = ""; e.innerHTML = ""; } });
+      return;
+    }
+    var wrap = document.querySelector(".boardwrap");
+    var frame = wrap && wrap.closest ? wrap.closest(".boardframe") : null;
+    if (!wrap || !frame) return;
+    var wr = wrap.getBoundingClientRect(), fr = frame.getBoundingClientRect();
+    if (!fr.width) return;
+    var caps = capturedLists();
+    var budget = Math.max(44, fr.height / 2 - 62);
+    paint(wEl, caps.byWhite, "b", caps.diff > 0 ? caps.diff : 0, fr, wr, true, caps.diff > 0 ? budget - 26 : budget);
+    paint(bEl, caps.byBlack, "w", caps.diff < 0 ? -caps.diff : 0, fr, wr, false, caps.diff < 0 ? budget - 26 : budget);
+  }
+  window.kdCapsSync = kdCapsSync;
+  if (typeof renderStatus === "function"){
+    var _kdRs = renderStatus;
+    renderStatus = function(){ _kdRs.apply(this, arguments); try { kdCapsSync(); } catch(e){} };
+  }
+})();
+</script>
+<script id="kd-boardfreeze">
+/* Board freeze companion (2026-11-30): fitBoardToScreen now holds the
+   locked board size for the whole match. A real rotation is the one
+   event that may unlock it — clear the lock and refit once, after
+   the new layout has had a moment to settle. */
+window.addEventListener("orientationchange", function(){
+  setTimeout(function(){
+    try { kdBoardLock.w = ""; kdBoardLock.t = 0; queueBoardFit(); } catch(e){}
+  }, 450);
+});
+</script>
 <script id="kd-campaign">
 "use strict";
 /* ================================================================
