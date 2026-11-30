@@ -11039,11 +11039,12 @@ var HOUSE_TRACKS = [
   { title:"Running — Jens East (feat. Elske)", url:"https://ranagames.github.io/music/jens-east-running.mp3" }
 ];
 var CENTREFORCE_URL = "https://listen.centreforceradio.com:8830/192";
+var MENU_TRACK = { title:"Slow Fade Into the Blue — Inaam Rana", url:"https://ranagames.github.io/music/slow-fade-into-the-blue.mp3" };
 var HOUSE_TRACK_INDEX = 0;
 function houseTrack(){ return HOUSE_TRACKS[HOUSE_TRACK_INDEX]; }
 function houseTrackTitle(){ return houseTrack().title; }
 function radioIsStream(){ return MUSIC.station==="centreforce"; }
-function radioCurrentSrc(){ return radioIsStream() ? CENTREFORCE_URL : houseTrack().url; }
+function radioCurrentSrc(){ if (!document.body.classList.contains("playing")) return MENU_TRACK.url; return radioIsStream() ? CENTREFORCE_URL : houseTrack().url; }
 var MUSIC = { on:true, unlocked:false,
   station:"house", prevStation:"house", inGameOn:false };
 var RADIO_STATIONS = [
@@ -11122,6 +11123,7 @@ function housePlay(){
   try{
     var a = houseAudioEl();
     var want = radioCurrentSrc();
+    a.loop = !document.body.classList.contains("playing");
     var switched = a.src !== want;
     if (switched){ a.src = want; }
     a.volume = radioVolume();
@@ -11134,6 +11136,7 @@ function housePlay(){
 }
 function radioNextTrack(opts){
   opts = opts || {};
+  if (!document.body.classList.contains("playing")){ radioRenderUI(); if (!opts.auto) toast("\u266a " + MENU_TRACK.title); return; }
   if (MUSIC.station==="centreforce"){
     // A live stream has no next track: ⏭ reconnects to the stream.
     HOUSE.failed = false; HOUSE.streamRetried = false;
@@ -11197,6 +11200,7 @@ function musicSync(){
   if (typeof vcUpdateUI==="function") vcUpdateUI();
 }
 function radioLabel(){
+  if (!document.body.classList.contains("playing")) return "\u266a " + MENU_TRACK.title;
   if (MUSIC.station==="centreforce") return "Centreforce 883 · Live";
   return "House · ♪ " + houseTrackTitle();
 }
