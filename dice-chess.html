@@ -4788,6 +4788,7 @@ html.comp-reduce .board.shuffle-reveal .piece,html.comp-reduce .board.shuffle-re
     <div class="radio-station-list" id="radioStationList">
       <button type="button" data-station="house"><b>House</b><small>The game's own playlist — “Tropical Love”, “What We Had That Night”, “Running”, on loop</small><span class="rs-dot">OFF</span></button>
       <button type="button" data-station="centreforce"><b>Centreforce 883</b><small>Live UK house radio — the same station as The Dale's car radio, streaming live</small><span class="rs-dot">OFF</span></button>
+      <button type="button" data-station="rana"><b>Rana FM</b><small>Inaam's own tracks — “Hogwarts Drill”, “The Boy Who Lived”, “Staircases Move Remix”, “Slow Fade Into the Blue”, on loop</small><span class="rs-dot">OFF</span></button>
       <button type="button" data-station="off"><b>Off</b><small>Radio off</small><span class="rs-dot">OFF</span></button>
     </div>
     <div class="ingame-only">
@@ -11124,8 +11125,8 @@ function renderPanels(){
 }
 applyCosmetics();
 
-/* ---------- radio: two stations — House (3-track playlist, loops)
-   and Centreforce 883 (live stream) ---------- */
+/* ---------- radio: three stations — House (3-track playlist, loops),
+   Centreforce 883 (live stream) and Rana FM (Inaam's own tracks) ---------- */
 var HOUSE_TRACKS = [
   { title:"Tropical Love — Del", url:"https://ranagames.github.io/music/tropical-love-del.mp3" },
   { title:"What We Had That Night — RetroBlue", url:"https://ranagames.github.io/music/retroblue-what-we-had-that-night.mp3" },
@@ -11134,7 +11135,17 @@ var HOUSE_TRACKS = [
 var CENTREFORCE_URL = "https://listen.centreforceradio.com:8830/192";
 var MENU_TRACK = { title:"Slow Fade Into the Blue — Inaam Rana", url:"https://ranagames.github.io/music/slow-fade-into-the-blue.mp3" };
 var HOUSE_TRACK_INDEX = 0;
-function houseTrack(){ return HOUSE_TRACKS[HOUSE_TRACK_INDEX]; }
+var RANA_TRACKS = [
+  { title:"Hogwarts Drill — Inaam Rana", url:"https://ranagames.github.io/music/hogwarts-drill.mp3" },
+  { title:"The Boy Who Lived — Inaam Rana", url:"https://ranagames.github.io/music/the-boy-who-lived.mp3" },
+  { title:"Staircases Move Remix — Inaam Rana", url:"https://ranagames.github.io/music/staircases-move-remix.mp3" },
+  { title:"Slow Fade Into the Blue — Inaam Rana", url:"https://ranagames.github.io/music/slow-fade-into-the-blue.mp3" }
+];
+var RANA_TRACK_INDEX = 0;
+function stationList(){ return MUSIC.station==="rana" ? RANA_TRACKS : HOUSE_TRACKS; }
+function stationIndex(){ return MUSIC.station==="rana" ? RANA_TRACK_INDEX : HOUSE_TRACK_INDEX; }
+function stationSetIndex(i){ if (MUSIC.station==="rana") RANA_TRACK_INDEX = i; else HOUSE_TRACK_INDEX = i; }
+function houseTrack(){ var L = stationList(); return L[stationIndex() % L.length]; }
 function houseTrackTitle(){ return houseTrack().title; }
 function radioIsStream(){ return MUSIC.station==="centreforce"; }
 function radioCurrentSrc(){ if (!document.body.classList.contains("playing")) return MENU_TRACK.url; return radioIsStream() ? CENTREFORCE_URL : houseTrack().url; }
@@ -11143,6 +11154,7 @@ var MUSIC = { on:true, unlocked:false,
 var RADIO_STATIONS = [
   { id:"house", name:"House" },
   { id:"centreforce", name:"Centreforce 883" },
+  { id:"rana", name:"Rana FM" },
   { id:"off",   name:"Off" }
 ];
 function radioStationName(id){
@@ -11151,12 +11163,15 @@ function radioStationName(id){
 }
 try{
   var savedStation = localStorage.getItem("dicechess-radio");
-  // Saved stations: "house" and "centreforce" restore as themselves;
+  // Saved stations: "house", "centreforce" and "rana" restore as themselves;
   // only an explicit "off" stays off. Anything else (legacy or
   // unknown values from older builds) lands on House.
   if (savedStation==="off"){ MUSIC.station = "off"; MUSIC.on = false; }
   else if (savedStation==="centreforce"){
     MUSIC.station = "centreforce"; MUSIC.prevStation = "centreforce"; MUSIC.on = true;
+  }
+  else if (savedStation==="rana"){
+    MUSIC.station = "rana"; MUSIC.prevStation = "rana"; MUSIC.on = true;
   }
   else if (savedStation){
     MUSIC.station = "house"; MUSIC.prevStation = "house"; MUSIC.on = true;
@@ -11182,7 +11197,7 @@ function houseAudioEl(){
   a.loop = false; // the House playlist advances on "ended", then wraps
   a.src = radioCurrentSrc();
   a.addEventListener("error", function(){ houseOnError(); });
-  a.addEventListener("ended", function(){ if (MUSIC.station==="house") radioNextTrack({ auto:true }); });
+  a.addEventListener("ended", function(){ if (MUSIC.station==="house" || MUSIC.station==="rana") radioNextTrack({ auto:true }); });
   a.addEventListener("playing", function(){ HOUSE.failStreak = 0; HOUSE.failed = false; HOUSE.streamRetried = false; });
   HOUSE.audio = a;
   return a;
@@ -11202,8 +11217,9 @@ function houseOnError(){
     return;
   }
   HOUSE.failStreak = (HOUSE.failStreak || 0) + 1;
-  if (HOUSE.failStreak < HOUSE_TRACKS.length){
-    HOUSE_TRACK_INDEX = (HOUSE_TRACK_INDEX + 1) % HOUSE_TRACKS.length;
+  var _list = stationList();
+  if (HOUSE.failStreak < _list.length){
+    stationSetIndex((stationIndex() + 1) % _list.length);
     if (HOUSE.audio){ try{ HOUSE.audio.src = houseTrack().url; }catch(e){} }
     radioRenderUI();
     if (radioShouldPlay()) housePlay();
@@ -11242,7 +11258,7 @@ function radioNextTrack(opts){
     if (!opts.auto) toast("📻 Centreforce 883 — live house");
     return;
   }
-  HOUSE_TRACK_INDEX = (HOUSE_TRACK_INDEX + 1) % HOUSE_TRACKS.length;
+  stationSetIndex((stationIndex() + 1) % stationList().length);
   HOUSE.failed = false;
   if (HOUSE.audio){
     try{ HOUSE.audio.pause(); }catch(e){}
@@ -11264,7 +11280,7 @@ function houseFail(){
     HOUSE.noticeShown = true;
     toast(MUSIC.station==="centreforce"
       ? "Centreforce needs internet to play — check your connection."
-      : "House needs internet to play its track — check your connection.");
+      : radioStationName(MUSIC.station) + " needs internet to play its track — check your connection.");
   }
   radioRenderUI();
 }
@@ -11295,6 +11311,7 @@ function musicSync(){
 function radioLabel(){
   if (!document.body.classList.contains("playing")) return "\u266a " + MENU_TRACK.title;
   if (MUSIC.station==="centreforce") return "Centreforce 883 · Live";
+  if (MUSIC.station==="rana") return "Rana FM · ♪ " + houseTrackTitle();
   return "House · ♪ " + houseTrackTitle();
 }
 function radioRenderUI(){
@@ -11338,7 +11355,7 @@ function radioRenderUI(){
 }
 function radioSetStation(id, opts){
   opts = opts || {};
-  if (id!=="house" && id!=="centreforce" && id!=="off") id = "house"; // unknown values land on House
+  if (id!=="house" && id!=="centreforce" && id!=="rana" && id!=="off") id = "house"; // unknown values land on House
   var changed = id !== MUSIC.station;
   MUSIC.station = id;
   if (id!=="off"){ MUSIC.prevStation = id; HOUSE.failed = false; HOUSE.failStreak = 0; HOUSE.streamRetried = false; } // a fresh pick retries the source
