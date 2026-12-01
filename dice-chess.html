@@ -25245,5 +25245,50 @@ else campInit();
   }, 700);
 })();
 </script>
+
+<style id="kd-tglow-css">
+/* Targeting glow (2026-12-01): while a SHIELD or SWAP die is being
+   aimed, the player's own pieces pulse with a strong gold glow.
+   The base game already rings those squares (.sq.movable) but in
+   the same quiet style as ordinary move origins — a Reddit player
+   quit over not knowing what to do with the Swap die, so this
+   state has to be unmistakable. Filter and box-shadow only: the
+   piece transform stays untouched (the local-2P facing rotation
+   owns it). The first piece picked for a swap holds a steady ring
+   (.kd-tfirst, tagged by the watcher below) while the rest pulse. */
+@keyframes kdTGlowPulse {
+  0%, 100% { filter: drop-shadow(0 0 3px rgba(255,214,64,.95)) drop-shadow(0 0 10px rgba(255,170,0,.55)) drop-shadow(0 2px 2px rgba(0,0,0,.3)); }
+  50%      { filter: drop-shadow(0 0 7px rgba(255,224,102,1)) drop-shadow(0 0 20px rgba(255,180,0,.9)) drop-shadow(0 2px 2px rgba(0,0,0,.3)); }
+}
+body.playing.kd-tglow #board .sq.movable { box-shadow: inset 0 0 0 2.5px rgba(255,196,0,.95), inset 0 0 18px rgba(255,180,0,.45) !important; }
+body.playing.kd-tglow #board .sq.movable .piece { animation: kdTGlowPulse 1.1s ease-in-out infinite !important; }
+body.playing.kd-tglow #board .sq.kd-tfirst { box-shadow: inset 0 0 0 3.5px rgba(255,140,0,1), inset 0 0 22px rgba(255,140,0,.55) !important; }
+body.playing.kd-tglow #board .sq.kd-tfirst .piece { animation: none !important; filter: drop-shadow(0 0 8px rgba(255,180,0,1)) drop-shadow(0 2px 2px rgba(0,0,0,.3)) !important; }
+</style>
+<script id="kd-tglow">
+/* Watcher for the targeting glow above: body.kd-tglow is on exactly
+   while a human is aiming a shield/swap die (never for the AI or an
+   online opponent — their aiming is theirs). Also tags the first
+   swap pick (.kd-tfirst); renderBoard rebuilds squares per render,
+   so the tag is re-applied each tick. */
+(function(){
+  setInterval(function(){
+    try{
+      var on = false;
+      if (document.body.classList.contains("playing") && typeof G !== "undefined" && G && !G.over
+          && (G.specialMode === "swap" || G.specialMode === "shield")
+          && typeof isHumanTurn === "function" && isHumanTurn()) on = true;
+      document.body.classList.toggle("kd-tglow", on);
+      var sqs = document.querySelectorAll("#board .sq.kd-tfirst");
+      for (var i = 0; i < sqs.length; i++) sqs[i].classList.remove("kd-tfirst");
+      if (on && G.specialMode === "swap" && G.swapFirst){
+        var all = document.querySelectorAll("#board .sq");
+        var el = all[G.swapFirst.r * 8 + G.swapFirst.c];
+        if (el) el.classList.add("kd-tfirst");
+      }
+    }catch(e){}
+  }, 250);
+})();
+</script>
 </body>
 </html>
