@@ -23834,15 +23834,16 @@ body.playing .utilrow .endturnbtn{width:auto;flex:0 1 auto;margin:0;margin-top:0
    Black's turn the whole game rotates 180 degrees, so two players
    can sit facing each other with the phone still between them — the
    controls swap ends and face the player whose turn it is. The board
-   frame counter-rotates by the same amount, so the pieces stay on
-   the same squares, facing the same way, exactly as White sees them.
-   Both rotations run with the same timing, so the board's contents
-   never spin. Only while playing; clears itself when the match ends
-   or is left. */
+   frame originally counter-rotated so the pieces stayed as White
+   sees them; at the user's word (2026-11-30) the pieces flip too —
+   the frame no longer counter-rotates, so the whole board turns
+   with the screen: Black's pieces come to Black's end and every
+   glyph faces the player whose turn it is. Only while playing;
+   clears itself when the match ends or is left. */
 body.playing .wrap{transition:transform .55s cubic-bezier(.22,.82,.24,1);}
 body.playing.kd-flip180 .wrap{transform:rotate(180deg);}
 body.playing .boardframe{transition:transform .55s cubic-bezier(.22,.82,.24,1);}
-body.playing.kd-flip180 .boardframe{transform:rotate(180deg);}
+body.playing.kd-flip180 .boardframe{transform:none;}
 html.reduce-motion body.playing .wrap,html.reduce-motion body.playing .boardframe{transition:none;}
 @media (prefers-reduced-motion: reduce){body.playing .wrap,body.playing .boardframe{transition:none;}}
 </style>
