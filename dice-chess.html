@@ -8593,14 +8593,10 @@ function kdComboFX(sq, tier){
       void sq.offsetWidth;
       sq.classList.add(tier >= 3 ? "combo-hit3" : "combo-hit");
     }
-    /* board shake, sized by tier */
-    var wrap = boardEl ? boardEl.parentElement : null;
-    if (wrap){
-      wrap.classList.remove("combo-shake2"); wrap.classList.remove("combo-shake3");
-      void wrap.offsetWidth;
-      wrap.classList.add(tier >= 3 ? "combo-shake3" : "combo-shake2");
-      setTimeout(function(){ wrap.classList.remove("combo-shake2"); wrap.classList.remove("combo-shake3"); }, 900);
-    }
+    /* Board shake REMOVED (2026-11-30, his word — "it happens when
+       u do a combo"): the wrap judder read as the board stretching
+       on his phone. The ghosts, hit-stop flash, slam and sting carry
+       the combo now; the board itself stays perfectly still. */
     /* COMBO ×N slam beside the board */
     var slam = document.getElementById("comboSlam");
     if (slam){
@@ -8749,9 +8745,10 @@ function playKingSmash(o, done){
     shock.className = "kshock";
     shock.style.left = kp.x + "%"; shock.style.top = kp.y + "%"; shock.style.width = "12.5%"; shock.style.height = "12.5%";
     layer.appendChild(shock);
-    var wrapEl = boardEl.parentElement;
-    if (wrapEl) wrapEl.classList.add("ks-shaking");
-    layer.classList.add("ks-shaking");
+    /* Board shake REMOVED here too (2026-11-30, same ruling as the
+       combo shake): neither the board wrap nor the finale layer
+       judders — the veil, lunge, flash, cracks, shockwave, shards
+       and the deep hit carry the impact on a still board. */
     /* SHATTER payload — created at t0, flies on its .7s CSS delay */
     var cx = ((kp.x+6.25)/100) * (boardEl.clientWidth || 320), cy = ((kp.y+6.25)/100) * (boardEl.clientHeight || boardEl.clientWidth || 320);
     var tones = o.victim==="w" ? ["#fffef8","#efe9d8","#ddd5bf","#f6f1e2"] : ["#26261f","#171712","#33332a","#1f1f19"];
