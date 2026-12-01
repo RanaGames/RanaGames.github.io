@@ -23219,11 +23219,33 @@ body.board-fs-active #boardFsExitFloat{display:block;position:fixed;top:auto;bot
     applySetup({ mode: mode || "normal" });
     if (typeof openSetup === "function") openSetup("live");
     if (isServerMode(mode)){
-      var si = $("srvCodeIn"); if (si) si.value = code;
-      setTimeout(function(){ if (typeof srvJoin === "function") srvJoin(); }, 90);
+      guestJoinSrv(code, 0);
     } else {
       guestJoinP2P(code, 0);
     }
+  }
+  /* Server rooms: the room may not exist yet. A parked invite flips
+     to "live" the moment the host's host-back lands, but the host's
+     client creates the room a breath later — a join that lands first
+     gets ROOM_NOT_FOUND and, before this retry, nothing ever tried
+     again: the guest was stranded while the host waited in an empty
+     room (found in the 2026-12-01 end-to-end test, 3/3 runs). Mirror
+     the P2P path below: re-join every 3s for ~30s while the room
+     appears; stop the moment we're in it or the player backs out. */
+  function guestJoinSrv(code, attempt){
+    var si = $("srvCodeIn"); if (si) si.value = code;
+    if (typeof srvJoin === "function") srvJoin();
+    setTimeout(function(){
+      try{
+        if (typeof SRV !== "undefined" && SRV.active && String(SRV.roomCode) === String(code)) return; // in the room
+        if (typeof G !== "undefined" && G && G.mode !== "live") return; // backed out of the live setup
+        if (attempt < 9){
+          if (attempt === 0 && typeof toast === "function") toast("Your host is opening the room — joining…");
+          guestJoinSrv(code, attempt + 1);
+        }
+        else if (typeof toast === "function") toast("Couldn't reach the room yet — the host may still be opening it. Your seat is held; try Join again in a moment.");
+      }catch(e){}
+    }, 3000);
   }
   function guestJoinP2P(code, attempt){
     var li = $("liveCodeIn"); if (li) li.value = code;
