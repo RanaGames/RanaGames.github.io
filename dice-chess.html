@@ -25193,5 +25193,57 @@ else campInit();
   }, true);
 })();
 </script>
+
+<script id="kd-sphint">
+/* First-time special-dice hints (2026-12-01, his word: hints for
+   first-time players on using the special dice). Deliberately NOT
+   the old on-board hint bubble he had removed — this uses the
+   game's own status line (the CALL_OVERRIDE channel the dice
+   guidance already speaks through), so nothing new sits on the
+   board and no layout moves. A light watcher notices when a human
+   player's freshly settled dice include a special face this device
+   has never been shown, and explains just that one: its name, what
+   it does (SPECIAL_INFO's own words) and that you tap the die to
+   use it. Once per special, ever, per device
+   (localStorage dicechess-sphints-v1); other unseen specials in
+   the same roll wait for their next appearance. Never during the
+   tutorial, never on the AI's or an opponent's turn, never over
+   the top of an announcement already showing, and only before a
+   die is picked up. */
+(function(){
+  var KEY = "dicechess-sphints-v1";
+  function seen(){
+    try{ return JSON.parse(localStorage.getItem(KEY) || "{}") || {}; }catch(e){ return {}; }
+  }
+  function mark(face){
+    try{ var s = seen(); s[face] = 1; localStorage.setItem(KEY, JSON.stringify(s)); }catch(e){}
+  }
+  setInterval(function(){
+    try{
+      if (!document.body.classList.contains("playing")) return;
+      if (typeof G === "undefined" || !G || G.over) return;
+      if (typeof TUT !== "undefined" && TUT.active) return;
+      if (G.phase !== "await-move" || G.activeDie !== null) return;
+      if (typeof isHumanTurn !== "function" || !isHumanTurn()) return;
+      if (typeof CALL_OVERRIDE !== "undefined" && CALL_OVERRIDE) return;
+      if (!G.dice || !G.dice.length) return;
+      var s = seen();
+      for (var i = 0; i < G.dice.length; i++){
+        var f = G.dice[i];
+        if (G.diceUsed && G.diceUsed[i]) continue;
+        if (typeof isSpecialFace === "function" && isSpecialFace(f) && !s[f]){
+          var info = SPECIAL_INFO[f];
+          mark(f);
+          CALL_OVERRIDE = { glyph: info.sym, kind: "info",
+            title: info.sym + " New special die — " + info.title,
+            sub: info.sub + " Tap the " + info.label + " die to use it." };
+          if (typeof refreshCallout === "function") refreshCallout();
+          return;
+        }
+      }
+    }catch(e){}
+  }, 700);
+})();
+</script>
 </body>
 </html>
