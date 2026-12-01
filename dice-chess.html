@@ -23834,16 +23834,17 @@ body.playing .utilrow .endturnbtn{width:auto;flex:0 1 auto;margin:0;margin-top:0
    Black's turn the whole game rotates 180 degrees, so two players
    can sit facing each other with the phone still between them — the
    controls swap ends and face the player whose turn it is. The board
-   frame originally counter-rotated so the pieces stayed as White
-   sees them; at the user's word (2026-11-30) the pieces flip too —
-   the frame no longer counter-rotates, so the whole board turns
-   with the screen: Black's pieces come to Black's end and every
-   glyph faces the player whose turn it is. Only while playing;
-   clears itself when the match ends or is left. */
+   frame counter-rotates by the same amount, so the pieces stay on
+   the same squares, exactly as White sees them. The pieces
+   themselves turn around, though (user's correction, 2026-11-30):
+   on Black's turn every piece glyph rotates 180 degrees in place —
+   same squares, same sides, just facing the other player. Only
+   while playing; clears itself when the match ends or is left. */
 body.playing .wrap{transition:transform .55s cubic-bezier(.22,.82,.24,1);}
 body.playing.kd-flip180 .wrap{transform:rotate(180deg);}
 body.playing .boardframe{transition:transform .55s cubic-bezier(.22,.82,.24,1);}
-body.playing.kd-flip180 .boardframe{transform:none;}
+body.playing.kd-flip180 .boardframe{transform:rotate(180deg);}
+body.playing.kd-flip180 #board .piece{transform:translateY(-1px) rotate(180deg);}
 html.reduce-motion body.playing .wrap,html.reduce-motion body.playing .boardframe{transition:none;}
 @media (prefers-reduced-motion: reduce){body.playing .wrap,body.playing .boardframe{transition:none;}}
 </style>
@@ -25131,6 +25132,65 @@ else campInit();
   }, 600);
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", arm);
   else arm();
+})();
+</script>
+
+<script id="kd-bigtap">
+/* Forgiving board taps (2026-12-01, his word: he had to hit a
+   square's dead centre or the tap did not register). Each square is
+   a <button> with its own click handler, so a tap that drifts a few
+   pixels across a border — or starts on a square and ends just off
+   it — fires on neither button and is lost. This layer listens on
+   the board wrap instead: a quick, near-stationary pointer-up is
+   resolved to the NEAREST square centre (with about a third of a
+   square of slack beyond the board's edge, so edge and corner
+   squares forgive near-misses onto the coordinate strips), handed
+   to the same onSquare() every other tap uses — all its gates
+   (turn, phase, tutorial, server) still apply — and the paired
+   native click is eaten so the tap never lands twice. Drags and
+   scrolls are ignored, and taps on the overlays that sit over the
+   board (rolled-pieces tray, capture rails, chat bubble, roll
+   overlay) keep their native behaviour. The listeners sit on the
+   board FRAME, not the wrap, so near-misses that land on the
+   frame's coordinate strips still reach the resolver. */
+(function(){
+  if (!window.PointerEvent) return;
+  var wrap = document.querySelector(".boardframe");
+  var board = document.getElementById("board");
+  if (!wrap || !board) return;
+  var down = null, ate = 0;
+  function overOverlay(t){
+    return !!(t && t.closest && t.closest("#kdTray,.kdcaps,#chatBubble,#boardRoll,#comboSlam"));
+  }
+  function resolve(x, y){
+    var rect = board.getBoundingClientRect();
+    if (!rect.width || !rect.height) return null;
+    var fx = (x - rect.left) / rect.width * 8;
+    var fy = (y - rect.top) / rect.height * 8;
+    if (fx < -0.35 || fx > 8.35 || fy < -0.35 || fy > 8.35) return null;
+    return {
+      r: Math.max(0, Math.min(7, Math.round(fy - 0.5))),
+      c: Math.max(0, Math.min(7, Math.round(fx - 0.5)))
+    };
+  }
+  wrap.addEventListener("pointerdown", function(e){
+    down = { x: e.clientX, y: e.clientY, t: Date.now(), ok: !overOverlay(e.target) };
+  }, true);
+  wrap.addEventListener("pointercancel", function(){ down = null; }, true);
+  wrap.addEventListener("pointerup", function(e){
+    if (!down) return;
+    var d = down; down = null;
+    if (!d.ok || overOverlay(e.target)) return;
+    var dx = e.clientX - d.x, dy = e.clientY - d.y;
+    if (Date.now() - d.t > 400 || (dx * dx + dy * dy) > 400) return;
+    var sq = resolve(e.clientX, e.clientY);
+    if (!sq) return;
+    ate = Date.now();
+    try{ onSquare(sq.r, sq.c); }catch(err){}
+  }, true);
+  wrap.addEventListener("click", function(e){
+    if (Date.now() - ate < 600){ e.stopPropagation(); e.preventDefault(); ate = 0; }
+  }, true);
 })();
 </script>
 </body>
