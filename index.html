@@ -25603,5 +25603,92 @@ body.board-fs-on #boardStage .boardframe{width:min(calc(100vw - 8px),calc(100dvh
 #boardStage:fullscreen .boardframe{width:min(calc(100vw - 8px),calc(100dvh - 330px)) !important;}
 }
 </style>
+
+<script id="kd-survivor">
+/* ================================================================
+   SURVIVOR DICE — test game mode (owner's idea, 2026-12-03).
+   A new variant, NOT a change to the core rules: in this mode a
+   player's dice can only land on piece types that player still has
+   on the board. Lose every bishop and the Bishop face (3) can never
+   come up for you again — each die is drawn evenly from your
+   surviving types. Special Dice still roll on top at the usual
+   rate, the King face is always live (the game ends when a King
+   falls), and every other variant is untouched.
+   How: genFacesFor(col) is the single funnel every roll passes
+   through (human, AI, friend-room fallback). While it generates
+   for this variant we publish the rolling side's surviving faces
+   on window.KD_SURV_FACES (the same window-global pattern the
+   Campaign uses for KD_CAMP_CHANCE) and rollNormalFace() picks
+   from that list instead of the full 1-6.
+   ================================================================ */
+(function(){
+  try{
+    if (typeof VARIANT_LABELS!=="undefined"){
+      VARIANT_LABELS.survivor = "Survivor Dice";
+      VARIANT_NOTES.survivor = "Survivor Dice (test mode): your dice can only land on piece types you still have on the board. Lose all your bishops and the Bishop die is gone for you — every roll stays useful. Special Dice still appear as normal.";
+    }
+    // Setup tile — the boot wiring for [data-variant] ran before this
+    // layer, so the tile carries its own click handler mirroring it.
+    function addTile(){
+      var guard = document.querySelector('[data-variant="guard"]');
+      if (!guard || document.querySelector('[data-variant="survivor"]')) return;
+      var b = document.createElement("button");
+      b.type = "button";
+      b.setAttribute("data-variant", "survivor");
+      b.innerHTML = "<b>Survivor Dice</b><small>Dice only roll for pieces you still have.</small>";
+      b.addEventListener("click", function(){
+        setPendingVariant("survivor");
+        toast(pendingVariantLabel() + " for the next match");
+      });
+      guard.parentNode.insertBefore(b, guard.nextSibling);
+      if (typeof syncVariantUI==="function") syncVariantUI();
+    }
+    if (document.readyState==="loading") document.addEventListener("DOMContentLoaded", addTile);
+    else addTile();
+
+    var FACE_FOR_TYPE = { p:1, n:2, b:3, r:4, q:5, k:6 };
+    function aliveFacesFor(col){
+      var seen = {}, out = [];
+      try{
+        var bd = G.st.board;
+        for (var r=0;r<8;r++) for (var c=0;c<8;c++){
+          var q = bd[r][c];
+          if (q && q.c===col && !seen[q.t]){ seen[q.t]=1; out.push(FACE_FOR_TYPE[q.t]); }
+        }
+      }catch(e){}
+      out.sort(function(a,b){ return a-b; });
+      return out;
+    }
+    var origGenFacesFor = genFacesFor;
+    genFacesFor = function(col){
+      if (typeof G!=="undefined" && G.variant==="survivor"){
+        var alive = aliveFacesFor(col);
+        window.KD_SURV_FACES = alive.length ? alive : null;
+        try { return origGenFacesFor(col); }
+        finally { window.KD_SURV_FACES = null; }
+      }
+      return origGenFacesFor(col);
+    };
+    var origRollNormalFace = rollNormalFace;
+    rollNormalFace = function(){
+      var faces = window.KD_SURV_FACES;
+      if (faces && faces.length){
+        var total = 0, i;
+        for (i=0;i<faces.length;i++) total += (DICE_CONFIG.weights[faces[i]] || 0);
+        if (total>0){
+          var pick = Math.random() * total;
+          for (i=0;i<faces.length;i++){
+            pick -= (DICE_CONFIG.weights[faces[i]] || 0);
+            if (pick < 0) return faces[i];
+          }
+          return faces[faces.length-1];
+        }
+      }
+      return origRollNormalFace();
+    };
+  }catch(e){}
+})();
+</script>
+
 </body>
 </html>
