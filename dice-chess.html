@@ -25370,78 +25370,6 @@ body.playing.kd-tglow #board .sq.kd-tfirst .piece { animation: none !important; 
 #titleScreen .ts-dice .title-die{width:24px !important;height:24px !important;font-size:14px !important;border-radius:7px !important;}
 #titleScreen .ts-tag{margin-top:7px !important;}
 </style>
-<style id="kd-zoom-css">
-/* Board enlarge button (2026-12-03, his order): a button in the
-   corner of the board frame scales the board up in place. It is a
-   pure transform on the board wrap — no layout moves, nothing else
-   on the screen is hidden, resized or re-flowed, and tapping the
-   button again puts the board back exactly as it was. */
-#kdZoomBtn{position:absolute;top:-11px;right:-5px;z-index:90;width:34px;height:34px;border-radius:50%;border:1.5px solid #c9a227;background:rgba(10,15,30,.92);color:#f6d776;font-size:16px;line-height:1;display:none;place-items:center;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.5);padding:0;}
-body.playing #kdZoomBtn{display:grid;}
-#kdZoomBtn.on{background:linear-gradient(180deg,#8a6d1b,#5c4a0e);color:#ffe98a;}
-.boardwrap.kd-zoomed{box-shadow:0 22px 70px rgba(0,0,0,.6);border-radius:6px;}
-</style>
-<script id="kd-zoom">
-/* Board enlarge (2026-12-03). The button lives on the board FRAME
-   (never inside the scaled wrap), so it stays put, full-size and
-   tappable while the board is enlarged. The wrap scales around its
-   own centre; the frame, bars, dice dock and every other element
-   keep their exact layout. The forgiving-tap layer listens on the
-   frame in capture phase and the button sits within its slack zone
-   of the corner square, so window-level capture guards keep taps
-   on the button from ever being read as board taps. */
-(function(){
-  var frame = document.querySelector(".boardframe");
-  var wrap = document.querySelector(".boardwrap");
-  if (!frame || !wrap) return;
-  var btn = document.createElement("button");
-  btn.id = "kdZoomBtn"; btn.type = "button";
-  btn.setAttribute("aria-label", "Enlarge the board");
-  btn.setAttribute("aria-pressed", "false");
-  btn.title = "Enlarge the board";
-  btn.textContent = "\u2922";
-  frame.appendChild(btn);
-  var zoomed = false;
-  function unzoom(){
-    if (!zoomed) return;
-    zoomed = false;
-    wrap.style.transform = "";
-    wrap.classList.remove("kd-zoomed");
-    btn.classList.remove("on");
-    btn.textContent = "\u2922";
-    btn.setAttribute("aria-pressed", "false");
-    btn.setAttribute("aria-label", "Enlarge the board");
-  }
-  function zoom(){
-    var r = wrap.getBoundingClientRect();
-    if (!r.height) return;
-    var s = Math.min(window.innerWidth / r.width, window.innerHeight / r.height, 1.6);
-    if (s < 1.06){ try{ toast("The board is already full size"); }catch(e){} return; }
-    var brd = document.getElementById("board").getBoundingClientRect();
-    var wcx = r.left + r.width / 2, wcy = r.top + r.height / 2;
-    var pcx = wcx + (brd.left + brd.width / 2 - wcx) * s;
-    var pcy = wcy + (brd.top + brd.height / 2 - wcy) * s;
-    var dx = Math.round(window.innerWidth / 2 - pcx), dy = Math.round(window.innerHeight / 2 - pcy);
-    zoomed = true;
-    wrap.style.transform = "translate(" + dx + "px," + dy + "px) scale(" + s.toFixed(3) + ")";
-    wrap.classList.add("kd-zoomed");
-    btn.classList.add("on");
-    btn.textContent = "\u2921";
-    btn.setAttribute("aria-pressed", "true");
-    btn.setAttribute("aria-label", "Put the board back to normal size");
-  }
-  btn.addEventListener("click", function(){ if (zoomed) unzoom(); else zoom(); });
-  ["pointerdown", "pointerup"].forEach(function(type){
-    window.addEventListener(type, function(e){
-      if (e.target === btn) e.stopPropagation();
-    }, true);
-  });
-  window.addEventListener("resize", unzoom);
-  setInterval(function(){
-    if (zoomed && !document.body.classList.contains("playing")) unzoom();
-  }, 800);
-})();
-</script>
 <script id="kd-camp-sync">
 /* CAMPAIGN CLOUD SAVE (2026-12-03, his order): campaign progress
    is saved to the player's ACCOUNT, not just this device. The
@@ -25542,9 +25470,8 @@ body.playing #kdZoomBtn{display:grid;}
    fsToggleBtn did nothing on iPhone and the match's board-fs mode
    hid half the screen. The corner button on the board frame is
    now the ONE enlarge control. */
-#fsToggleBtn, #giBoardFs, #boardFsBtn{display:none!important;}
+#fsToggleBtn{display:none!important;}
 #mainMenu .menu-hero{height:min(11.5svh,100px)!important;background-position:center 38%!important;}
-.boardwrap.kd-zoomed{transform-origin:50% 50%;}
 </style>
 <script id="kd-fix2">
 /* Board fit guard (2026-12-03, his report: "it didn't resize to
@@ -25562,7 +25489,6 @@ body.playing #kdZoomBtn{display:grid;}
   var refits = 0, lastRefit = 0;
   function guard(){
     if (!document.body.classList.contains("playing")){ refits = 0; return; }
-    if (document.querySelector(".boardwrap.kd-zoomed")) return;
     var board = document.getElementById("board");
     if (!board) return;
     if (board.getBoundingClientRect().width > window.innerWidth + 2){
@@ -25658,5 +25584,24 @@ body.playing #kdZoomBtn{display:grid;}
   });
 })();
 </script>
+<style id="kd-fs3-css">
+/* Full-screen board mode (2026-12-03, his direction): the match's
+   full-screen button is THE enlarge control — the board takes
+   the majority of the screen and the distractions (status panel,
+   util row) stay hidden, but the match CHAT stays visible along
+   with the dice, the player bars and the exit pill. The
+   :not(.no-stripchat) guard keeps chat hidden in the modes where
+   it is never offered (Vs Computer, local 2P). */
+body.board-fs-on:not(.no-stripchat) #boardStage .matchchat{display:flex !important;}
+body:not(.no-stripchat) #boardStage:fullscreen .matchchat{display:flex !important;}
+body.board-fs-on #boardStage .playstatus, body.board-fs-on #boardStage .utilrow{display:none !important;}
+#boardStage:fullscreen .playstatus, #boardStage:fullscreen .utilrow{display:none !important;}
+body.board-fs-on #boardStage .boardframe{width:min(calc(100vw - 8px),calc(100dvh - 208px)) !important;}
+#boardStage:fullscreen .boardframe{width:min(calc(100vw - 8px),calc(100dvh - 208px)) !important;}
+@media (orientation:landscape) and (max-height:560px){
+body.board-fs-on #boardStage .boardframe{width:min(calc(100vw - 8px),calc(100dvh - 330px)) !important;}
+#boardStage:fullscreen .boardframe{width:min(calc(100vw - 8px),calc(100dvh - 330px)) !important;}
+}
+</style>
 </body>
 </html>
