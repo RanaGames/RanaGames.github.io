@@ -3073,7 +3073,7 @@ html.reduce-motion .bdie3d.fx-extraspark .bd-scene,html.reduce-motion .bdie3d.fx
   100%{transform:translate(0px,0px);}
 }
 /* tier-3 capture shards fly slower + farther — the slow-mo beat */
-.capburst.tier3 i{animation-duration:1.05s;}
+.capburst.tier3 i{animation-duration:.8s;}
 @media (prefers-reduced-motion: reduce){
   .combo-slam,.combo-ghost{display:none !important;}
   .boardwrap.combo-shake2,.boardwrap.combo-shake3,.sq.combo-hit,.sq.combo-hit3{animation:none !important;}
@@ -8512,7 +8512,7 @@ function fxCaptureBurst(sq, victimColor, tier){
     /* COMBO tiers: a 2nd+ capture in the same turn shatters harder —
        more shards, thrown farther; at ×3+ the mix turns gold-red. */
     var shardN = tier>=2 ? 12 : 7;
-    var distBase = tier>=3 ? 62 : (tier>=2 ? 52 : 42);
+    var distBase = tier>=2 ? 52 : 42;
     for (var i=0; i<shardN; i++){
       var sh = document.createElement("i");
       var sz = 4 + Math.random()*6;
@@ -8527,7 +8527,7 @@ function fxCaptureBurst(sq, victimColor, tier){
       burst.appendChild(sh);
     }
     sq.appendChild(burst);
-    setTimeout(function(){ if (burst.parentNode) burst.remove(); }, tier>=3 ? 1700 : 1300);
+    setTimeout(function(){ if (burst.parentNode) burst.remove(); }, 1300);
     return burst;
   }catch(e){ return null; }
 }
@@ -8575,10 +8575,10 @@ function kdComboFX(sq, tier){
       var sqW = (boardEl.clientWidth || 320) / 8, sqH = (boardEl.clientHeight || boardEl.clientWidth || 320) / 8;
       var dirSign = (G.orientation === "w") ? 1 : -1;
       var gdx = (lm.fc - lm.tc) * sqW * dirSign, gdy = (lm.fr - lm.tr) * sqH * dirSign;
-      var ghosts = tier >= 3 ? 3 : 2;
+      var ghosts = 2; /* x3 toned to x2 (2026-12-03): the 3rd ghost + its glow trail smeared across the board — he read it as the board stretching */
       for (var gi = 0; gi < ghosts; gi++){
         var gh = document.createElement("span");
-        gh.className = piece.className + " combo-ghost" + (tier >= 3 ? " tier3" : "");
+        gh.className = piece.className + " combo-ghost";
         gh.textContent = piece.textContent;
         gh.setAttribute("aria-hidden", "true");
         var frac = (gi + 1) / (ghosts + 1);
@@ -8591,7 +8591,7 @@ function kdComboFX(sq, tier){
       /* hit-stop: a held bright impact frame on the capture square */
       sq.classList.remove("combo-hit"); sq.classList.remove("combo-hit3");
       void sq.offsetWidth;
-      sq.classList.add(tier >= 3 ? "combo-hit3" : "combo-hit");
+      sq.classList.add("combo-hit");
     }
     /* Board shake REMOVED (2026-11-30, his word — "it happens when
        u do a combo"): the wrap judder read as the board stretching
@@ -11865,6 +11865,7 @@ function vcHeard(raw, sub){
   vcBanner("Heard: “" + raw + "”", sub);
 }
 function vcFail(raw, why){
+  if (window._vcHoldFail){ window._vcHeldFail = [raw, why]; return; }
   vcBanner("Heard: “" + raw + "”", (why || "Didn't catch that") + " — try “roll” or “knight”. Nothing was played.");
 }
 function vcUpdateUI(){
@@ -11940,60 +11941,92 @@ function vcMove(fr, fc, tr, tc, raw){
   }
   vcFail(raw, "No current die can play that move");
 }
+/* Voice-command word tables. Speech recognisers mangle chess
+   words in predictable ways — most famously "knight" comes back
+   as "night" (the k is silent), "rook" as "rock", "pawn" as
+   "pon". Aliases map those hearings onto the real piece, and the
+   parser below scans the whole phrase instead of demanding the
+   transcript be exactly one word, so "move the knight", "the
+   knight" and "knight to f3" all work. */
+var VC_PIECE_WORDS = { pawn:"pawn", pawns:"pawn", pon:"pawn", knight:"knight", knights:"knight", night:"knight", nite:"knight", bishop:"bishop", bishops:"bishop", rook:"rook", rooks:"rook", rock:"rook", queen:"queen", queens:"queen", king:"king", kings:"king" };
+var VC_SPECIAL_WORDS = { wild:"wild", extra:"extra", capture:"capture", shield:"shield", swap:"swap" };
+var VC_PIECE_TYPE = { pawn:"p", knight:"n", bishop:"b", rook:"r", queen:"q", king:"k" };
 function vcHandleCommand(rawInput){
   var raw = String(rawInput || "").trim();
-  if (!raw) return;
+  if (!raw) return false;
   var cmd = raw.toLowerCase().replace(/[.!?,]/g, " ").replace(/\s+/g, " ").trim();
-  if (!document.body.classList.contains("playing")){ vcFail(raw, "Voice controls work during a match"); return; }
+  if (!document.body.classList.contains("playing")){ vcFail(raw, "Voice controls work during a match"); return true; }
   if (VOICE.state==="live" || VOICE.state==="muted" || VOICE.state==="connecting"){
     vcBanner("Voice controls paused", "Voice chat is using the microphone — hang up voice chat to use voice controls.");
-    return;
+    return true;
   }
-  var sq = cmd.match(/([a-h])\s*([1-8])\s*(?:to|-)\s*([a-h])\s*([1-8])/);
+  var words = cmd.split(" ");
+  var has = function(w){ return words.indexOf(w) >= 0; };
+  /* square to square: "e2 to e4", "e2-e4" or just "e2 e4" */
+  var sq = cmd.match(/([a-h])\s*([1-8])\s*(?:to|-)?\s*([a-h])\s*([1-8])/);
   if (sq){
     vcMove(8 - parseInt(sq[2],10), FILES.indexOf(sq[1]), 8 - parseInt(sq[4],10), FILES.indexOf(sq[3]), raw);
-    return;
+    return true;
   }
-  if (cmd==="roll" || cmd==="roll dice" || cmd==="roll the dice"){
+  if (has("roll")){
     if (G.phase==="await-roll" && !G.over && isHumanTurn()){ vcHeard(raw, "Rolling the dice…"); rollDice(); }
     else vcFail(raw, "It's not time to roll");
-    return;
+    return true;
   }
-  if (cmd==="end turn" || cmd==="pass" || cmd==="end" || cmd==="pass turn"){
+  if (cmd==="end turn" || cmd==="pass" || cmd==="end" || cmd==="pass turn" || cmd==="done" || cmd==="finish turn" || cmd==="and turn"){
     var etGate = endTurnGate();
     if (etGate.ok){ vcHeard(raw, "Ending the turn — remaining dice are lost, same as tapping End Turn."); endTurnManually(); }
     else vcFail(raw, etGate.reason);
-    return;
+    return true;
   }
-  if (cmd==="undo"){
+  if (has("undo")){
     if (!G.history.length || G.mode==="link" || G.mode==="live") vcFail(raw, "There's nothing voice can undo here");
     else { vcHeard(raw, "Undoing."); document.getElementById("undoBtn").click(); }
-    return;
+    return true;
   }
-  if (cmd==="flip board" || cmd==="flip"){
+  if (has("flip")){
     vcHeard(raw, "Board flipped.");
     document.getElementById("flipBtn").click();
-    return;
+    return true;
   }
-  var pieces = { pawn:"p", knight:"n", bishop:"b", rook:"r", queen:"q", king:"k" };
-  if (pieces[cmd]){
-    if (G.phase!=="await-move" || G.over || !isHumanTurn()){ vcFail(raw, "Roll first, then name a piece"); return; }
-    var di = vcFindDieForPiece(pieces[cmd]);
-    if (di<0){ vcFail(raw, "No " + cmd + " die in this roll"); return; }
-    vcHeard(raw, "Die " + (di+1) + " — move a " + cmd.toUpperCase() + ".");
+  /* a piece named anywhere in the phrase ("night" = knight) */
+  var pieceWord = null;
+  for (var wi=0; wi<words.length; wi++){ if (VC_PIECE_WORDS[words[wi]]){ pieceWord = VC_PIECE_WORDS[words[wi]]; break; } }
+  if (pieceWord){
+    if (G.phase!=="await-move" || G.over || !isHumanTurn()){ vcFail(raw, "Roll first, then name a piece"); return true; }
+    var di = vcFindDieForPiece(VC_PIECE_TYPE[pieceWord]);
+    if (di<0){ vcFail(raw, "No " + pieceWord + " die in this roll"); return true; }
+    /* "<piece> to <square>": play it when exactly one such move fits */
+    var sqMentions = cmd.match(/([a-h])\s*([1-8])/g);
+    if (sqMentions && sqMentions.length===1){
+      var dm = cmd.match(/([a-h])\s*([1-8])/);
+      var dtr = 8 - parseInt(dm[2],10), dtc = FILES.indexOf(dm[1]);
+      var pMoves = [];
+      try{ pMoves = movesForDie(G.st.turn, G.dice[di]); }catch(e){ pMoves = []; }
+      var fits = pMoves.filter(function(m){ return m.tr===dtr && m.tc===dtc; });
+      if (fits.length===1){ selectDie(di); vcMove(fits[0].fr, fits[0].fc, dtr, dtc, raw); return true; }
+      if (fits.length>1){ selectDie(di); vcHeard(raw, fits.length + " " + pieceWord + "s can reach " + sqName(dtr,dtc) + " — the die is picked, tap the piece to move."); return true; }
+      vcFail(raw, "That " + pieceWord + " can't reach " + sqName(dtr,dtc) + " with this die");
+      return true;
+    }
+    vcHeard(raw, "Die " + (di+1) + " — move a " + pieceWord.toUpperCase() + ".");
     selectDie(di);
-    return;
+    return true;
   }
-  var specials = { wild:"WILD", extra:"EXTRA", capture:"CAPTURE", shield:"SHIELD", swap:"SWAP" };
-  if (specials[cmd]){
-    if (G.phase!=="await-move" || G.over || !isHumanTurn()){ vcFail(raw, "Roll first, then name a special die"); return; }
-    var si = vcFindDieForSpecial(specials[cmd]);
-    if (si<0){ vcFail(raw, "No " + cmd + " die in this roll"); return; }
-    vcHeard(raw, "Die " + (si+1) + " — " + cmd.toUpperCase() + " special.");
+  /* a special die named anywhere in the phrase */
+  var spWord = null;
+  for (var wj=0; wj<words.length; wj++){ if (VC_SPECIAL_WORDS[words[wj]]){ spWord = VC_SPECIAL_WORDS[words[wj]]; break; } }
+  if (spWord){
+    if (G.phase!=="await-move" || G.over || !isHumanTurn()){ vcFail(raw, "Roll first, then name a special die"); return true; }
+    var specials = { wild:"WILD", extra:"EXTRA", capture:"CAPTURE", shield:"SHIELD", swap:"SWAP" };
+    var si = vcFindDieForSpecial(specials[spWord]);
+    if (si<0){ vcFail(raw, "No " + spWord + " die in this roll"); return true; }
+    vcHeard(raw, "Die " + (si+1) + " — " + spWord.toUpperCase() + " special.");
     selectDie(si);
-    return;
+    return true;
   }
   vcFail(raw);
+  return false;
 }
 function vcToggleListen(){
   if (!VC.enabled) return;
@@ -12014,13 +12047,25 @@ function vcToggleListen(){
     VC.recog = recog;
     recog.lang = "en-US";
     recog.interimResults = false;
-    recog.maxAlternatives = 1;
+    recog.maxAlternatives = 3;
     recog.onresult = function(ev){
-      var text = "";
-      try{ text = ev.results[0][0].transcript || ""; }catch(e){}
       VC.listening = false; vcUpdateUI();
-      if (text) vcHandleCommand(text);
-      else vcFail("(nothing heard)");
+      var alts = [];
+      try{ var res = ev.results[0]; for (var ai=0; ai<res.length; ai++){ if (res[ai] && res[ai].transcript) alts.push(res[ai].transcript); } }catch(e){}
+      if (!alts.length){ vcFail("(nothing heard)"); return; }
+      /* Try each transcript offered — the first guess is often a
+         homophone ("night" for knight) and a later one may be the
+         real command. Fail banners are held while trying, so only
+         the final answer ever shows. */
+      var handled = false, heldFail = null;
+      window._vcHoldFail = true;
+      for (var aj=0; aj<alts.length; aj++){
+        window._vcHeldFail = null;
+        if (vcHandleCommand(alts[aj])){ handled = true; heldFail = window._vcHeldFail; break; }
+        if (window._vcHeldFail) heldFail = window._vcHeldFail;
+      }
+      window._vcHoldFail = false; window._vcHeldFail = null;
+      if (heldFail) vcFail(heldFail[0], heldFail[1]);
     };
     recog.onerror = function(ev){
       VC.listening = false; vcUpdateUI();
@@ -12032,7 +12077,7 @@ function vcToggleListen(){
     };
     recog.onend = function(){ VC.listening = false; vcUpdateUI(); };
     VC.listening = true; vcUpdateUI();
-    vcBanner("🎙 Listening…", "Say “roll”, a piece name like “knight”, “e2 to e4”, “end turn”, “undo” or “flip board”.");
+    vcBanner("🎙 Listening…", "Say “roll”, a piece like “knight” (“night” works too), “knight to f3”, “e2 to e4”, “end turn”, “undo” or “flip board”.");
     recog.start();
   }catch(e){
     VC.listening = false; vcUpdateUI();
@@ -25310,6 +25355,179 @@ body.playing.kd-tglow #board .sq.kd-tfirst .piece { animation: none !important; 
       }
     }catch(e){}
   }, 250);
+})();
+</script>
+<style id="kd-smalltitle">
+/* SMALL TITLE (2026-12-03, his order): the opening screen's huge
+   KINGS & DICE banner becomes a small title — same gold treatment,
+   a fraction of the size. The crown and dice chips above it scale
+   down to match, so the whole header reads as one small banner.
+   The dragons backdrop and the rest of the screen are untouched. */
+#titleScreen .ts-title{font-size:clamp(20px,5.6vw,26px) !important;margin-top:8px !important;letter-spacing:.04em;}
+#titleScreen .ts-crown{font-size:28px !important;}
+#titleScreen .ts-emblem{gap:6px !important;}
+#titleScreen .ts-dice{gap:7px !important;}
+#titleScreen .ts-dice .title-die{width:24px !important;height:24px !important;font-size:14px !important;border-radius:7px !important;}
+#titleScreen .ts-tag{margin-top:7px !important;}
+</style>
+<style id="kd-zoom-css">
+/* Board enlarge button (2026-12-03, his order): a button in the
+   corner of the board frame scales the board up in place. It is a
+   pure transform on the board wrap — no layout moves, nothing else
+   on the screen is hidden, resized or re-flowed, and tapping the
+   button again puts the board back exactly as it was. */
+#kdZoomBtn{position:absolute;top:-11px;right:-5px;z-index:90;width:34px;height:34px;border-radius:50%;border:1.5px solid #c9a227;background:rgba(10,15,30,.92);color:#f6d776;font-size:16px;line-height:1;display:none;place-items:center;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.5);padding:0;}
+body.playing #kdZoomBtn{display:grid;}
+#kdZoomBtn.on{background:linear-gradient(180deg,#8a6d1b,#5c4a0e);color:#ffe98a;}
+.boardwrap.kd-zoomed{box-shadow:0 22px 70px rgba(0,0,0,.6);border-radius:6px;}
+</style>
+<script id="kd-zoom">
+/* Board enlarge (2026-12-03). The button lives on the board FRAME
+   (never inside the scaled wrap), so it stays put, full-size and
+   tappable while the board is enlarged. The wrap scales around its
+   own centre; the frame, bars, dice dock and every other element
+   keep their exact layout. The forgiving-tap layer listens on the
+   frame in capture phase and the button sits within its slack zone
+   of the corner square, so window-level capture guards keep taps
+   on the button from ever being read as board taps. */
+(function(){
+  var frame = document.querySelector(".boardframe");
+  var wrap = document.querySelector(".boardwrap");
+  if (!frame || !wrap) return;
+  var btn = document.createElement("button");
+  btn.id = "kdZoomBtn"; btn.type = "button";
+  btn.setAttribute("aria-label", "Enlarge the board");
+  btn.setAttribute("aria-pressed", "false");
+  btn.title = "Enlarge the board";
+  btn.textContent = "\u2922";
+  frame.appendChild(btn);
+  var zoomed = false;
+  function unzoom(){
+    if (!zoomed) return;
+    zoomed = false;
+    wrap.style.transform = "";
+    wrap.classList.remove("kd-zoomed");
+    btn.classList.remove("on");
+    btn.textContent = "\u2922";
+    btn.setAttribute("aria-pressed", "false");
+    btn.setAttribute("aria-label", "Enlarge the board");
+  }
+  function zoom(){
+    var r = wrap.getBoundingClientRect();
+    if (!r.height) return;
+    var s = Math.min((window.innerHeight * 0.86) / r.height, 1.55);
+    if (s < 1.12){ try{ toast("The board is already nearly full height"); }catch(e){} return; }
+    zoomed = true;
+    wrap.style.transform = "scale(" + s.toFixed(3) + ")";
+    wrap.classList.add("kd-zoomed");
+    btn.classList.add("on");
+    btn.textContent = "\u2921";
+    btn.setAttribute("aria-pressed", "true");
+    btn.setAttribute("aria-label", "Put the board back to normal size");
+  }
+  btn.addEventListener("click", function(){ if (zoomed) unzoom(); else zoom(); });
+  ["pointerdown", "pointerup"].forEach(function(type){
+    window.addEventListener(type, function(e){
+      if (e.target === btn) e.stopPropagation();
+    }, true);
+  });
+  window.addEventListener("resize", unzoom);
+  setInterval(function(){
+    if (zoomed && !document.body.classList.contains("playing")) unzoom();
+  }, 800);
+})();
+</script>
+<script id="kd-camp-sync">
+/* CAMPAIGN CLOUD SAVE (2026-12-03, his order): campaign progress
+   is saved to the player's ACCOUNT, not just this device. The
+   device copy (localStorage 'dicechess-campaign-v1') stays the
+   working copy — the game reads and writes it exactly as before —
+   and this layer mirrors it to the server for signed-in players:
+     · on sign-in (and once at boot when a session already exists)
+       it fetches the account's cloud copy and merges it with the
+       device copy field-by-field, always keeping the BEST
+       progress (most stars per rung, most wins, most attempts),
+       so playing on two devices can never lose a rung;
+     · every campaign save while signed in is pushed (debounced)
+       to POST /api/campaign/save with the account-session token.
+   Guests see no change at all: no account, no sync, device-only
+   progress as before. If the server is unreachable the layer stays
+   silent and the device copy carries on — sync never blocks or
+   breaks a game. Server side: src/campaign.js. */
+(function(){
+  if (typeof CAMP_SAVE === "undefined" || typeof campSave !== "function") return;
+  var syncedToken = "", lastUser = "", pushTimer = null;
+  function token(){
+    try{ if (typeof SRV !== "undefined" && SRV && SRV.token) return String(SRV.token); }catch(e){}
+    try{ var s = (typeof srvLoadSession === "function") ? srvLoadSession() : null; if (s && s.token) return String(s.token); }catch(e){}
+    return "";
+  }
+  function user(){
+    try{ if (typeof ACCT !== "undefined" && ACCT && ACCT.account && ACCT.account.username) return String(ACCT.account.username); }catch(e){}
+    return "";
+  }
+  function signedIn(){
+    try{ if (typeof acctSignedIn === "function") return !!acctSignedIn(); }catch(e){}
+    return !!user();
+  }
+  function sanitize(o){
+    if (!o || typeof o !== "object") return null;
+    var out = { u: 1, st: {}, w: 0, done: !!o.done, att: {}, mute: !!o.mute };
+    var w = Math.floor(Number(o.w) || 0); out.w = Math.max(0, Math.min(20, w));
+    if (o.st && typeof o.st === "object") for (var k in o.st){ var r = Number(k); if (r >= 1 && r <= 20) { var s = Math.max(0, Math.min(3, Math.floor(Number(o.st[k]) || 0))); if (s > 0) out.st[String(r)] = s; } }
+    if (o.att && typeof o.att === "object") for (var k2 in o.att){ var r2 = Number(k2); if (r2 >= 1 && r2 <= 20) { var n = Math.max(0, Math.min(9999, Math.floor(Number(o.att[k2]) || 0))); if (n > 0) out.att[String(r2)] = n; } }
+    return out;
+  }
+  function merge(a, b){
+    if (!a) return b; if (!b) return a;
+    var out = { u: 1, st: {}, w: Math.max(a.w, b.w), done: !!(a.done || b.done), att: {}, mute: !!a.mute };
+    for (var k in a.st) out.st[k] = a.st[k];
+    for (var k2 in b.st) out.st[k2] = Math.max(out.st[k2] || 0, b.st[k2]);
+    for (var k3 in a.att) out.att[k3] = a.att[k3];
+    for (var k4 in b.att) out.att[k4] = Math.max(out.att[k4] || 0, b.att[k4]);
+    return out;
+  }
+  function same(x, y){ return JSON.stringify(x) === JSON.stringify(y); }
+  function api(path, body){
+    return fetch(SRV_HTTP + path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+      .then(function(r){ return r.json(); });
+  }
+  function pushNow(){
+    if (!signedIn()) return;
+    var tk = token(); if (!tk) return;
+    var save = sanitize(CAMP_SAVE); if (!save) return;
+    api("/api/campaign/save", { token: tk, save: save }).catch(function(){});
+  }
+  function schedulePush(){
+    if (pushTimer) clearTimeout(pushTimer);
+    pushTimer = setTimeout(pushNow, 1500);
+  }
+  var origCampSave = campSave;
+  campSave = function(){ origCampSave(); schedulePush(); };
+  function applyMerged(m){
+    CAMP_SAVE.u = m.u; CAMP_SAVE.st = m.st; CAMP_SAVE.w = m.w; CAMP_SAVE.done = m.done; CAMP_SAVE.att = m.att;
+    origCampSave();
+    try{ if (typeof campUpdateMenuBtn === "function") campUpdateMenuBtn(); }catch(e){}
+    try{ if (document.body.classList.contains("show-campaign") && typeof campRenderLadder === "function") campRenderLadder(); }catch(e){}
+  }
+  function pull(){
+    var tk = token(); if (!tk || !signedIn()) return;
+    api("/api/campaign/get", { token: tk }).then(function(res){
+      if (!res || !res.ok) return;
+      var remote = res.save ? sanitize(res.save) : null;
+      var local = sanitize(CAMP_SAVE);
+      var merged = merge(local, remote);
+      syncedToken = tk; lastUser = user();
+      if (merged && !same(merged, local)) applyMerged(merged);
+      if (merged && !same(merged, remote)) pushNow();
+    }).catch(function(){});
+  }
+  setInterval(function(){
+    if (!signedIn()){ lastUser = ""; syncedToken = ""; return; }
+    var tk = token();
+    if (tk && (tk !== syncedToken || user() !== lastUser)) pull();
+  }, 2500);
+  setTimeout(function(){ if (signedIn()) pull(); }, 3000);
 })();
 </script>
 </body>
