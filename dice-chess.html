@@ -25415,10 +25415,15 @@ body.playing #kdZoomBtn{display:grid;}
   function zoom(){
     var r = wrap.getBoundingClientRect();
     if (!r.height) return;
-    var s = Math.min((window.innerHeight * 0.86) / r.height, 1.55);
-    if (s < 1.12){ try{ toast("The board is already nearly full height"); }catch(e){} return; }
+    var s = Math.min(window.innerWidth / r.width, window.innerHeight / r.height, 1.6);
+    if (s < 1.06){ try{ toast("The board is already full size"); }catch(e){} return; }
+    var brd = document.getElementById("board").getBoundingClientRect();
+    var wcx = r.left + r.width / 2, wcy = r.top + r.height / 2;
+    var pcx = wcx + (brd.left + brd.width / 2 - wcx) * s;
+    var pcy = wcy + (brd.top + brd.height / 2 - wcy) * s;
+    var dx = Math.round(window.innerWidth / 2 - pcx), dy = Math.round(window.innerHeight / 2 - pcy);
     zoomed = true;
-    wrap.style.transform = "scale(" + s.toFixed(3) + ")";
+    wrap.style.transform = "translate(" + dx + "px," + dy + "px) scale(" + s.toFixed(3) + ")";
     wrap.classList.add("kd-zoomed");
     btn.classList.add("on");
     btn.textContent = "\u2921";
@@ -25528,6 +25533,129 @@ body.playing #kdZoomBtn{display:grid;}
     if (tk && (tk !== syncedToken || user() !== lastUser)) pull();
   }, 2500);
   setTimeout(function(){ if (signedIn()) pull(); }, 3000);
+})();
+</script>
+<style id="kd-fix2-css">
+/* Phone fixes (2026-12-03, his report): the menu poster banner
+   shrinks to a small Kings & Dice (it was min(23svh,200px) tall),
+   and the old fullscreen buttons are retired — the menu's
+   fsToggleBtn did nothing on iPhone and the match's board-fs mode
+   hid half the screen. The corner button on the board frame is
+   now the ONE enlarge control. */
+#fsToggleBtn, #giBoardFs, #boardFsBtn{display:none!important;}
+#mainMenu .menu-hero{height:min(11.5svh,100px)!important;background-position:center 38%!important;}
+.boardwrap.kd-zoomed{transform-origin:50% 50%;}
+</style>
+<script id="kd-fix2">
+/* Board fit guard (2026-12-03, his report: "it didn't resize to
+   the screen being used"): the board size is locked at match
+   start and memoised per stage width, so if the size was settled
+   in a transient viewport state (app switch, webview chrome, a
+   different screen) the board could stay wider than the phone for
+   the whole match. This guard checks while playing: if the board
+   is genuinely wider than the screen, it drops the memo entry for
+   this stage width, unlocks the size and refits ONCE at the real
+   current size. While the board is enlarged the check stands down
+   (the enlarged rect is supposed to be big), and refits are
+   capped per match so a stubborn layout can never churn. */
+(function(){
+  var refits = 0, lastRefit = 0;
+  function guard(){
+    if (!document.body.classList.contains("playing")){ refits = 0; return; }
+    if (document.querySelector(".boardwrap.kd-zoomed")) return;
+    var board = document.getElementById("board");
+    if (!board) return;
+    if (board.getBoundingClientRect().width > window.innerWidth + 2){
+      var now = Date.now();
+      if (refits >= 2 || now - lastRefit < 4000) return;
+      refits++; lastRefit = now;
+      try{
+        var stage = document.getElementById("boardStage");
+        var memo = JSON.parse(localStorage.getItem("dicechess-boardsize-v2") || "{}");
+        if (stage) delete memo[String(stage.clientWidth)];
+        localStorage.setItem("dicechess-boardsize-v2", JSON.stringify(memo));
+      }catch(e){}
+      try{ kdBoardLock.w = ""; kdBoardLock.h = ""; kdBoardLock.bh = ""; kdBoardLock.t = 0; }catch(e){}
+      try{ fitBoardToScreen(); }catch(e){}
+    }
+  }
+  setInterval(guard, 900);
+  window.addEventListener("resize", function(){ setTimeout(guard, 350); });
+  window.addEventListener("orientationchange", function(){ setTimeout(guard, 500); });
+})();
+</script>
+<script id="kd-sfx2">
+/* HIS SOUND PACK (2026-12-03): the 17 original WAV cues he
+   supplied (Kings_and_Dice_SFX_v2) replace the synthesised sounds
+   for the events they cover; the synth stays for the rest (check
+   sting, special dice, clock ticks, draw, dice ticks). The files
+   live on the site under sfx/ with absolute URLs, the same pattern
+   as the music, so every edition of the game finds them. Volume
+   follows the game's own Sound FX slider (VOL.sfx) and the SFX
+   on/off toggle (SFX.on), read live at every play. The mapping
+   follows the pack's own notes: one roll variant per three-dice
+   throw, move and capture variants rotate, a capture sound plays
+   INSTEAD of a move sound on captures, die_spent rides quietly
+   under a move when a die is consumed, king_smash on the king
+   impact, royal_victory as the win banner appears, defeat for the
+   loser, promotion as the promoted piece appears, turn_ready at
+   the start of the local turn, piece_select on selection and
+   move_unavailable when a die tap is refused. If a file ever
+   fails to load or play, the cue is simply skipped — sound must
+   never break a game. */
+(function(){
+  var BASE = "https://ranagames.github.io/sfx/";
+  var cache = {};
+  function el(name){
+    var a = cache[name];
+    if (!a){ a = new Audio(); a.preload = "auto"; a.src = BASE + name; cache[name] = a; }
+    return a;
+  }
+  function play(name, volScale){
+    try{
+      if (typeof SFX !== "undefined" && !SFX.on) return;
+      var v = (typeof VOL !== "undefined" && typeof VOL.sfx === "number") ? VOL.sfx / 100 : 1;
+      if (v <= 0) return;
+      var a = el(name);
+      a.volume = Math.max(0, Math.min(1, v * (volScale == null ? 1 : volScale)));
+      try{ a.currentTime = 0; }catch(e){}
+      var p = a.play(); if (p && p.catch) p.catch(function(){});
+    }catch(e){}
+  }
+  var rot = { move: 0, cap: 0, roll: 0 };
+  var lastSpent = 0;
+  function dieSpent(){
+    var now = Date.now();
+    if (now - lastSpent < 350) return;
+    lastSpent = now;
+    play("die_spent.wav", 0.35);
+  }
+  function swap(fname, fn){
+    if (typeof window[fname] === "function") window[fname] = fn(window[fname]);
+  }
+  swap("sfxMove", function(){ return function(){ rot.move = rot.move % 4 + 1; play("piece_move_" + rot.move + ".wav"); dieSpent(); }; });
+  swap("sfxCapture", function(){ return function(){ rot.cap = rot.cap % 2 + 1; play("piece_capture_" + rot.cap + ".wav"); dieSpent(); }; });
+  swap("sfxComboCapture", function(){ return function(){ rot.cap = rot.cap % 2 + 1; play("piece_capture_" + rot.cap + ".wav"); dieSpent(); }; });
+  swap("sfxSelect", function(){ return function(){ play("piece_select.wav"); }; });
+  swap("sfxTurnChime", function(){ return function(){ play("turn_ready.wav"); }; });
+  swap("sfxSmash", function(){ return function(){ play("king_smash.wav"); }; });
+  swap("sfxVictory", function(){ return function(){ play("royal_victory.wav"); }; });
+  swap("sfxDefeat", function(){ return function(){ play("defeat.wav"); }; });
+  var lastRoll = 0;
+  swap("sfxDieLand", function(){ return function(){ var now = Date.now(); if (now - lastRoll < 1000) return; lastRoll = now; rot.roll = rot.roll % 3 + 1; play("dice_roll_" + rot.roll + ".wav"); }; });
+  swap("doMove", function(orig){ return function(m){ var r = orig.apply(this, arguments); if (m && m.promo) setTimeout(function(){ play("promotion.wav"); }, 150); return r; }; });
+  swap("selectDie", function(orig){ return function(i){
+    var live = false;
+    try{ live = (typeof G !== "undefined" && G && G.phase === "await-move" && !G.over && typeof isHumanTurn === "function" && isHumanTurn() && G.dice && G.dice[i] && !G.diceUsed[i] && G.activeDie !== i); }catch(e){}
+    var r = orig.apply(this, arguments);
+    if (live && typeof G !== "undefined" && G && G.activeDie !== i) play("move_unavailable.wav");
+    return r;
+  }; });
+  swap("vcFail", function(orig){ return function(){ if (!window._vcHoldFail) play("move_unavailable.wav", 0.8); return orig.apply(this, arguments); }; });
+  window.addEventListener("pointerdown", function preload(){
+    window.removeEventListener("pointerdown", preload);
+    ["dice_roll_1.wav","piece_move_1.wav","piece_capture_1.wav","piece_select.wav","die_spent.wav","turn_ready.wav","move_unavailable.wav"].forEach(function(n){ try{ el(n).load(); }catch(e){} });
+  });
 })();
 </script>
 </body>
