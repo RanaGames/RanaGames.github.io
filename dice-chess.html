@@ -27056,5 +27056,40 @@ window.KDSFXPACK = { play: play, buffers: buffers, log: playLog, on: packOn, bed
 })();
 </script>
 
+
+<style id="kd-toastup-css">
+/* Toast bubbles during a match dock on the player's own name bar
+   (centred), above the dice tray, instead of the fixed bottom slot
+   that covered the dice (his word, 2026-12-04). Menus keep the
+   original bottom toast. */
+body.playing .toast{bottom:auto !important;opacity:0;pointer-events:none;transform:translateX(-50%) translateY(calc(-50% + 12px));transition:transform .25s ease,opacity .25s ease;}
+body.playing .toast.on{opacity:1;transform:translateX(-50%) translateY(-50%);}
+</style>
+<script id="kd-toastup">
+(function(){
+  'use strict';
+  function place(){
+    var t = document.getElementById('toast');
+    if (!t) return;
+    if (!document.body.classList.contains('playing')){ t.style.top = ''; return; }
+    var bar = document.getElementById('barBottom');
+    if (!bar){ t.style.top = ''; return; }
+    var r = bar.getBoundingClientRect();
+    if (!r.height){ t.style.top = ''; return; }
+    t.style.top = Math.round(r.top + r.height / 2) + 'px';
+  }
+  if (typeof toast === 'function'){
+    var origToast = toast;
+    toast = function(){ place(); return origToast.apply(this, arguments); };
+  }
+  if (typeof enterGameView === 'function'){
+    var origEnter = enterGameView;
+    enterGameView = function(){ var r = origEnter.apply(this, arguments); place(); return r; };
+  }
+  window.addEventListener('resize', place);
+  window.addEventListener('orientationchange', place);
+})();
+</script>
+
 </body>
 </html>
