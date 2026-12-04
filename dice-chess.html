@@ -3187,6 +3187,54 @@ body.show-menu:not(.playing):not(.show-about):not(.show-learn):not(.show-online)
 body.show-menu:not(.playing):not(.title-open) #gchatTab .gt-ic{font-size:13px;}
 
 </style>
+<style id="kd-friends-css">
+/* ===== kd-friends: friends list, presence, ELO cards, compare ===== */
+#kdf-open{position:relative}
+#kdf-open .kdf-badge{position:absolute;top:8px;right:10px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#c0392b;color:#fff;font-size:12px;font-weight:700;line-height:20px;text-align:center;display:none}
+#kdf-open .kdf-badge.on{display:block}
+dialog#kdf-panel{border:1px solid rgba(211,179,111,.35);background:#0d1220;color:#e8ecf4;border-radius:16px;padding:0;max-width:min(94vw,430px);width:94vw;max-height:88dvh;box-shadow:0 18px 50px rgba(0,0,0,.55)}
+dialog#kdf-panel::backdrop{background:rgba(3,5,10,.66)}
+.kdf-head{display:flex;align-items:center;gap:10px;padding:14px 16px 10px;border-bottom:1px solid rgba(211,179,111,.22)}
+.kdf-head h2{margin:0;font-size:20px;letter-spacing:.02em}
+.kdf-head .kdf-me{margin-left:auto;text-align:right;font-size:12px;color:#b9c6da;line-height:1.35}
+.kdf-head .kdf-me b{color:#e8c15a;font-size:14px}
+.kdf-close{border:1px solid rgba(211,179,111,.35);background:transparent;color:#e8ecf4;border-radius:9px;width:32px;height:32px;font-size:15px;cursor:pointer;flex:none}
+.kdf-body{padding:12px 16px 16px;overflow-y:auto;max-height:calc(88dvh - 64px)}
+.kdf-status{font-size:13px;min-height:18px;color:#ffcbad;margin:2px 0 8px}
+.kdf-status.good{color:#b5e8cb}
+.kdf-addrow{display:flex;gap:8px;margin-bottom:6px}
+.kdf-addrow input{flex:1;min-width:0;background:#131a2c;border:1px solid rgba(211,179,111,.3);color:#e8ecf4;border-radius:10px;padding:10px 12px;font-size:15px}
+.kdf-btn{border:1px solid rgba(211,179,111,.45);background:linear-gradient(180deg,#23304d,#182238);color:#f2e7c8;border-radius:10px;padding:9px 13px;font-size:14px;font-weight:600;cursor:pointer}
+.kdf-btn:active{transform:translateY(1px)}
+.kdf-btn.small{padding:6px 10px;font-size:13px}
+.kdf-btn.ghost{background:transparent;color:#b9c6da}
+.kdf-btn.danger{border-color:rgba(220,120,100,.5);color:#ffcbad}
+.kdf-sec{font-size:12px;text-transform:uppercase;letter-spacing:.12em;color:#8fa3c4;margin:14px 0 7px}
+.kdf-row{display:flex;align-items:center;gap:10px;background:#121a2e;border:1px solid rgba(211,179,111,.16);border-radius:12px;padding:9px 11px;margin-bottom:7px}
+.kdf-dot{width:10px;height:10px;border-radius:50%;background:#5a6a86;flex:none}
+.kdf-dot.on{background:#39d98a;box-shadow:0 0 7px rgba(57,217,138,.8)}
+.kdf-who{flex:1;min-width:0}
+.kdf-who b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kdf-who small{display:block;color:#b9c6da;font-size:12px;line-height:1.4}
+.kdf-who small .kdf-elo{color:#e8c15a;font-weight:700}
+.kdf-empty{color:#8fa3c4;font-size:13px;padding:4px 2px}
+.kdf-cmp-head{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.kdf-cmp-head .kdf-vs{flex:1;text-align:center;font-size:14px;color:#b9c6da}
+.kdf-cmp-head .kdf-vs b{color:#e8ecf4;font-size:16px;display:block}
+.kdf-stat{display:flex;justify-content:space-between;gap:8px;padding:6px 2px;border-bottom:1px solid rgba(211,179,111,.1);font-size:14px}
+.kdf-stat span{color:#8fa3c4}
+.kdf-stat b{text-align:right}
+.kdf-stat .win{color:#39d98a}
+.kdf-ach{display:flex;align-items:center;gap:9px;padding:7px 2px;border-bottom:1px solid rgba(211,179,111,.08);font-size:13px}
+.kdf-ach .kdf-ach-txt{flex:1;min-width:0}
+.kdf-ach .kdf-ach-txt b{display:block;font-size:13.5px}
+.kdf-ach .kdf-ach-txt small{color:#8fa3c4}
+.kdf-chip{flex:none;min-width:34px;text-align:center;border-radius:8px;padding:3px 6px;font-size:12px;font-weight:700;border:1px solid rgba(211,179,111,.25);color:#5a6a86}
+.kdf-chip.got{background:rgba(232,193,90,.16);color:#e8c15a;border-color:rgba(232,193,90,.55)}
+.kdf-chip-lab{font-size:9.5px;text-transform:uppercase;letter-spacing:.08em;color:#8fa3c4;text-align:center}
+.kdf-gate{text-align:center;padding:18px 6px;color:#b9c6da;font-size:14.5px;line-height:1.5}
+
+</style>
 </head>
 <style id="kd-playflow">
 /* ============================================================
@@ -26521,5 +26569,270 @@ body.show-menu:not(.playing):not(.show-campaign):not(.title-open) #mainMenu{over
 #mainMenu .g-opts{grid-auto-rows:auto;min-height:0;flex-shrink:0}#mainMenu .g-opts>.kdi10-launch{grid-column:1/-1;flex-direction:row;align-items:center;min-height:55px!important}#mainMenu .g-opts>.kdi10-launch>span:last-child{position:static;margin-left:auto}#mainMenu .g-opts>.kdi25-training{min-height:55px}#mainMenu .kdi-build{position:static!important;transform:none!important;text-align:center;}
 @media(max-height:720px){#mainMenu .hero-emblem{height:74px!important}}
 </style>
+<script id="kd-friends">
+(function(){
+'use strict';
+/* Kings & Dice — FRIENDS (kd-friends, 2026-12-03)
+   Client face of the server friends service: a menu button (with a
+   request badge) and a panel with — add by username, requests in/out,
+   the friends list with presence (online / last seen) and ELO cards,
+   and a friends-only comparison (stats + campaign + the shared
+   achievement grid). All state comes from the server over the game
+   socket (friendsState / friendsCompare); nothing is stored locally,
+   so the list is the same on every device the account signs in on. */
+var $ = function(id){ return document.getElementById(id); };
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function relTime(ms){
+  if (!ms) return 'Last seen long ago';
+  var d = Date.now() - ms;
+  if (d < 60 * 1000) return 'Last seen just now';
+  if (d < 60 * 60 * 1000) return 'Last seen ' + Math.floor(d / 60000) + 'm ago';
+  if (d < 24 * 60 * 60 * 1000) return 'Last seen ' + Math.floor(d / 3600000) + 'h ago';
+  if (d < 7 * 24 * 60 * 60 * 1000) return 'Last seen ' + Math.floor(d / 86400000) + 'd ago';
+  try { return 'Last seen ' + new Date(ms).toLocaleDateString(); } catch (e) { return 'Last seen a while ago'; }
+}
+function presence(card){ return card.online ? 'Online now' : relTime(card.lastActiveAt); }
+function eloLine(card){
+  var tier = card.tier && card.tier.name ? card.tier.name : '';
+  return '<span class="kdf-elo">' + card.rating + '</span> ELO' + (tier ? ' · ' + esc(tier) : '') + (card.provisional && tier !== 'Provisional' ? ' · Provisional' : '');
+}
+
+var state = null;        // last friendsState payload
+var compareData = null;  // last friendsCompare payload
+var view = 'list';       // 'list' | 'compare'
+var refreshTimer = null;
+var confirmRemove = {};  // username -> timeout id (inline confirm)
+
+function signedIn(){
+  try { return typeof acctSignedIn === 'function' && acctSignedIn(); } catch (e) { return false; }
+}
+function send(obj){
+  if (typeof srvSendRaw !== 'function' || !srvSendRaw(obj)) {
+    setStatus('Server isn\'t connected right now — try again in a moment.');
+    return false;
+  }
+  return true;
+}
+function fetchState(){ if (signedIn()) send({ type: 'friendsList' }); }
+function setStatus(msg, good){
+  var el = $('kdfStatus');
+  if (el) { el.textContent = msg || ''; el.className = 'kdf-status' + (good ? ' good' : ''); }
+}
+function setBadge(){
+  var b = $('kdfBadge');
+  if (!b) return;
+  var n = state && state.incoming ? state.incoming.length : 0;
+  b.textContent = n;
+  b.className = 'kdf-badge' + (n > 0 ? ' on' : '');
+}
+
+/* ---------- rendering ---------- */
+function friendRow(card, actions){
+  return '<div class="kdf-row"><span class="kdf-dot' + (card.online ? ' on' : '') + '"></span>' +
+    '<div class="kdf-who"><b>' + esc(card.username) + '</b>' +
+    '<small>' + eloLine(card) + '<br>' + presence(card) + '</small></div>' + actions + '</div>';
+}
+function render(){
+  var body = $('kdfBody'); if (!body) return;
+  var meEl = $('kdfMe');
+  if (!signedIn()) {
+    if (meEl) meEl.innerHTML = '';
+    body.innerHTML = '<div class="kdf-gate">Friends live on your account — sign in to build your list, see who\'s online, and compare achievements.<br><br>' +
+      '<button class="kdf-btn" type="button" id="kdfSignIn">Sign in</button></div>';
+    var si = $('kdfSignIn');
+    if (si) si.addEventListener('click', function(){
+      var d = $('kdf-panel'); if (d && d.close) d.close();
+      if (typeof openAccountSection === 'function') openAccountSection();
+    });
+    return;
+  }
+  if (!state) {
+    body.innerHTML = '<p class="kdf-empty">Loading your friends…</p>';
+    fetchState();
+    return;
+  }
+  if (meEl) meEl.innerHTML = '<b>' + esc(state.me.username) + '</b><br>' + state.me.rating + ' ELO · ' + esc(state.me.tier && state.me.tier.name || '');
+  if (view === 'compare' && compareData) { renderCompare(body); return; }
+  var h = '';
+  h += '<div class="kdf-addrow"><input id="kdfAddInput" type="text" placeholder="Add friend by username" autocomplete="off" maxlength="24">' +
+       '<button class="kdf-btn" type="button" id="kdfAddBtn">Add</button></div>' +
+       '<div class="kdf-status" id="kdfStatus"></div>';
+  if (state.incoming.length) {
+    h += '<div class="kdf-sec">Requests</div>';
+    state.incoming.forEach(function(c){
+      h += friendRow(c, '<button class="kdf-btn small" type="button" data-kdf-accept="' + esc(c.username) + '">Accept</button>' +
+                        '<button class="kdf-btn small ghost" type="button" data-kdf-decline="' + esc(c.username) + '">Decline</button>');
+    });
+  }
+  if (state.outgoing.length) {
+    h += '<div class="kdf-sec">Sent</div>';
+    state.outgoing.forEach(function(c){
+      h += friendRow(c, '<span style="color:#8fa3c4;font-size:12.5px">Pending</span>' +
+                        '<button class="kdf-btn small ghost" type="button" data-kdf-cancel="' + esc(c.username) + '">Cancel</button>');
+    });
+  }
+  h += '<div class="kdf-sec">Friends · ' + state.friends.length + '</div>';
+  if (!state.friends.length) h += '<p class="kdf-empty">No friends yet — add one by username above.</p>';
+  state.friends.forEach(function(c){
+    var confirming = !!confirmRemove[c.username];
+    h += friendRow(c, '<button class="kdf-btn small" type="button" data-kdf-compare="' + esc(c.username) + '">Compare</button>' +
+      (confirming
+        ? '<button class="kdf-btn small danger" type="button" data-kdf-remove="' + esc(c.username) + '">Remove?</button>'
+        : '<button class="kdf-btn small ghost" type="button" data-kdf-askremove="' + esc(c.username) + '" aria-label="Remove friend">✕</button>'));
+  });
+  body.innerHTML = h;
+  wire(body);
+}
+function statRow(label, a, b, winA, winB){
+  return '<div class="kdf-stat"><b class="' + (winA ? 'win' : '') + '">' + a + '</b><span>' + label + '</span><b class="' + (winB ? 'win' : '') + '">' + b + '</b></div>';
+}
+function renderCompare(body){
+  var m = compareData.me, f = compareData.friend;
+  var mc = m.card, fc = f.card;
+  var mWinPct = mc.matches ? Math.round(100 * mc.wins / mc.matches) : 0;
+  var fWinPct = fc.matches ? Math.round(100 * fc.wins / fc.matches) : 0;
+  var h = '<div class="kdf-cmp-head"><button class="kdf-btn small ghost" type="button" id="kdfBack">← Back</button>' +
+    '<div class="kdf-vs"><b>' + esc(mc.username) + ' vs ' + esc(fc.username) + '</b>' + presence(fc) + '</div>' +
+    '<span style="min-width:52px"></span></div>';
+  h += statRow('ELO', mc.rating, fc.rating, mc.rating > fc.rating, fc.rating > mc.rating);
+  h += statRow('Division', esc(mc.tier && mc.tier.name || ''), esc(fc.tier && fc.tier.name || ''), false, false);
+  h += statRow('Peak ELO', m.highestRating, f.highestRating, m.highestRating > f.highestRating, f.highestRating > m.highestRating);
+  h += statRow('Wins', mc.wins, fc.wins, mc.wins > fc.wins, fc.wins > mc.wins);
+  h += statRow('Losses', mc.losses, fc.losses, false, false);
+  h += statRow('Draws', mc.draws, fc.draws, false, false);
+  h += statRow('Win rate', mWinPct + '%', fWinPct + '%', mWinPct > fWinPct, fWinPct > mWinPct);
+  h += statRow('Best streak', m.bestStreak, f.bestStreak, m.bestStreak > f.bestStreak, f.bestStreak > m.bestStreak);
+  h += statRow('Campaign stars', m.campaign.stars + ' ★', f.campaign.stars + ' ★', m.campaign.stars > f.campaign.stars, f.campaign.stars > m.campaign.stars);
+  h += statRow('Rungs cleared', m.campaign.cleared + ' / 20', f.campaign.cleared + ' / 20', m.campaign.cleared > f.campaign.cleared, f.campaign.cleared > m.campaign.cleared);
+  h += '<div class="kdf-sec">Achievements</div>';
+  h += '<div class="kdf-ach" style="border-bottom:none"><div class="kdf-ach-txt"></div>' +
+       '<div><div class="kdf-chip-lab">You</div></div><div><div class="kdf-chip-lab">' + esc(fc.username.slice(0, 10)) + '</div></div></div>';
+  m.achievements.forEach(function(a, i){
+    var fa = f.achievements[i];
+    h += '<div class="kdf-ach"><div class="kdf-ach-txt"><b>' + esc(a.name) + '</b><small>' + esc(a.desc) + '</small></div>' +
+      '<span class="kdf-chip' + (a.earned ? ' got' : '') + '">' + (a.earned ? '✓' : '—') + '</span>' +
+      '<span class="kdf-chip' + (fa && fa.earned ? ' got' : '') + '">' + (fa && fa.earned ? '✓' : '—') + '</span></div>';
+  });
+  body.innerHTML = h;
+  var back = $('kdfBack');
+  if (back) back.addEventListener('click', function(){ view = 'list'; compareData = null; render(); });
+}
+function wire(body){
+  var addBtn = $('kdfAddBtn'), addInput = $('kdfAddInput');
+  function doAdd(){
+    var name = (addInput.value || '').trim();
+    if (!name) { setStatus('Type a username first.'); return; }
+    if (send({ type: 'friendRequest', username: name })) setStatus('Sending…');
+  }
+  if (addBtn) addBtn.addEventListener('click', doAdd);
+  if (addInput) addInput.addEventListener('keydown', function(e){ if (e.key === 'Enter') { e.preventDefault(); doAdd(); } });
+  body.querySelectorAll('[data-kdf-accept]').forEach(function(b){ b.addEventListener('click', function(){ send({ type: 'friendRespond', username: b.getAttribute('data-kdf-accept'), accept: true }); }); });
+  body.querySelectorAll('[data-kdf-decline]').forEach(function(b){ b.addEventListener('click', function(){ send({ type: 'friendRespond', username: b.getAttribute('data-kdf-decline'), accept: false }); }); });
+  body.querySelectorAll('[data-kdf-cancel]').forEach(function(b){ b.addEventListener('click', function(){ send({ type: 'friendRemove', username: b.getAttribute('data-kdf-cancel') }); }); });
+  body.querySelectorAll('[data-kdf-compare]').forEach(function(b){ b.addEventListener('click', function(){
+    setStatus('');
+    if (send({ type: 'friendCompare', username: b.getAttribute('data-kdf-compare') })) setStatus('Loading comparison…');
+  }); });
+  body.querySelectorAll('[data-kdf-askremove]').forEach(function(b){ b.addEventListener('click', function(){
+    var u = b.getAttribute('data-kdf-askremove');
+    confirmRemove[u] = true; render();
+    setTimeout(function(){ if (confirmRemove[u]) { delete confirmRemove[u]; var d = $('kdf-panel'); if (d && d.open) render(); } }, 3200);
+  }); });
+  body.querySelectorAll('[data-kdf-remove]').forEach(function(b){ b.addEventListener('click', function(){
+    var u = b.getAttribute('data-kdf-remove');
+    delete confirmRemove[u];
+    send({ type: 'friendRemove', username: u });
+  }); });
+}
+
+/* ---------- panel + button ---------- */
+function buildUi(){
+  if ($('kdf-panel')) return;
+  var d = document.createElement('dialog');
+  d.id = 'kdf-panel';
+  d.setAttribute('aria-label', 'Friends');
+  d.innerHTML = '<div class="kdf-head"><h2>Friends</h2><div class="kdf-me" id="kdfMe"></div>' +
+    '<button class="kdf-close" type="button" id="kdfClose" aria-label="Close friends">✕</button></div>' +
+    '<div class="kdf-body" id="kdfBody"></div>';
+  document.body.appendChild(d);
+  $('kdfClose').addEventListener('click', function(){ d.close(); });
+  d.addEventListener('close', function(){
+    if (refreshTimer) { clearInterval(refreshTimer); refreshTimer = null; }
+    view = 'list'; compareData = null;
+  });
+  // menu launch button, after Training (kdi25-open) or the Clubhouse
+  var btn = document.createElement('button');
+  btn.type = 'button'; btn.id = 'kdf-open'; btn.className = 'kdi25-training';
+  btn.innerHTML = '<span class="kdi25-emblem" aria-hidden="true">♟</span><span><b>Friends</b>' +
+    '<small>Who\'s online · ELO · achievements</small></span>' +
+    '<span class="kdf-badge" id="kdfBadge">0</span><span class="kdi25-arrow" aria-hidden="true">›</span>';
+  btn.addEventListener('click', open);
+  var anchor = $('kdi25-open') || $('kdi10-open');
+  if (anchor && anchor.parentNode) anchor.after(btn);
+  else {
+    var menu = document.querySelector('#mainMenu .g-opts') || document.body;
+    menu.appendChild(btn);
+  }
+}
+function open(){
+  buildUi();
+  var d = $('kdf-panel');
+  view = 'list'; compareData = null;
+  render();
+  if (signedIn()) fetchState();
+  if (d.showModal && !d.open) d.showModal();
+  if (refreshTimer) clearInterval(refreshTimer);
+  refreshTimer = setInterval(function(){ if (d.open && signedIn() && view === 'list') fetchState(); }, 30000);
+}
+
+/* ---------- server messages ---------- */
+function onMsg(msg){
+  if (msg.type === 'friendsState') {
+    state = msg; setBadge();
+    var d = $('kdf-panel');
+    if (d && d.open && view === 'list') render();
+  } else if (msg.type === 'friendsCompare') {
+    compareData = msg; view = 'compare';
+    var d2 = $('kdf-panel');
+    if (d2 && d2.open) render();
+  } else if (msg.type === 'friendsError') {
+    var d3 = $('kdf-panel');
+    if (d3 && d3.open) { setStatus(msg.message || 'Something went wrong.'); if (view === 'compare') { view = 'list'; compareData = null; render(); setStatus(msg.message || 'Something went wrong.'); } }
+    else if (typeof toast === 'function') toast(msg.message || 'Friends: something went wrong.');
+  } else if (msg.type === 'friendRequestReceived') {
+    if (typeof toast === 'function') toast('Friend request from ' + msg.from);
+    fetchState();
+  } else if (msg.type === 'friendRequestAccepted') {
+    if (typeof toast === 'function') toast(msg.by + ' accepted your friend request');
+    fetchState();
+  }
+}
+if (typeof srvOnMessage === 'function') {
+  var _origOnMessage = srvOnMessage;
+  srvOnMessage = function(msg){
+    if (msg && (msg.type === 'friendsState' || msg.type === 'friendsCompare' || msg.type === 'friendsError' ||
+                msg.type === 'friendRequestReceived' || msg.type === 'friendRequestAccepted')) {
+      try { onMsg(msg); } catch (e) {}
+      return;
+    }
+    return _origOnMessage(msg);
+  };
+}
+// The menu buttons from the v13 layers can land after this script on a
+// slow parse; retry the build until the anchors exist.
+var tries = 0;
+var bootTimer = setInterval(function(){
+  tries++;
+  buildUi();
+  if ($('kdf-open') || tries > 40) {
+    clearInterval(bootTimer);
+    if (signedIn()) fetchState();
+  }
+}, 500);
+
+window.KDFriends = { open: open, _render: function(s){ state = s; view = 'list'; buildUi(); render(); }, _state: function(){ return state; } };
+})();
+
+</script>
 </body>
 </html>
