@@ -7790,7 +7790,7 @@ function ttForcePass(){
   TT.firedSig = TT.sig;
   TT.counting = false;
   toast("⏱ Time! Turn passes");
-  try{ sfxTone(196, 0.16, "triangle", 0.05); sfxTone(147, 0.2, "triangle", 0.05, 0.12); }catch(e){}
+  try{ sfxTimeUp(); }catch(e){}
   if (typeof SRV !== "undefined" && SRV.active){
     // Server room: the forced pass is the plain endTurn intent — the
     // voluntary last-die gate is a client UI rule and never applies.
@@ -25780,6 +25780,7 @@ body.playing.kd-tglow #board .sq.kd-tfirst .piece { animation: none !important; 
   }
   function play(name, volScale){
     try{
+      if (window.__KD_PACK_ON && window.__KD_PACK_ON()) return;
       if (typeof SFX !== "undefined" && !SFX.on) return;
       var v = (typeof VOL !== "undefined" && typeof VOL.sfx === "number") ? VOL.sfx / 100 : 1;
       if (v <= 0) return;
@@ -26285,6 +26286,7 @@ const panel=document.querySelector('#panelSettings .sheetcard');if(panel){const 
     var cache = {};
     function play(name){
       try{
+        if (window.__KD_PACK_ON && window.__KD_PACK_ON()) return;
         if (typeof SFX !== 'undefined' && !SFX.on) return;
         var v = (typeof VOL !== 'undefined' ? VOL.sfx : 80) / 100;
         if (v <= 0) return;
@@ -26884,5 +26886,175 @@ pref('High-contrast board hints','kdi40-board-contrast','kdi40Contrast','Stronge
 function visible(){root.dataset.kdi40Paused=String(document.hidden);}document.addEventListener('visibilitychange',visible);visible();
 })();
 </script>
+<script id="kd-sfxpack">
+/* NEW SOUND PACK (2026-12-04, his supplied pack): 43 original cues hosted
+   under sfx-pack/ (Ogg with MP3 fallback). Adds a third sound style,
+   "Pack", beside Royal/Classic in Settings (same storage key,
+   kdi-sound-profile); a one-time migration makes Pack the default on
+   first run of this build, after which the player's saved choice rules.
+   When Pack is active, the cues below play the pack files through
+   sfxMaster, so the Sound FX slider and the SFX on/off switch govern
+   them via sfxCtx; when it is not, every wrapper passes straight
+   through to the previous behaviour (v2 pack / expansion pack / synth).
+   A file that fails to load or decode falls back to the previous
+   behaviour for that cue. The v2/expansion layers check __KD_PACK_ON
+   before their internal plays, so their cues (promotion, castle, match
+   start, refusals) never double with the pack's own hooks for the same
+   events. ambient_hall is a 48 s loop on the MUSIC slider: in-match
+   only, only while the radio is silent, paused when the tab hides. */
+(function(){
+'use strict';
+var BASE = 'https://ranagames.github.io/sfx-pack/';
+var NAMES = ['sfxTap','sfxSelect','sfxMenuOpen','sfxGameStart','sfxDiceSettle','sfxCheck','sfxVictory','sfxDefeat','sfxDraw','sfxTurnChime','sfxSmash','sfxCastle','sfxPromotion','sfxIllegal','sfxTimeUp','sfxClockTick','sfxClockTick_warn','sfxComboCapture_2','sfxComboCapture_3','sfxVariant_storm','sfxVariant_crystal','sfxDiceTick_01','sfxDiceTick_02','sfxDiceTick_03','sfxDieLand_01','sfxDieLand_02','sfxDieLand_03','sfxMove_01','sfxMove_02','sfxMove_03','sfxCapture_01','sfxCapture_02','sfxSpecial_WILD','sfxSpecial_EXTRA','sfxSpecial_CAPTURE','sfxSpecial_SHIELD','sfxSpecial_SWAP'];
+var buffers = {}, failed = {}, loading = false;
+function packOn(){ try{ return localStorage.getItem('kdi-sound-profile') === 'pack'; }catch(e){ return false; } }
+window.__KD_PACK_ON = packOn;
+try{
+  if (!localStorage.getItem('kd-sfxpack-v1')){
+    localStorage.setItem('kdi-sound-profile', 'pack');
+    localStorage.setItem('kd-sfxpack-v1', '1');
+  }
+}catch(e){}
+var playLog = [];
+function loadAll(){
+  if (loading) return; loading = true;
+  var ctx = (typeof sfxCtx === 'function') ? sfxCtx() : null;
+  if (!ctx){ loading = false; return; }
+  NAMES.forEach(function(name){
+    if (buffers[name] || failed[name]) return;
+    function tryFmt(fmt, next){
+      fetch(BASE + name + fmt).then(function(r){ if (!r.ok) throw 0; return r.arrayBuffer(); })
+      .then(function(ab){ return ctx.decodeAudioData(ab); })
+      .then(function(buf){ buffers[name] = buf; })
+      .catch(function(){ if (next) next(); else failed[name] = 1; });
+    }
+    tryFmt('.ogg', function(){ tryFmt('.mp3', null); });
+  });
+}
+function play(name, gain, delaySec){
+  var ctx = (typeof sfxCtx === 'function') ? sfxCtx() : null;
+  if (!ctx) return false;
+  var buf = buffers[name];
+  if (!buf){ loadAll(); return false; }
+  try{
+    var src = ctx.createBufferSource(); src.buffer = buf;
+    var g = ctx.createGain(); g.gain.value = (gain == null ? 1 : gain);
+    src.connect(g); g.connect(sfxMaster(ctx));
+    src.start(ctx.currentTime + (delaySec || 0));
+    playLog.push(name); if (playLog.length > 80) playLog.shift();
+    return true;
+  }catch(e){ return false; }
+}
+function pick(a){ return a[Math.floor(Math.random() * a.length)]; }
+function wrap(fname, fn){
+  if (typeof window[fname] === 'function'){
+    var orig = window[fname];
+    window[fname] = fn(orig);
+  }
+}
+var suppressMove = 0;
+wrap('sfxTap', function(orig){ return function(){ if (packOn() && play('sfxTap', .8)) return; return orig.apply(this, arguments); }; });
+wrap('sfxSelect', function(orig){ return function(){ if (packOn() && play('sfxSelect', .9)) return; return orig.apply(this, arguments); }; });
+wrap('sfxDiceTick', function(orig){ return function(p){ if (packOn()){ var pr = (typeof p === 'number') ? Math.max(0, Math.min(1, p)) : .5; if (play(pick(['sfxDiceTick_01','sfxDiceTick_02','sfxDiceTick_03']), .45 + .55 * pr)) return; } return orig.apply(this, arguments); }; });
+wrap('sfxDieLand', function(orig){ return function(idx, d){ if (packOn() && play('sfxDieLand_0' + (((idx || 0) % 3) + 1), .95, d || 0)) return; return orig.apply(this, arguments); }; });
+wrap('sfxDiceSettle', function(orig){ return function(){ if (packOn() && play('sfxDiceSettle')) return; return orig.apply(this, arguments); }; });
+wrap('sfxMove', function(orig){ return function(){ if (suppressMove > 0){ suppressMove--; return; } if (packOn() && play(pick(['sfxMove_01','sfxMove_02','sfxMove_03']))) return; return orig.apply(this, arguments); }; });
+wrap('sfxCapture', function(orig){ return function(){ if (packOn() && play(pick(['sfxCapture_01','sfxCapture_02']))) return; return orig.apply(this, arguments); }; });
+wrap('sfxComboCapture', function(orig){ return function(tier){ if (packOn() && play((tier || 0) < 3 ? 'sfxComboCapture_2' : 'sfxComboCapture_3')) return; return orig.apply(this, arguments); }; });
+wrap('sfxCheck', function(orig){ return function(){ if (packOn() && play('sfxCheck')) return; return orig.apply(this, arguments); }; });
+wrap('sfxVictory', function(orig){ return function(){ if (packOn() && play('sfxVictory')) return; return orig.apply(this, arguments); }; });
+wrap('sfxDefeat', function(orig){ return function(){ if (packOn() && play('sfxDefeat')) return; return orig.apply(this, arguments); }; });
+wrap('sfxDraw', function(orig){ return function(){ if (packOn() && play('sfxDraw')) return; return orig.apply(this, arguments); }; });
+wrap('sfxTurnChime', function(orig){ return function(){ if (packOn() && play('sfxTurnChime')) return; return orig.apply(this, arguments); }; });
+wrap('sfxSmash', function(orig){ return function(){ if (packOn() && play('sfxSmash')) return; return orig.apply(this, arguments); }; });
+wrap('sfxClockTick', function(orig){ return function(warn){ if (packOn() && play(warn ? 'sfxClockTick_warn' : 'sfxClockTick', warn ? 1 : .6)) return; return orig.apply(this, arguments); }; });
+wrap('sfxSpecial', function(orig){ return function(kind){ if (packOn() && kind && play('sfxSpecial_' + kind, .95)) return; return orig.apply(this, arguments); }; });
+wrap('skinRollSound', function(orig){ return function(it){ if (packOn() && it && it.assets){ var v = it.assets.sfxVariant; if ((v === 'storm' || v === 'crystal') && play('sfxVariant_' + v)) return; } return orig.apply(this, arguments); }; });
+var lastIllegal = 0;
+wrap('doMove', function(orig){ return function(m){
+  var on = packOn();
+  var preUsed = null, human = false;
+  try{
+    human = (typeof G !== 'undefined' && G && G.phase === 'await-move' && !G.over && typeof isHumanTurn === 'function' && isHumanTurn());
+    if (typeof G !== 'undefined' && G && G.diceUsed) preUsed = G.diceUsed.join(',');
+  }catch(e){}
+  if (on && m && m.castle){ suppressMove++; play('sfxCastle'); }
+  else if (on && m && m.promo && !m.capture){ suppressMove++; play('sfxPromotion'); }
+  var r = orig.apply(this, arguments);
+  if (on && m && m.promo && m.capture){ setTimeout(function(){ play('sfxPromotion', .9); }, 160); }
+  if (on && human && m && preUsed !== null){
+    try{
+      if (G.diceUsed.join(',') === preUsed){
+        var now = Date.now();
+        if (now - lastIllegal > 350){ lastIllegal = now; play('sfxIllegal', .85); }
+      }
+    }catch(e){}
+  }
+  return r;
+}; });
+wrap('selectDie', function(orig){ return function(i){
+  var live = false;
+  try{ live = (typeof G !== 'undefined' && G && G.phase === 'await-move' && !G.over && typeof isHumanTurn === 'function' && isHumanTurn() && G.dice && G.dice[i] && !G.diceUsed[i] && G.activeDie !== i); }catch(e){}
+  var r = orig.apply(this, arguments);
+  if (packOn() && live && typeof G !== 'undefined' && G && G.activeDie !== i) play('sfxIllegal', .85);
+  return r;
+}; });
+wrap('enterGameView', function(orig){ return function(){ var r = orig.apply(this, arguments); if (packOn() && !(typeof TUT !== 'undefined' && TUT && TUT.active)) play('sfxGameStart', .9); bedUpdate(); return r; }; });
+wrap('goToMainMenu', function(orig){ return function(){ var r = orig.apply(this, arguments); if (packOn()) play('sfxMenuOpen', .6); bedUpdate(); return r; }; });
+window.sfxTimeUp = function(){
+  if (packOn() && play('sfxTimeUp')) return;
+  try{ sfxTone(196, 0.16, "triangle", 0.05); sfxTone(147, 0.2, "triangle", 0.05, 0.12); }catch(e){}
+};
+/* Settings: third sound-style button, in the existing Royal/Classic group. */
+try{
+  var grp = document.querySelector('.kdi-sound-settings .varianttoggle');
+  if (grp && !grp.querySelector('[data-kdi-sound="pack"]')){
+    var pb = document.createElement('button');
+    pb.type = 'button'; pb.dataset.kdiSound = 'pack'; pb.textContent = 'Pack';
+    grp.appendChild(pb);
+    var syncPack = function(){
+      var on = packOn();
+      pb.classList.toggle('on', on); pb.setAttribute('aria-pressed', String(on));
+      if (on) grp.querySelectorAll('[data-kdi-sound]').forEach(function(x){ if (x !== pb){ x.classList.remove('on'); x.setAttribute('aria-pressed', 'false'); } });
+    };
+    pb.addEventListener('click', function(){ try{ localStorage.setItem('kdi-sound-profile', 'pack'); }catch(e){} syncPack(); });
+    grp.addEventListener('click', function(e){ var x = e.target && e.target.closest ? e.target.closest('[data-kdi-sound]') : null; if (x && x !== pb) setTimeout(syncPack, 0); });
+    syncPack();
+  }
+}catch(e){}
+/* ambient_hall bed: music slider, in-match, radio silent, tab visible. */
+var bed = null, bedWanted = false;
+function bedEnsure(){
+  if (!bed){ bed = new Audio(); bed.src = BASE + 'ambient_hall.mp3'; bed.loop = true; bed.preload = 'auto'; bed.volume = 0; }
+  return bed;
+}
+function radioPlaying(){
+  try{ var a = (typeof HOUSE !== 'undefined') && HOUSE.audio; return !!(a && !a.paused && a.currentTime > 0); }catch(e){ return false; }
+}
+function bedUpdate(){
+  try{
+    var mv = (typeof VOL !== 'undefined' && typeof VOL.music === 'number') ? VOL.music / 100 : 0;
+    var want = bedWanted && !document.hidden && document.body.classList.contains('playing') && !radioPlaying() && mv > 0;
+    var a = bedEnsure();
+    if (want){
+      if (a.paused){ var p = a.play(); if (p && p.catch) p.catch(function(){}); }
+      a.volume = Math.max(0, Math.min(1, mv * .5));
+    } else if (!a.paused){ a.pause(); }
+  }catch(e){}
+}
+setInterval(bedUpdate, 1000);
+document.addEventListener('visibilitychange', bedUpdate);
+function firstGesture(){
+  window.removeEventListener('pointerdown', firstGesture);
+  window.removeEventListener('touchstart', firstGesture);
+  try{ if (typeof sfxCtx === 'function') sfxCtx(); }catch(e){}
+  loadAll(); bedWanted = true; bedUpdate();
+}
+window.addEventListener('pointerdown', firstGesture);
+window.addEventListener('touchstart', firstGesture);
+window.KDSFXPACK = { play: play, buffers: buffers, log: playLog, on: packOn, bed: function(){ return bed; } };
+})();
+</script>
+
 </body>
 </html>
