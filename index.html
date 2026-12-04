@@ -11,7 +11,7 @@
    sit in the head so the title covers everything from first paint;
    the late layer still supplies the full title styling. */
 .title-screen{position:fixed;inset:0;z-index:120;display:flex;align-items:center;justify-content:center;background:#05070f;}
-body.title-open{background:#05070f;overflow:hidden;}
+body.title-open{background:#05070f;overflow:hidden;} #titleScreen .ts-inner{opacity:0;}
 </style>
 <meta name="color-scheme" content="light dark" />
 <meta name="theme-color" content="#05070f" />
@@ -27090,6 +27090,82 @@ body.playing .toast.on{opacity:1;transform:translateX(-50%) translateY(-50%);}
   window.addEventListener('orientationchange', place);
 })();
 </script>
+
+
+<script id="kd-helpbubbles">
+/* Settings toggle for the pop-up help bubbles (the toast messages),
+   his word 2026-12-04: an option to turn the help bubbles off.
+   Default ON. Stored at localStorage["kd-help-bubbles"] as "on"/"off".
+   When off, toast() is swallowed whole (and any bubble already on
+   screen is dismissed). The in-flow move callout under the dice is
+   not a bubble and is untouched. */
+(function(){
+  'use strict';
+  var KEY = 'kd-help-bubbles';
+  function on(){ try{ return localStorage.getItem(KEY) !== 'off'; }catch(e){ return true; } }
+  window.KD_HELP_BUBBLES = { on: on };
+  if (typeof toast === 'function'){
+    var origToast = toast;
+    toast = function(){
+      if (!on()){
+        var t = document.getElementById('toast');
+        if (t) t.classList.remove('on');
+        return;
+      }
+      return origToast.apply(this, arguments);
+    };
+  }
+  function build(){
+    var panel = document.querySelector('#panelSettings .sheetcard');
+    if (!panel || document.getElementById('kdHelpBubblesRow')) return;
+    var row = document.createElement('div');
+    row.className = 'setrow'; row.id = 'kdHelpBubblesRow';
+    var title = document.createElement('span');
+    title.className = 'setlabel'; title.textContent = 'Help bubbles';
+    var controls = document.createElement('div');
+    controls.className = 'kdi18-options';
+    controls.setAttribute('role', 'group');
+    controls.setAttribute('aria-label', 'Help bubbles');
+    [['on','On'],['off','Off']].forEach(function(pair){
+      var b = document.createElement('button');
+      b.type = 'button'; b.textContent = pair[1]; b.dataset.value = pair[0];
+      b.onclick = function(){
+        try{ localStorage.setItem(KEY, pair[0]); }catch(e){}
+        sync();
+        if (pair[0] === 'off'){
+          var t = document.getElementById('toast');
+          if (t) t.classList.remove('on');
+        }
+      };
+      controls.appendChild(b);
+    });
+    var note = document.createElement('p');
+    note.className = 'panelnote';
+    note.textContent = 'The pop-up messages during a match (special-dice tips and game messages). Turn off to keep the screen clear.';
+    row.appendChild(title); row.appendChild(controls); row.appendChild(note);
+    panel.appendChild(row);
+    function sync(){
+      var v = on() ? 'on' : 'off';
+      controls.querySelectorAll('button').forEach(function(b){
+        b.setAttribute('aria-pressed', String(b.dataset.value === v));
+      });
+    }
+    sync();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build);
+  else build();
+})();
+</script>
+
+
+<style id="kd-bootfix">
+/* Splash reveal (2026-12-04): the head boot style holds the title
+   screen's contents invisible while the file is still parsing, so
+   the first paint is clean navy instead of a black flash with the
+   unstyled crown/dice glyphs. This rule is parsed last and fades
+   the finished splash in. */
+#titleScreen .ts-inner{opacity:1;transition:opacity .3s ease;}
+</style>
 
 </body>
 </html>
