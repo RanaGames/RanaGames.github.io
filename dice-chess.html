@@ -26003,5 +26003,125 @@ const panel=document.querySelector('#panelSettings .sheetcard');if(panel){const 
   }catch(e){}
 })();
 </script>
+
+<script id="kd-sfx3">
+/* SFX Expansion pack (his files, 2026-12-03): eight more cues wired to the
+   events his notes specified. Same rules as the v2 pack (kd-sfx2): volume
+   follows VOL.sfx + the SFX on/off switch, a failed load/play is silently
+   skipped, and each cue replaces or rides alongside the existing sound for
+   that one event only. Files live in sfx/ beside the v2 pack. */
+(function(){
+  'use strict';
+  try{
+    var BASE = 'https://ranagames.github.io/sfx/';
+    var cache = {};
+    function play(name){
+      try{
+        if (typeof SFX !== 'undefined' && !SFX.on) return;
+        var v = (typeof VOL !== 'undefined' ? VOL.sfx : 80) / 100;
+        if (v <= 0) return;
+        var a = cache[name];
+        if (!a){ a = cache[name] = new Audio(BASE + name + '.wav'); a.preload = 'auto'; }
+        a.volume = Math.max(0, Math.min(1, v));
+        try{ a.currentTime = 0; }catch(e){}
+        var p = a.play(); if (p && p.catch) p.catch(function(){});
+      }catch(e){}
+    }
+    window.KDSFX3 = { play: play };
+
+    /* Draw — replaces the synth draw sting (showGameOver calls sfxDraw). */
+    if (typeof sfxDraw === 'function'){
+      sfxDraw = function(){ play('draw'); };
+    }
+    /* Low time — the turn timer fires sfxClockTick(true) exactly once when
+       the clock crosses ten seconds; that warning tick becomes the file.
+       The soft final-seconds ticks keep their synth voice. */
+    if (typeof sfxClockTick === 'function'){
+      var oldTick = sfxClockTick;
+      sfxClockTick = function(warn){
+        if (warn){ play('low_time'); return; }
+        return oldTick.apply(this, arguments);
+      };
+    }
+    /* Hill victory — a win flagged G.hillWin (King reached the hill) gets
+       its own cue instead of the standard victory sound. */
+    if (typeof sfxVictory === 'function'){
+      var oldVictory = sfxVictory;
+      sfxVictory = function(){
+        if (typeof G !== 'undefined' && G.hillWin){ play('hill_victory'); return; }
+        return oldVictory.apply(this, arguments);
+      };
+    }
+    /* Castling — once per castling move (chains over the v2 pack's
+       promotion wrap on the same function). */
+    if (typeof doMove === 'function'){
+      var oldDoMove = doMove;
+      doMove = function(m){
+        if (m && m.castle) play('castle');
+        return oldDoMove.apply(this, arguments);
+      };
+    }
+    /* Match start — the board opens for play. */
+    if (typeof enterGameView === 'function'){
+      var oldEnter = enterGameView;
+      enterGameView = function(){
+        var r = oldEnter.apply(this, arguments);
+        play('match_start');
+        return r;
+      };
+    }
+    /* No playable dice — after a roll or a move, dice remain but none of
+       them can move. Checked on status renders, once per stuck state. */
+    var nplSig = '';
+    if (typeof renderStatus === 'function'){
+      var oldRS = renderStatus;
+      renderStatus = function(){
+        var r = oldRS.apply(this, arguments);
+        try{
+          if (typeof G !== 'undefined' && G.phase === 'await-move' && !G.over && typeof dieCanPlay === 'function'){
+            var unused = 0, any = false;
+            for (var i = 0; i < G.dice.length; i++){
+              if (G.dice[i] && !G.diceUsed[i]){ unused++; if (dieCanPlay(i)){ any = true; break; } }
+            }
+            if (unused > 0 && !any){
+              var sig = (G.log ? G.log.length : 0) + '|' + (G.turnLog ? G.turnLog.length : 0) + '|' + G.diceUsed.join(',') + '|' + (G.roundCount || 0) + '|' + G.dice.join(',');
+              if (sig !== nplSig){ nplSig = sig; play('no_playable_dice'); }
+            } else nplSig = '';
+          }
+        }catch(e){}
+        return r;
+      };
+    }
+    /* Rematch ready — the competitive rematch Accept button, and the
+       game-over modal's Rematch / Play Again buttons. */
+    document.addEventListener('click', function(e){
+      var b = e.target && e.target.closest ? e.target.closest('button') : null;
+      if (!b) return;
+      if (b.id === 'croAcceptBtn'){ play('rematch_ready'); return; }
+      if (b.closest && b.closest('#modalBox')){
+        var tx = (b.textContent || '').trim().toLowerCase();
+        if (tx === 'rematch' || tx === 'play again') play('rematch_ready');
+      }
+    }, true);
+    /* Campaign unlock — the unlocked-rung count rises while a campaign
+       run is active (the win handler raises it, then saves). */
+    if (typeof campSave === 'function' && typeof CAMP_SAVE !== 'undefined'){
+      var lastU = CAMP_SAVE.u || 1;
+      var oldCampSave = campSave;
+      campSave = function(){
+        var r = oldCampSave.apply(this, arguments);
+        try{
+          if ((CAMP_SAVE.u || 1) > lastU){
+            if (typeof KD_CAMP !== 'undefined' && KD_CAMP.active) play('campaign_unlock');
+            lastU = CAMP_SAVE.u;
+          }
+        }catch(e){}
+        return r;
+      };
+    }
+  }catch(e){}
+})();
+</script>
+
 </body>
 </html>
