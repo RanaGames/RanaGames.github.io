@@ -3235,6 +3235,21 @@ dialog#kdf-panel::backdrop{background:rgba(3,5,10,.66)}
 .kdf-gate{text-align:center;padding:18px 6px;color:#b9c6da;font-size:14.5px;line-height:1.5}
 
 </style>
+<style id="kdi40-polish">
+#campIntro .camp-sheet,#campResult .camp-sheet{max-height:calc(100dvh - 36px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;}
+#kdi40BossPreview{min-height:94px;padding:12px;border:1px solid #c9a76b80;border-radius:12px;display:flex;align-items:flex-end;text-align:left;font-weight:750;color:#fff2d2;background-position:center 40%;background-size:cover;margin:0 0 12px;font-size:13px;text-shadow:0 2px 4px #000;}#kdi40BossPreview[hidden]{display:none}
+#campLadder .camp-card.boss:not(.locked){background-image:linear-gradient(90deg,#0d172bef 15%,#14223adb 56%,#14223a70),var(--kdi40-boss-art);background-position:center 40%;background-size:cover;min-height:86px;border-color:#bd9b61a0}#campLadder .camp-card.boss:not(.locked) .camp-rung{color:#f9d898}#campLadder .camp-card.boss:not(.locked) .camp-style{opacity:.9}
+#kdi40Objectives{display:grid;gap:5px;margin:9px 0 14px;text-align:left}#kdi40Objectives div{padding:7px 10px;border:1px solid #ffffff18;border-radius:8px;color:#bcc6d4;font-size:13px}#kdi40Objectives .earned{border-color:#dbbb6b77;background:#d7b36018;color:#f5d99a}
+#kdi40CampaignTarget{margin:10px 0;border:1px solid #b99b5f66;background:linear-gradient(145deg,#243247,#121d30);border-radius:12px;padding:12px;color:#f3e2bb;display:grid;gap:6px}#kdi40CampaignTarget small{color:#c0ccdb}#kdi40CampaignTarget button{margin:2px 0 0;min-height:42px}
+.kdi40-career-meter{width:100%;height:10px;accent-color:#d6b575;display:block;margin:12px 0 7px}
+.kdi40-arena-light{position:fixed;inset:0;pointer-events:none;z-index:-1;opacity:0;display:none;background:radial-gradient(ellipse at 15% 18%,var(--kdi18-trim,#d6b575) 0%,transparent 42%),radial-gradient(ellipse at 85% 80%,var(--kdi18-trim,#d6b575) 0%,transparent 38%);}
+html[data-kdi40-motion=on]:not([data-kdi-ambience=focus]) body.playing .kdi40-arena-light{display:block;animation:kdi40Glow 11s ease-in-out infinite alternate;}
+@keyframes kdi40Glow{from{opacity:.055;transform:scale(1)}to{opacity:.19;transform:scale(1.08)}}
+html.reduce-motion .kdi40-arena-light,html[data-kdi40-paused=true] .kdi40-arena-light{animation:none!important;display:none!important}
+@media(prefers-reduced-motion:reduce){.kdi40-arena-light{animation:none!important;display:none!important}}
+html[data-kdi40-contrast=on] body.playing #board .sq .hint:not(.capture){background:#132a19!important;border:2px solid #f5f0d8!important;box-shadow:0 0 0 1px #132a19!important}html[data-kdi40-contrast=on] body.playing #board .sq .hint.capture{border-color:#a52b14!important;box-shadow:inset 0 0 0 2px #fff4dc!important}html[data-kdi40-contrast=on] body.playing #board .sq .coord{background:#0b111bbf;color:#fff!important;border-radius:3px;padding:0 2px}
+#panelSettings .kdi40-pref{display:grid;gap:6px}#panelSettings .kdi40-pref button{min-height:44px}#panelSettings .kdi40-pref button[aria-pressed=true]{color:#1a1b20;background:#e6c98d;border-color:#f5d99a}
+</style>
 </head>
 <style id="kd-playflow">
 /* ============================================================
@@ -25141,6 +25156,9 @@ function campOpenIntro(rung){
   brief.textContent="";
   ["Tactical briefing · "+(p.diff==='easy'?"Casual AI":CAMP_STYLE_LABEL[CAMP_STYLES[rung-1]]), CAMP_TIPS[rung-1], "Star objectives: win • win within 30 rounds • win without your king ever being in check.", "Attempts: "+(CAMP_SAVE.att[rung]||0)+(record.bestRounds?" · Fastest recorded win: "+record.bestRounds+" rounds":"")].forEach(function(line){var d=document.createElement("div");d.textContent=line;brief.appendChild(d);});
   document.getElementById("ciMute").checked = !CAMP_SAVE.mute;
+  var bossPreview=document.getElementById("kdi40BossPreview");
+  if(bossPreview){bossPreview.hidden=!p.boss;bossPreview.style.backgroundImage=p.boss&&p.art?"linear-gradient(90deg,#0a1020e0,#0a102055),var(--camp-art-"+p.art+")":"";bossPreview.textContent=p.boss?("Chapter "+Math.ceil(rung/5)+" boss · "+(p.gimmick||p.playsNote||"Review the briefing before the duel")):"";}
+  campEls.intro.classList.add("on");
   campEls.intro.classList.add("on");
 }
 function campShowSplash(rung){
@@ -25240,6 +25258,9 @@ function campOnGameOver(){
       : (draw ? "No ground gained. The rung stays where it was." : p.name + " holds the rung. Run it back.");
     document.getElementById("crLine").textContent += win ? " · Objectives: victory ✓, speed "+(fast?"✓":"—")+", king safety "+(safe?"✓":"—") : "";
     document.getElementById("crNext").style.display = (win && rung < 20) ? "" : "none";
+    var objectives=document.getElementById("kdi40Objectives");
+    if(objectives){objectives.replaceChildren();[["Victory",win],["Within 30 rounds",win&&fast],["King never checked",win&&safe]].forEach(function(o){var d=document.createElement("div");d.className=o[1]?"earned":"";d.textContent=(o[1]?"★ ":"☆ ")+o[0];objectives.append(d);});}
+    campEls.result.classList.add("on");
     campEls.result.classList.add("on");
     campUpdateMenuBtn();
   }, 1700);
@@ -25845,6 +25866,7 @@ body.board-fs-on #boardStage .boardframe{width:min(calc(100vw - 8px),calc(100dvh
   try{
     if (typeof VARIANT_LABELS!=="undefined"){
       VARIANT_LABELS.survivor = "Survivor Dice";
+      if (typeof NX_MODES!=="undefined" && !NX_MODES.arcade.some(function(m){return m.id==="survivor";})) NX_MODES.arcade.push({id:"survivor",icon:"⚄",name:"Survivor Dice",desc:"Experimental · roll surviving piece types",play:"variant",variant:"survivor"});
       VARIANT_NOTES.survivor = "Survivor Dice (test mode): your dice can only land on piece types you still have on the board. Lose all your bishops and the Bishop die is gone for you — every roll stays useful. Special Dice still appear as normal.";
     }
     // Setup tile — the boot wiring for [data-variant] ran before this
@@ -26176,7 +26198,7 @@ function renderReplay(r){const f=r.frames[idx];const box=section(label(r),r.whit
  const controls=E('div','kdi10-replaycontrols');const prev=button('← Previous',()=>{stopPlayback();idx--;render();});prev.disabled=idx===0;const play=button(playTimer!==null?'Pause':'Play',()=>{if(playTimer!==null)stopPlayback();else{if(idx===r.frames.length-1)idx=0;schedulePlayback();}render();});play.disabled=r.frames.length<2;play.setAttribute('aria-label',playTimer!==null?'Pause replay':'Play replay');const next=button('Next →',()=>{stopPlayback();idx++;render();});next.disabled=idx===r.frames.length-1;controls.append(prev,play,next);box.append(controls);const slider=E('input');slider.type='range';slider.min='0';slider.max=String(r.frames.length-1);slider.value=String(idx);slider.setAttribute('aria-label','Replay frame');slider.onchange=()=>{stopPlayback();idx=Number(slider.value);render();};box.append(slider);const speed=E('div','kdi11-filters');speed.append(E('label','','Playback speed'));const rate=E('select');rate.setAttribute('aria-label','Playback speed');for(const [ms,txt] of [[1300,'0.5×'],[650,'1×'],[325,'2×']]){const o=E('option','',txt);o.value=String(ms);rate.append(o);}rate.value=String(playSpeed);rate.onchange=()=>{playSpeed=Number(rate.value);if(playTimer!==null)schedulePlayback();};speed.append(rate);box.append(speed);if(r.truncated)box.append(E('small','','Long match or undo: some earlier frames are omitted.'));box.append(button('Export record',()=>exportRecord(r),'kdi10-ghost'));coachPanel(r);const logs=section('Move log');const list=E('ol','kdi10-log');r.log.forEach(l=>list.append(E('li','',l)));logs.append(list);}
 function render(){content.replaceChildren();if(archiveWarning)content.append(E('p','kdi10-warning','Some saved replay data could not be read. Valid records are still available.')); tabs.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tab===selected)));if(volatile)content.append(E('p','kdi10-warning','Storage is unavailable — new records may not survive reload.'));
  if(selected==='today'){const d=daily(),p=data.days[day()]||{played:0,challenge:false};const box=section('Daily challenge · '+d.title,'Win '+(VARIANT_LABELS[d.v]||d.v)+' against Medium or Hard AI. Standard rules · no timer · no stake.');box.append(E('p','kdi10-status',p.challenge?'✓ Challenge completed':'Ready to play'));box.append(button(p.challenge?'Play again':'Start daily challenge',()=>launch(d.v,d.d),'kdi10-gold'));const practice=section('Practice arena','Choose a challenge without stakes. Your normal match rules stay the same.');for(const [v,diff,txt] of [['normal','easy','Classic · Easy'],['normal','hard','Classic · Hard'],['hill','medium','King of the Hill'],['guard','medium','Royal Guard']])practice.append(button(txt,()=>launch(v,diff),'kdi10-ghost'));metrics(section('Today’s activity'),[['AI matches',p.played],['Daily goal',p.challenge?'Done':'Open']]);}
- if(selected==='stats'){const t=data.totals;metrics(section('AI career','Tracked from Independent v10 onward; local games are separate.'),[['Played',t.played],['Wins',t.wins],['Win rate',t.played?Math.round(t.wins/t.played*100)+'%':'—'],['Losses',t.losses],['Draws',t.draws],['Hard wins',t.hardWins],['Local games',t.local]]);const recent=data.records.filter(r=>r.mode==='ai').slice(0,10);const form=section('Recent form','Last ten archived AI matches, newest first.');if(recent.length){const strip=E('div','kdi30-form');for(const r of recent){const mark=button(r.result==='win'?'W':r.result==='loss'?'L':'D',()=>open('library',r),'kdi30-result');mark.dataset.result=r.result;mark.setAttribute('aria-label',label(r)+' '+r.result+' — open replay');strip.append(mark);}form.append(strip);metrics(form,[['Recent win rate',Math.round(recent.filter(r=>r.result==='win').length/recent.length*100)+'%'],['Archived AI games',data.records.filter(r=>r.mode==='ai').length]]);}else form.append(E('p','','Play a match to see your recent form.'));const modes=section('Mode breakdown');for(const [v,m] of Object.entries(t.byMode)){const row=E('div','kdi10-mode');row.append(E('span','',VARIANT_LABELS[v]||v),E('b','',m.wins+' / '+m.played+' wins'));modes.append(row);}if(!Object.keys(t.byMode).length)modes.append(E('p','','Complete an AI match to begin.'));}
+ if(selected==='stats'){const t=data.totals;const milestones=[{n:1,l:'First crown'},{n:5,l:'Rising contender'},{n:10,l:'Royal tactician'},{n:25,l:'Veteran strategist'},{n:50,l:'Crown master'},{n:100,l:'Royal legend'}];const next=milestones.find(x=>t.wins<x.n);const earned=milestones.filter(x=>t.wins>=x.n).at(-1);const career=section('Career milestones','Personal offline milestones · no ranking or gameplay bonuses.');career.append(E('b','',earned?earned.l:'Unranked apprentice'));const meter=E('progress','kdi40-career-meter');meter.max=next?next.n:100;meter.value=Math.min(t.wins,meter.max);meter.setAttribute('aria-label','Offline AI wins toward next milestone');career.append(meter,E('small','',next?t.wins+' / '+next.n+' wins · Next: '+next.l:'All career milestones reached · '+t.wins+' wins'));metrics(section('AI career','Tracked from Independent v10 onward; local games are separate.'),[['Played',t.played],['Wins',t.wins],['Win rate',t.played?Math.round(t.wins/t.played*100)+'%':'—'],['Losses',t.losses],['Draws',t.draws],['Hard wins',t.hardWins],['Local games',t.local]]);const recent=data.records.filter(r=>r.mode==='ai').slice(0,10);const form=section('Recent form','Last ten archived AI matches, newest first.');if(recent.length){const strip=E('div','kdi30-form');for(const r of recent){const mark=button(r.result==='win'?'W':r.result==='loss'?'L':'D',()=>open('library',r),'kdi30-result');mark.dataset.result=r.result;mark.setAttribute('aria-label',label(r)+' '+r.result+' — open replay');strip.append(mark);}form.append(strip);metrics(form,[['Recent win rate',Math.round(recent.filter(r=>r.result==='win').length/recent.length*100)+'%'],['Archived AI games',data.records.filter(r=>r.mode==='ai').length]]);}else form.append(E('p','','Play a match to see your recent form.'));const modes=section('Mode breakdown');for(const [v,m] of Object.entries(t.byMode)){const row=E('div','kdi10-mode');row.append(E('span','',VARIANT_LABELS[v]||v),E('b','',m.wins+' / '+m.played+' wins'));modes.append(row);}if(!Object.keys(t.byMode).length)modes.append(E('p','','Complete an AI match to begin.'));}
  if(selected==='honors'){const b=section('Independent honours','Earn badges through normal play. No currency or existing unlocks are modified.');for(const [id,title,desc] of badges){const row=E('div','kdi10-honor');row.append(E('span','',data.badges[id]?'♛':'◇'));const t=E('div');t.append(E('b','',title),E('small','',desc+(data.badges[id]?' · '+data.badges[id]:'')));row.append(t);b.append(row);}}
  if(selected==='library'){if(replay){renderReplay(replay);return;}const list=section('Match archive','Latest 24 completed offline matches. Board playback includes dice and the move log.');if(!data.records.length)list.append(E('p','','No completed matches yet.'));else{
  const filters=E('div','kdi11-filters');function makeFilter(title,options,value,change){const sel=E('select');sel.setAttribute('aria-label',title);for(const [v,l] of options){const o=E('option','',l);o.value=v;sel.append(o);}sel.value=value;sel.onchange=()=>change(sel.value);return sel;}
@@ -26190,7 +26212,7 @@ window.KDI10={open,coachPosition,coachAnalysis,summary:()=>JSON.parse(JSON.strin
 
 </script>
 <script id="kdi12-visual-settings">(function(){'use strict';
-const root=document.documentElement,key='kdi-piece-art-v12';let current='classic';try{if(localStorage.getItem(key)==='sculpted')current='sculpted';}catch(e){}root.dataset.kdiArt=current;
+const root=document.documentElement,key='kdi-piece-art-v12';let current='sculpted';try{if(localStorage.getItem(key)==='classic')current='classic';}catch(e){}root.dataset.kdiArt=current;
 const panel=document.querySelector('#panelSettings .sheetcard');if(!panel)return;const row=document.createElement('div');row.className='setrow';row.innerHTML='<span class="setlabel">Chess piece artwork</span><div class="varianttoggle setseg" role="group" aria-label="Chess piece artwork"><button type="button" data-kdi-style="sculpted">Sculpted</button><button type="button" data-kdi-style="classic">Classic</button></div><div class="kdi12-preview" aria-hidden="true"></div><p class="panelnote">Ivory and obsidian sculpted pieces with metallic details, or the original classic symbols. Applies to the board, replays and king-capture finale. Saved on this device.</p>';
 const preview=row.querySelector('.kdi12-preview');for(const c of ['w','b'])for(const t of ['k','q','r','b','n','p']){const x=document.createElement('span');x.dataset.kdiArt=c+t;x.textContent=GLYPH[t];preview.append(x);}
 function apply(v){current=v;root.dataset.kdiArt=v;row.querySelectorAll('[data-kdi-style]').forEach(b=>{const on=b.dataset.kdiStyle===v;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));});try{localStorage.setItem(key,v);}catch(e){}}
@@ -26833,6 +26855,34 @@ var bootTimer = setInterval(function(){
 window.KDFriends = { open: open, _render: function(s){ state = s; view = 'list'; buildUi(); render(); }, _state: function(){ return state; } };
 })();
 
+</script>
+<script id="kdi40-extension">
+(function(){'use strict';
+const $=id=>document.getElementById(id),root=document.documentElement;
+function el(tag,id,text){const n=document.createElement(tag);if(id)n.id=id;if(text)n.textContent=text;return n;}
+function installCampaign(){
+ const intro=$('ciRung'),line=$('crLine');if(!intro||!line)return;
+ if(!$('kdi40BossPreview')){const b=el('div','kdi40BossPreview');b.hidden=true;intro.after(b);}
+ if(!$('kdi40Objectives'))line.after(el('div','kdi40Objectives'));
+ const orig=campRenderLadder;
+ campRenderLadder=function(){const result=orig.apply(this,arguments);const lad=$('campLadder');if(!lad)return result;
+   lad.querySelectorAll('.camp-card.boss').forEach(card=>{const p=campPersona(Number(card.dataset.campRung));if(p&&p.art)card.style.setProperty('--kdi40-boss-art','var(--camp-art-'+p.art+')');});
+   let box=$('kdi40CampaignTarget');if(!box){box=el('div','kdi40CampaignTarget');lad.before(box);}box.replaceChildren();
+   const unlocked=Math.min(20,CAMP_SAVE.u), missing=Array.from({length:unlocked},(_,i)=>i+1).find(r=>r<unlocked&&(CAMP_SAVE.st[r]||0)<3);
+   const target=CAMP_SAVE.done?Array.from({length:20},(_,i)=>i+1).find(r=>(CAMP_SAVE.st[r]||0)<3):unlocked;
+   box.append(el('b',null,target?'Next objective · '+campPersona(target).name:'Campaign mastered · 60 stars'),el('small',null,target?(CAMP_SAVE.done?'Revisit this opponent to improve your star record.':'Continue your climb. '+(CAMP_SAVE.st[target]||0)+' / 3 stars earned.'):'All 20 opponents cleared with three stars.'));
+   if(target){const btn=el('button',null,'View briefing');btn.type='button';btn.className='camp-btn';btn.onclick=()=>campOpenIntro(target);box.append(btn);}
+   if(missing&&!CAMP_SAVE.done){const btn=el('button',null,'Revisit missing stars · Rung '+missing);btn.className='camp-btn ghost';btn.type='button';btn.onclick=()=>campOpenIntro(missing);box.append(btn);}
+   return result;};
+}
+if(document.getElementById('ciRung'))installCampaign();else {const build=campBuildDom;campBuildDom=function(){const result=build.apply(this,arguments);installCampaign();return result;};}
+const light=el('div');light.className='kdi40-arena-light';light.setAttribute('aria-hidden','true');document.body.prepend(light);
+const panel=document.querySelector('#panelSettings .sheetcard');
+function pref(name,key,attr,description){let value='off';try{if(localStorage.getItem(key)==='on')value='on';}catch(e){}const row=el('div');row.className='setrow kdi40-pref';const title=el('span',null,name);title.className='setlabel';const controls=el('div');controls.className='kdi18-options';controls.setAttribute('role','group');controls.setAttribute('aria-label',name);for(const v of ['off','on']){const b=el('button',null,v==='on'?'On':'Off');b.type='button';b.dataset.value=v;b.onclick=()=>{value=v;sync();try{localStorage.setItem(key,v);}catch(e){}};controls.append(b);}const note=el('p',null,description);note.className='panelnote';row.append(title,controls,note);if(panel)panel.append(row);function sync(){root.dataset[attr]=value;controls.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.value===value)));}sync();}
+pref('Animated arena lighting','kdi40-arena-motion','kdi40Motion','Optional slow atmospheric lighting. Disabled in Focus mode, reduced motion and background tabs.');
+pref('High-contrast board hints','kdi40-board-contrast','kdi40Contrast','Stronger legal-move markers and coordinate contrast. Does not change which moves are legal.');
+function visible(){root.dataset.kdi40Paused=String(document.hidden);}document.addEventListener('visibilitychange',visible);visible();
+})();
 </script>
 </body>
 </html>
