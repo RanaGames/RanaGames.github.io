@@ -3832,6 +3832,7 @@ html.comp-reduce .board.shuffle-reveal .piece,html.comp-reduce .board.shuffle-re
       <p><b>Shrinking Board:</b> after every <b>5 full rounds</b> the board's outer ring <b>burns away</b> and becomes lava — anything standing on it is removed, and <b>if a King burns, its owner loses</b> (both Kings burning together is a draw). Lava squares are out of play: nothing can move onto them and sliders stop at them. During the round before a burn, the doomed ring glows and the turn banner counts down.</p>
       <p><b>Zombie:</b> Captured pieces wait in the <b>graveyard</b> (the captured-piece rows by the board). When you roll a <b>WILD</b> die, you may spend it to <b>resurrect</b> one of your own captured pieces — never a King — onto any empty square of your own first two ranks, instead of moving. A captured King still ends the game as usual.</p>
       <p><b>Royal Guard:</b> the classic check rules — these apply <b>only in this mode</b>; every other mode still wins by capturing the King. In Royal Guard no move may leave your own King attacked, so the King can never actually be captured and Kings can never stand next to each other. <b>Giving check ends your turn immediately</b> — any remaining dice are lost, even on a discovered check. When your turn starts in check, you roll as normal but only <b>escape moves</b> count (move the King, capture the attacker, block the line, or take a checking pawn en passant — castling out of, through or into check is illegal). Any die that cannot be used in an escape can be <b>rerolled once</b> with the gold button under the board. If no escape exists at all, it is <b>checkmate</b> before you roll; if escapes exist but your roll and reroll give you no die to play one, it is <b>checkmate by dice</b>. Not in check but with no legal move at all is <b>stalemate</b> — a draw; having moves that simply don't match your dice just passes the turn, as in every mode.</p>
+      <p><b>Pure Chess:</b> real chess, exactly as it has always been played — <b>no dice at all</b>. One move per turn and the full classic rules: your King must never be left in check, castling out of, through or into check is illegal, en passant works as normal, pawns promote to the piece you choose, and games end in <b>checkmate</b> or <b>stalemate</b> — the enemy King is never captured. Play it vs the Computer, in 2 Players, or in Friend rooms.</p>
     </div>
 
     <div class="about-sec">
@@ -5553,7 +5554,10 @@ function applyOnBoard(bd, m){
    ROYAL GUARD ONLY: the classic filter applies — a move is legal only if
    it does not leave the mover's own King attacked, the enemy King can
    never be captured, and castling out of / through / into check is
-   illegal. The filter is gated strictly on the Guard match type. */
+   illegal. The filter is gated strictly on the Guard match type.
+   PURE CHESS (kd-pure layer): the same classic filter applies, gated on
+   the "pure" match type — plus no dice, one move per turn, and
+   checkmate / stalemate instead of a King capture. */
 // Hill entry is the only king-safety exception in King of the Hill.
 function hillEntryAllowed(bd, col, m){
   if (m.piece!=="k" || !isHillSquare(m.tr,m.tc)) return true;
@@ -5566,7 +5570,7 @@ function legalMoves(st, col, onlyType){
   var ms = pseudoMoves(st, col, onlyType || null);
   if (typeof G!=="undefined" && G && G.variant==="hill")
     return ms.filter(function(m){ return hillEntryAllowed(st.board,col,m); });
-  if (typeof G==="undefined" || !G || G.variant!=="guard") return ms;
+  if (typeof G==="undefined" || !G || (G.variant!=="guard" && G.variant!=="pure")) return ms;
   var foe = opp(col);
   return ms.filter(function(m){
     if (m.capture==="k") return false;                 // the King is never captured in Guard
@@ -7112,7 +7116,7 @@ function startTurn(){ kdSyncLocalFlip();
   if (G.over){ renderBoard(); return; }
   /* ROYAL GUARD: checkmate / stalemate are judged at the START of the turn,
      from the board alone (dice do not matter yet). */
-  if (G.variant==="guard"){
+  if (G.variant==="guard" || G.variant==="pure"){
     var gInCheck = inCheck(G.st.board, G.st.turn);
     var gLegal = legalMoves(G.st, G.st.turn, null);
     if (!gLegal.length){
@@ -7121,11 +7125,19 @@ function startTurn(){ kdSyncLocalFlip();
         G.winner = opp(G.st.turn);
         settleCoins();
         renderBoard();
-        playKingKneel(G.st.turn, function(){ showGameOver("Checkmate!", nameWithColour(opp(G.st.turn)) + " wins — " + nameWithColour(G.st.turn) + "'s King is in check and no legal escape exists at all. True checkmate, declared before any dice are rolled."); });
+        if (G.variant==="pure"){
+          showGameOver("Checkmate!", nameWithColour(opp(G.st.turn)) + " wins — " + nameWithColour(G.st.turn) + " is checkmated: their King is in check and no legal move exists.");
+        } else {
+          playKingKneel(G.st.turn, function(){ showGameOver("Checkmate!", nameWithColour(opp(G.st.turn)) + " wins — " + nameWithColour(G.st.turn) + "'s King is in check and no legal escape exists at all. True checkmate, declared before any dice are rolled."); });
+        }
       } else {
         G.winner = "draw";
         settleCoins();
-        renderBoard(); showGameOver("Stalemate", nameWithColour(G.st.turn) + " is not in check but has no legal move for any piece — the game is a draw and the stakes are returned.");
+        if (G.variant==="pure"){
+          renderBoard(); showGameOver("Stalemate", nameWithColour(G.st.turn) + " is not in check but has no legal move — stalemate, the game is a draw.");
+        } else {
+          renderBoard(); showGameOver("Stalemate", nameWithColour(G.st.turn) + " is not in check but has no legal move for any piece — the game is a draw and the stakes are returned.");
+        }
       }
       afterAnyMove(); broadcastState();
       return;
@@ -8164,7 +8176,7 @@ function finishTurn(){
   // actually be captured, and a player may ignore an attack on their King.
   // ROYAL GUARD is the exception: startTurn judges checkmate vs stalemate.
   var moves = legalMoves(G.st, G.st.turn, null);
-  if (!moves.length && G.variant!=="guard"){
+  if (!moves.length && G.variant!=="guard" && G.variant!=="pure"){
     G.over=true; G.winner="draw"; G.phase="over";
     settleCoins();
     renderBoard(); showGameOver("Draw", nameWithColour(G.st.turn) + " has no movable piece at all — it's a draw.");
@@ -25012,7 +25024,7 @@ var CAMP_PERSONAS = [
 
 /* ---------------- save ---------------- */
 function campLoad(){
-  try { var raw = localStorage.getItem(CAMP_KEY); if (raw){ var o = JSON.parse(raw); if (o && typeof o === "object") return { u:o.u||1, st:o.st||{}, w:o.w||0, done:!!o.done, att:o.att||{}, mute:!!o.mute, records:o.records&&typeof o.records==="object"?o.records:{} }; } } catch(e){}
+  try { var raw = localStorage.getItem(CAMP_KEY); if (raw){ var o = JSON.parse(raw); if (o && typeof o === "object") return { u:o.u||1, st:o.st||{}, w:o.w||0, done:!!o.done, att:o.att||{}, mute:!!o.mute, records:o.records&&typeof o.records==="object"?o.records:{}, mp:(o.mp&&typeof o.mp==="object")?o.mp:null }; } } catch(e){}
   return { u:1, st:{}, w:0, done:false, att:{}, mute:false, records:{} };
 }
 var CAMP_SAVE = campLoad();
@@ -25672,6 +25684,29 @@ body.playing.kd-tglow #board .sq.kd-tfirst .piece { animation: none !important; 
     try{ if (typeof acctSignedIn === "function") return !!acctSignedIn(); }catch(e){}
     return !!user();
   }
+  /* Master's Path section (kd-chesscamp): same best-progress
+     semantics as the Climb fields, over its own 15 rungs. Carried
+     only when present, so pre-Path saves sync byte-identically. */
+  function sanitizeMp(o){
+    if (!o || typeof o !== "object") return null;
+    var out = { u: 1, st: {}, w: 0, done: !!o.done, att: {} };
+    var w = Math.floor(Number(o.w) || 0); out.w = Math.max(0, Math.min(15, w));
+    if (o.st && typeof o.st === "object") for (var k in o.st){ var r = Number(k); if (r >= 1 && r <= 15) { var s = Math.max(0, Math.min(3, Math.floor(Number(o.st[k]) || 0))); if (s > 0) out.st[String(r)] = s; } }
+    if (o.att && typeof o.att === "object") for (var k2 in o.att){ var r2 = Number(k2); if (r2 >= 1 && r2 <= 15) { var n = Math.max(0, Math.min(9999, Math.floor(Number(o.att[k2]) || 0))); if (n > 0) out.att[String(r2)] = n; } }
+    out.u = Math.max(1, Math.min(15, Math.floor(Number(o.u) || 1)));
+    for (var r3=1;r3<=15;r3++) if(out.st[r3]>0) out.u=Math.max(out.u,Math.min(15,r3+1));
+    return out;
+  }
+  function mergeMp(a, b){
+    if (!a) return b; if (!b) return a;
+    var out = { u: 1, st: {}, w: Math.max(a.w, b.w), done: !!(a.done || b.done), att: {} };
+    for (var k in a.st) out.st[k] = a.st[k];
+    for (var k2 in b.st) out.st[k2] = Math.max(out.st[k2] || 0, b.st[k2]);
+    for (var k3 in a.att) out.att[k3] = a.att[k3];
+    for (var k4 in b.att) out.att[k4] = Math.max(out.att[k4] || 0, b.att[k4]);
+    out.u = Math.max(a.u, b.u);
+    return out;
+  }
   function sanitize(o){
     if (!o || typeof o !== "object") return null;
     var out = { u: 1, st: {}, w: 0, done: !!o.done, att: {}, mute: !!o.mute };
@@ -25679,6 +25714,8 @@ body.playing.kd-tglow #board .sq.kd-tfirst .piece { animation: none !important; 
     if (o.st && typeof o.st === "object") for (var k in o.st){ var r = Number(k); if (r >= 1 && r <= 20) { var s = Math.max(0, Math.min(3, Math.floor(Number(o.st[k]) || 0))); if (s > 0) out.st[String(r)] = s; } }
     if (o.att && typeof o.att === "object") for (var k2 in o.att){ var r2 = Number(k2); if (r2 >= 1 && r2 <= 20) { var n = Math.max(0, Math.min(9999, Math.floor(Number(o.att[k2]) || 0))); if (n > 0) out.att[String(r2)] = n; } }
     for (var r3=1;r3<=20;r3++) if(out.st[r3]>0) out.u=Math.max(out.u,Math.min(20,r3+1));
+    var mp = sanitizeMp(o.mp);
+    if (mp) out.mp = mp;
     return out;
   }
   function merge(a, b){
@@ -25689,6 +25726,8 @@ body.playing.kd-tglow #board .sq.kd-tfirst .piece { animation: none !important; 
     for (var k3 in a.att) out.att[k3] = a.att[k3];
     for (var k4 in b.att) out.att[k4] = Math.max(out.att[k4] || 0, b.att[k4]);
     out.u=Math.max(a.u,b.u);
+    var mp = mergeMp(a.mp, b.mp);
+    if (mp) out.mp = mp;
     return out;
   }
   function same(x, y){ return JSON.stringify(x) === JSON.stringify(y); }
@@ -25710,6 +25749,7 @@ body.playing.kd-tglow #board .sq.kd-tfirst .piece { animation: none !important; 
   campSave = function(){ origCampSave(); schedulePush(); };
   function applyMerged(m){
     CAMP_SAVE.u = m.u; CAMP_SAVE.st = m.st; CAMP_SAVE.w = m.w; CAMP_SAVE.done = m.done; CAMP_SAVE.att = m.att;
+    if (m.mp) CAMP_SAVE.mp = m.mp;
     origCampSave();
     try{ if (typeof campUpdateMenuBtn === "function") campUpdateMenuBtn(); }catch(e){}
     try{ if (document.body.classList.contains("show-campaign") && typeof campRenderLadder === "function") campRenderLadder(); }catch(e){}
@@ -28525,5 +28565,825 @@ html.kd-calm .burst{display:none!important;}
   }
 })();
 </script>
+
+<style id="kd-pure-css">
+/* Pure Chess: while a Pure Chess match is on screen, every dice
+   surface is hidden — there are no dice in this mode at all. */
+body.kd-pure-on .playbar{display:none!important}
+body.kd-pure-on .dicezone{display:none!important}
+body.kd-pure-on #kdTray{display:none!important}
+body.kd-pure-on #kdi-dots{display:none!important}
+body.kd-pure-on #specialsChip{display:none!important}
+body.kd-pure-on #boardRoll{display:none!important}
+body.kd-pure-on #kdrBtn{display:none!important}
+</style>
+<script id="kd-pure">
+/* ================================================================
+   PURE CHESS — real chess as a match type (Stage 1, 2026-12-05).
+   No dice: one move per turn, the full classic rules. Legality
+   comes from the engine itself — legalMoves applies the Royal
+   Guard filter to the "pure" variant too (no King capture, no
+   leaving your King in check, castling never out of / through /
+   into check), and startTurn judges checkmate / stalemate at the
+   start of the turn, exactly as it does for Royal Guard. This
+   layer supplies everything the dice flow normally provides:
+   turn setup (phase + status in chess words), tap-to-move input,
+   the movable-piece glow, a single-move AI, the turn-timer
+   exemption, and the P2P phase/status fixups. Moves execute
+   through the game's own doMove (with no die active, its dice
+   bookkeeping is inert and afterDieSpent passes the turn at
+   once, since no dice are ever left). Promotion reuses the
+   game's own askPromotion picker; the AI always queens.
+   Server rooms exclude Pure Chess automatically — srvSupported()
+   only ever allowed Classic and King of the Hill.
+   ================================================================ */
+(function(){
+  try{
+    if (typeof VARIANT_LABELS!=="undefined"){
+      VARIANT_LABELS.pure = "Pure Chess";
+      if (typeof VARIANT_NOTES!=="undefined")
+        VARIANT_NOTES.pure = "Pure Chess: real chess — no dice at all. One move per turn, full classic rules: check, checkmate and stalemate, castling never out of, through or into check, and pawns promote to the piece you choose.";
+      if (typeof NX_MODES!=="undefined" && NX_MODES.arcade && !NX_MODES.arcade.some(function(m){return m.id==="pure";}))
+        NX_MODES.arcade.push({id:"pure",icon:"\u265F",name:"Pure Chess",desc:"Real chess \u00B7 no dice \u00B7 checkmate wins",play:"variant",variant:"pure"});
+    }
+    /* Setup tile on the classic setup screen — the boot wiring for
+       [data-variant] ran before this layer, so the tile carries its
+       own click handler mirroring it (same pattern as kd-survivor). */
+    function addTile(){
+      if (document.querySelector('[data-variant="pure"]')) return;
+      var anchor = document.querySelector('[data-variant="survivor"]') || document.querySelector('[data-variant="guard"]');
+      if (!anchor) return;
+      var b = document.createElement("button");
+      b.type = "button";
+      b.setAttribute("data-variant", "pure");
+      b.innerHTML = "<b>Pure Chess</b><small>Real chess \u2014 no dice. Checkmate wins.</small>";
+      b.addEventListener("click", function(){
+        setPendingVariant("pure");
+        toast(pendingVariantLabel() + " for the next match");
+      });
+      anchor.parentNode.insertBefore(b, anchor.nextSibling);
+      if (typeof syncVariantUI==="function") syncVariantUI();
+    }
+    if (document.readyState==="loading") document.addEventListener("DOMContentLoaded", addTile);
+    else addTile();
+
+    function pureOn(){ return typeof G!=="undefined" && G && G.variant==="pure"; }
+
+    /* Dice UI visibility: a body class the CSS above keys on,
+       re-synced on every board render. */
+    var origRenderBoard = renderBoard;
+    renderBoard = function(){
+      var r = origRenderBoard.apply(this, arguments);
+      try{ document.body.classList.toggle("kd-pure-on", pureOn() && document.body.classList.contains("playing")); }catch(e){}
+      return r;
+    };
+
+    /* Movable-piece glow: with no dice, every piece that has a
+       legal move glows (renderBoard only asks during await-move). */
+    var origMovableSquares = movableSquares;
+    movableSquares = function(){
+      if (pureOn()){
+        var set = {};
+        legalMoves(G.st, G.st.turn, null).forEach(function(m){ set[m.fr+","+m.fc]=true; });
+        return set;
+      }
+      return origMovableSquares.apply(this, arguments);
+    };
+
+    /* The casual turn timer must never fire in Pure Chess. */
+    var origTtApplies = ttTimerApplies;
+    ttTimerApplies = function(){
+      if (pureOn()) return false;
+      return origTtApplies.apply(this, arguments);
+    };
+
+    /* Turn start: the engine has already judged mate/stalemate
+       (and returns early when the game is over). Otherwise the
+       turn is a single move — set the phase the input expects and
+       speak chess, not dice. */
+    var origStartTurn = startTurn;
+    startTurn = function(){
+      var r = origStartTurn.apply(this, arguments);
+      if (!pureOn() || G.over) return r;
+      G.phase = "await-move";
+      G.selected = null;
+      G.rollMoves = legalMoves(G.st, G.st.turn, null);
+      var who = escHtml(playerName(G.st.turn));
+      if (G.mode==="live" && G.st.turn!==G.myColor)
+        setStatus("<b>" + who + "</b> to move in Pure Chess.");
+      else if (inCheck(G.st.board, G.st.turn))
+        setStatus("<b>" + who + " to move \u2014 check!</b> Your King is attacked; this move must save him.");
+      else
+        setStatus("<b>" + who + " to move.</b> Tap a piece, then tap where it goes \u2014 one move per turn.");
+      renderBoard();
+      return r;
+    };
+
+    /* Board input: chess selection. Every tap path in the game
+       (squares, big-tap, voice, training) funnels through the
+       global onSquare, so wrapping it covers them all. */
+    function pureTap(r, c){
+      var moves = legalMoves(G.st, G.st.turn, null);
+      G.rollMoves = moves;
+      var p = G.st.board[r][c];
+      if (G.selected){
+        var cand = moves.filter(function(m){ return m.fr===G.selected.r && m.fc===G.selected.c && m.tr===r && m.tc===c; });
+        if (cand.length){
+          if (cand[0].promo){ askPromotion(cand); return; }
+          doMove(cand[0]);
+          return;
+        }
+        if (G.selected.r===r && G.selected.c===c){ G.selected = null; renderBoard(); return; }
+      }
+      if (p && p.c===G.st.turn){
+        if (moves.some(function(m){ return m.fr===r && m.fc===c; })){
+          G.selected = { r:r, c:c };
+          try{ sfxSelect(); }catch(e){}
+        } else {
+          G.selected = null;
+          toast("That " + NAME_FOR[p.t] + " has no legal move in this position");
+        }
+      } else if (G.selected){
+        toast("Not a legal square for that piece \u2014 tap a highlighted destination");
+      }
+      renderBoard();
+    }
+    var origOnSquare = onSquare;
+    onSquare = function(r, c){
+      var finale = false;
+      try{ finale = (typeof _finaleActive!=="undefined" && _finaleActive); }catch(e){}
+      if (pureOn() && !G.over && !finale && G.phase==="await-move"
+          && (typeof TUT==="undefined" || !TUT.active) && isHumanTurn()){
+        pureTap(r, c);
+        return;
+      }
+      return origOnSquare.apply(this, arguments);
+    };
+
+    /* ---------------- Pure Chess AI ----------------
+       The dice planner thinks in 3-dice turns, so Pure Chess gets
+       its own compact single-move brain. Evaluation: material,
+       a centre bonus for knights/bishops, pawn advancement, a
+       check bonus, and (Medium up) a penalty for landing en prise.
+       Easy: a real blunder chance, then a random pick from a wide
+       "reasonable" band. Medium: best 1-ply with a little noise.
+       Hard: 2-ply — my move, your best reply — over a pruned
+       candidate set, with a time bail so a move always lands
+       within a few seconds. The AI always queens a promotion. */
+    var VAL = { p:100, n:320, b:330, r:500, q:900, k:0 };
+    function evalBoard(bd, col){
+      var score = 0, r, c, p, v;
+      for (r=0;r<8;r++) for (c=0;c<8;c++){
+        p = bd[r][c]; if (!p) continue;
+        v = VAL[p.t];
+        if (p.t==="n" || p.t==="b") v += (7 - Math.abs(2*r-7) - Math.abs(2*c-7)) * 4;
+        if (p.t==="p") v += ((p.c==="w" ? (6-r) : (r-1))) * 6;
+        score += (p.c===col ? v : -v);
+      }
+      return score;
+    }
+    function stateAfter(st, m){
+      var bd = cloneBoard(st.board);
+      applyOnBoard(bd, m);
+      var cast = JSON.parse(JSON.stringify(st.castling));
+      var piece = st.board[m.fr][m.fc];
+      if (piece.t==="k" && m.fc===4 && (m.fr===7 || m.fr===0)){
+        if (piece.c==="w"){ cast.wK=false; cast.wQ=false; } else { cast.bK=false; cast.bQ=false; }
+      }
+      if (piece.t==="r"){
+        if (m.fr===7&&m.fc===0) cast.wQ=false;
+        if (m.fr===7&&m.fc===7) cast.wK=false;
+        if (m.fr===0&&m.fc===0) cast.bQ=false;
+        if (m.fr===0&&m.fc===7) cast.bK=false;
+      }
+      if (m.tr===7&&m.tc===0) cast.wQ=false;
+      if (m.tr===7&&m.tc===7) cast.wK=false;
+      if (m.tr===0&&m.tc===0) cast.bQ=false;
+      if (m.tr===0&&m.tc===7) cast.bK=false;
+      return { board:bd, turn:opp(st.turn), castling:cast,
+               ep: m.dbl ? { r:(m.fr+m.tr)/2, c:m.fc } : null, half:0 };
+    }
+    function pickPureAiMove(){
+      var col = G.st.turn, foe = opp(col);
+      var moves = legalMoves(G.st, col, null).filter(function(m){ return !m.promo || m.promo==="q"; });
+      if (!moves.length) return null;
+      var diff = G.aiDifficulty || "medium";
+      function score1(m){
+        var st2 = stateAfter(G.st, m);
+        var replies = legalMoves(st2, foe, null);
+        if (!replies.length) return inCheck(st2.board, foe) ? 100000 : 0;
+        var s = evalBoard(st2.board, col);
+        if (inCheck(st2.board, foe)) s += 25;
+        if (diff!=="easy" && m.piece!=="k" && isAttacked(st2.board, m.tr, m.tc, foe)){
+          var lost = VAL[m.promo || m.piece] - (m.capture ? VAL[m.capture] : 0);
+          if (lost > 0) s -= Math.round(lost/2);
+        }
+        return s;
+      }
+      if (diff==="easy"){
+        if (Math.random() < 0.35) return moves[Math.floor(Math.random()*moves.length)];
+        var sc = moves.map(function(m){ return { m:m, s:score1(m) }; });
+        sc.sort(function(a,b){ return b.s-a.s; });
+        var band = sc.filter(function(x){ return x.s >= sc[0].s - 120; });
+        return band[Math.floor(Math.random()*band.length)].m;
+      }
+      if (diff==="hard"){
+        var t0 = Date.now();
+        var cand = moves.map(function(m){ return { m:m, s:score1(m) }; });
+        cand.sort(function(a,b){ return b.s-a.s; });
+        var top = cand.slice(0, 12), best = null, bestVal = -Infinity;
+        for (var i=0;i<top.length;i++){
+          if (best && Date.now()-t0 > 2600) break;
+          var st2 = stateAfter(G.st, top[i].m);
+          var replies = legalMoves(st2, foe, null).filter(function(m){ return !m.promo || m.promo==="q"; });
+          var v2;
+          if (!replies.length){
+            v2 = inCheck(st2.board, foe) ? 100000 : 0;
+          } else {
+            var rs = replies.map(function(rm){
+              var st3 = stateAfter(st2, rm);
+              return { rm:rm, st3:st3, q:evalBoard(st3.board, foe) };
+            });
+            rs.sort(function(a,b){ return b.q-a.q; });
+            var worst = Infinity;
+            var lim = Math.min(8, rs.length);
+            for (var j=0;j<lim;j++){
+              var myMoves = legalMoves(rs[j].st3, col, null);
+              var rv = !myMoves.length
+                ? (inCheck(rs[j].st3.board, col) ? -100000 : 0)
+                : evalBoard(rs[j].st3.board, col);
+              if (rv < worst) worst = rv;
+            }
+            v2 = worst;
+          }
+          if (v2 > bestVal){ bestVal = v2; best = top[i].m; }
+        }
+        return best || top[0].m;
+      }
+      var sc2 = moves.map(function(m){ return { m:m, s:score1(m) + Math.random()*30 }; });
+      sc2.sort(function(a,b){ return b.s-a.s; });
+      if (sc2.length>1 && Math.random()<0.12) return sc2[1].m;
+      return sc2[0].m;
+    }
+    var origAiTakeTurn = aiTakeTurn;
+    aiTakeTurn = function(){
+      if (!pureOn()) return origAiTakeTurn.apply(this, arguments);
+      if (G.over || G.mode!=="ai" || G.st.turn!==(G.aiColor||"b")) return;
+      G.history.push(snapshot());
+      later(function(){
+        if (G.over || G.mode!=="ai" || G.st.turn!==(G.aiColor||"b")) return;
+        var m = pickPureAiMove();
+        if (!m) return; /* no legal move — startTurn's judgment already ended it */
+        G.selected = { r:m.fr, c:m.fc };
+        doMove(m);
+      }, 420);
+    };
+
+    /* P2P: a landed remote state sets the phase from the (absent)
+       dice — restore the one-move phase, chess wording, and the
+       correct mate/stalemate wording on the receiving client (in
+       Pure Chess a win is always checkmate: the King is never
+       captured). */
+    var origApplyRemoteState = applyRemoteState;
+    applyRemoteState = function(s, senderColor){
+      var wasOver = (typeof G!=="undefined" && G) ? G.over : false;
+      var r = origApplyRemoteState.apply(this, arguments);
+      if (pureOn()){
+        if (G.over && !wasOver){
+          if (G.winner==="draw") showGameOver("Stalemate", "The game is a draw \u2014 stalemate.");
+          else if (G.winner==="w" || G.winner==="b") showGameOver("Checkmate!", nameWithColour(G.winner) + " wins \u2014 checkmate.");
+        } else if (!G.over){
+          G.phase = "await-move";
+          G.selected = null;
+          G.rollMoves = legalMoves(G.st, G.st.turn, null);
+          if (G.mode==="live" && G.st.turn===G.myColor)
+            setStatus("<b>" + escHtml(playerName(G.st.turn)) + " to move.</b> Tap a piece, then tap where it goes \u2014 one move per turn.");
+          else if (G.mode==="live")
+            setStatus("<b>" + escHtml(playerName(G.st.turn)) + "</b> to move in Pure Chess.");
+          renderBoard();
+        }
+      }
+      return r;
+    };
+
+    window.KD_PURE = { active: pureOn, pickAi: pickPureAiMove, tap: pureTap };
+  }catch(e){}
+})();
+</script>
+<style id="kd-chesscamp-css">
+/* Master's Path ladder switcher + MP-only bits. The ladder cards,
+   sheets and buttons reuse The Climb's .camp-* styling wholesale. */
+.mp-tabs{display:flex;gap:8px;margin:14px 0 4px;}
+.mp-tab{flex:1;padding:10px 8px;border-radius:12px;border:1px solid rgba(255,255,255,.14);
+  background:var(--nx-card,#141d33);color:var(--nx-ink,#f3ecd7);font-weight:800;font-size:14.5px;cursor:pointer;}
+.mp-tab[aria-pressed="true"]{border-color:var(--nx-gold,#e8c15a);color:var(--nx-gold,#e8c15a);
+  box-shadow:0 0 0 1px var(--nx-gold,#e8c15a) inset;}
+#mpWrap{display:none;}
+.camp-wrap.mp-on #mpWrap{display:block;}
+.camp-wrap.mp-on #campProg,.camp-wrap.mp-on #camp17Progress,.camp-wrap.mp-on #camp17Resume,
+.camp-wrap.mp-on .camp17-filters,.camp-wrap.mp-on #kdi40CampaignTarget,.camp-wrap.mp-on #camp30Chapters,
+.camp-wrap.mp-on #campLadder,.camp-wrap.mp-on #campReset{display:none !important;}
+.mp-prog{font-weight:700;margin:10px 0 4px;}
+.mp-objs{margin:8px 0 2px;text-align:left;}
+.mp-objs div{font-size:13.5px;padding:2px 0;opacity:.85;}
+.mp-objs div.earned{color:var(--nx-gold,#e8c15a);opacity:1;font-weight:700;}
+</style>
+<script id="kd-chesscamp">
+/* ================================================================
+   THE MASTER'S PATH — a second campaign ladder (2026-12-05),
+   beside The Climb, for PURE CHESS. Fifteen rungs: handicap
+   openers, even-board Hard games, three textbook endgames and
+   the Grandmaster. All matches are Pure Chess (variant "pure"),
+   the player is always White, and the opponent is the Stage 1
+   single-move pure AI at the rung's difficulty.
+
+   Progress lives in a section of the SAME campaign save object
+   (CAMP_SAVE.mp inside localStorage 'dicechess-campaign-v1'),
+   so it rides the existing campSave() writes and — via the
+   matching extension in kd-camp-sync and the server's
+   sanitizeCampaignSave — the account cloud sync, merged
+   best-progress-wins exactly like The Climb's fields. The Climb
+   itself is untouched: its ladder, save fields and behaviour
+   are read-only inputs here.
+
+   Match plumbing mirrors The Climb: openSetup("ai") +
+   setPendingVariant("pure") + pendingAiDifficulty +
+   startFromSetup(). The crafted boards (handicap removals and
+   the three endgame positions) are applied by a wrap on
+   applyVariantStart — after the variant builds the start board
+   and before startTurn judges the position — armed one-shot by
+   a pending flag so no other match type can ever see them.
+   Player moves are counted on doMove (the player's colour
+   only); star predicates read the finished board.
+   ================================================================ */
+(function(){
+  try{
+    if (typeof CAMP_SAVE === "undefined" || typeof campSave !== "function") return;
+    if (typeof campPersona !== "function" || typeof campStarsStr !== "function") return;
+
+    /* ---------------- data ---------------- */
+    var MP_TIERS = ["Tier 1 · The Apprentice Rooms", "Tier 2 · The Even Board", "Tier 3 · The Endgame & the Throne"];
+    var MP_VAL = { p:1, n:3, b:3, r:5, q:9, k:0 };
+    var MP_BONUS_TEXT = {
+      queenSurvives: "keep your Queen on the board at the win",
+      noPieceLost: "lose no knight, bishop, rook or queen",
+      materialPlus3: "finish at least 3 points of material ahead in captures"
+    };
+    function bonusText(def){
+      if (def.bonus === "mateBy") return "deliver checkmate within " + def.bonusN + " of your moves";
+      return MP_BONUS_TEXT[def.bonus] || "";
+    }
+    /* position squares are [row, col, type, colour], row 0 = rank 8 */
+    var MP_RUNGS = [
+      { name:"The Student", diff:"easy", par:40, bonus:"queenSurvives", remove:["d8"],
+        setupNote:"The Student plays without their Queen.",
+        style:"Bright, terrified, and playing without a queen.",
+        line:"I did the reading. Most of it. Some of it.",
+        winLine:"I WON? The queen was holding me back!", loseLine:"Okay. That chapter was NOT in the book." },
+      { name:"The Hobbyist", diff:"easy", par:40, bonus:"noPieceLost", remove:["a8"],
+        setupNote:"The Hobbyist is missing the a8 rook.",
+        style:"Sunday café chess. His rook stayed home.",
+        line:"No rook? Eh. I mostly use that corner for my coffee.",
+        winLine:"The coffee corner defends itself!", loseLine:"Fine. Take the board. I'm keeping the coffee." },
+      { name:"The Club Regular", diff:"medium", par:35, bonus:"materialPlus3", remove:["c8","b8"],
+        setupNote:"The Club Regular is missing a bishop and a knight.",
+        style:"Twenty years at the same club table, two pieces lighter tonight.",
+        line:"Bishop's sick, knight's at the dentist. You're still in trouble.",
+        winLine:"Experience covers a lot of missing pieces.", loseLine:"Twenty years… and you found the gap. Well played." },
+      { name:"The Bookseller", diff:"medium", par:45, bonus:"queenSurvives", remove:[],
+        setupNote:"An even board — nothing given, nothing taken.",
+        style:"Has read every chess book he sells. Plays like chapter twelve.",
+        line:"Every great game is in a book somewhere. So is this one, probably.",
+        winLine:"As I suspected. Page forty-one.", loseLine:"Hm. That variation wasn't in any of my books." },
+      { name:"The Clockmaker", diff:"medium", par:40, bonus:"materialPlus3", remove:[], boss:true,
+        setupNote:"An even board — nothing given, nothing taken.",
+        style:"Boss. Winds every clock in town; each of your moves is a tick he counts.",
+        line:"No clock today. I shall simply count your moves aloud. One…",
+        winLine:"Tick. Tock. Finished, right on time.", loseLine:"You beat the count. Nobody beats the count." },
+      { name:"The Widow", diff:"hard", par:45, bonus:"queenSurvives", remove:[],
+        setupNote:"An even board — nothing given, nothing taken.",
+        style:"Plays in black, mourns nothing, misses less.",
+        line:"I've buried better players than you, dear.",
+        winLine:"Another one for the garden.", loseLine:"Enjoy it. Grief makes me patient, not weak." },
+      { name:"The Cartographer", diff:"hard", par:40, bonus:"noPieceLost", remove:[],
+        setupNote:"An even board — nothing given, nothing taken.",
+        style:"Maps the board like a country he's invading.",
+        line:"Every square surveyed. Every road mine.",
+        winLine:"The map is complete. You were the last border.", loseLine:"You redrew my map. I'll allow it. Once." },
+      { name:"The Surgeon", diff:"hard", par:40, bonus:"materialPlus3", remove:[],
+        setupNote:"An even board — nothing given, nothing taken.",
+        style:"Cold hands, clean cuts, no wasted moves.",
+        line:"Let's find the weak point. Yours, specifically.",
+        winLine:"Operation complete. Clean, as expected.", loseLine:"A complication. Noted. It won't repeat." },
+      { name:"The Banker", diff:"hard", par:40, bonus:"queenSurvives", remove:[],
+        setupNote:"An even board — nothing given, nothing taken.",
+        style:"Counts every pawn like it owes him money.",
+        line:"Material is just money that hasn't moved yet.",
+        winLine:"Account settled. You owe the difference.", loseLine:"A bad investment. I'll write it off. Once." },
+      { name:"The Mirror", diff:"medium", par:40, bonus:"noPieceLost", remove:["d1"],
+        setupNote:"You play without your Queen.",
+        style:"Whatever you bring, she brings back. Tonight you bring no queen.",
+        line:"Look closely. You're playing yourself — minus a queen.",
+        winLine:"The mirror doesn't blink.", loseLine:"You cracked the glass. Impressive. Don't do it again." },
+      { name:"The Keeper", diff:"hard", par:15, bonus:"mateBy", bonusN:10,
+        position:[[2,2,"k","w"],[4,3,"q","w"],[0,0,"k","b"]],
+        setupNote:"Endgame: your King and Queen against a lone King. Mate him.",
+        style:"Guards the last door with a lone king.",
+        line:"One king. One door. You have a queen — use her properly.",
+        winLine:"The door holds.", loseLine:"The door… opens. Go on, then." },
+      { name:"The Warden", diff:"hard", par:20, bonus:"mateBy", bonusN:14,
+        position:[[2,1,"k","w"],[3,3,"r","w"],[0,0,"k","b"]],
+        setupNote:"Endgame: King and Rook against a lone King.",
+        style:"Has marched a thousand prisoners down the same corridor.",
+        line:"A rook is a corridor with teeth. Walk it.",
+        winLine:"End of the corridor.", loseLine:"You found the one unlocked gate." },
+      { name:"The Pilgrim", diff:"hard", par:30, bonus:"mateBy", bonusN:22,
+        position:[[2,6,"k","w"],[1,5,"p","w"],[0,7,"k","b"]],
+        setupNote:"Endgame: King and pawn against a lone King. Promote and mate.",
+        style:"One pawn, one long road, no shortcuts.",
+        line:"The road is long. The pawn doesn't care. Neither do I.",
+        winLine:"The road ends here. For you.", loseLine:"You walked the whole road. Fair enough." },
+      { name:"The Inquisitor", diff:"hard", par:45, bonus:"materialPlus3", remove:["b1"],
+        setupNote:"You play without your b1 knight.",
+        style:"Asks questions your position can't answer.",
+        line:"One knight missing. Consider it your first confession.",
+        winLine:"The court finds your king guilty.", loseLine:"An acquittal. The court will appeal." },
+      { name:"The Grandmaster", diff:"hard", par:50, bonus:"queenSurvives", remove:[], boss:true,
+        setupNote:"An even board — nothing given, nothing taken.",
+        style:"The strongest mind on the Path. An even board, no mercy, no clock to blame.",
+        line:"Fifteen doors. I am the last. Sit down.",
+        winLine:"The Path ends where it always ends.", loseLine:"The Path… is yours. Walk it like you own it. You do now." }
+    ];
+    var MP_DIFF_LABEL = { easy:"Easy", medium:"Medium", hard:"Hard" };
+
+    /* ---------------- save section ---------------- */
+    function mpDefault(){ return { u:1, st:{}, w:0, done:false, att:{} }; }
+    function mpNorm(m){
+      var out = mpDefault(); if (!m || typeof m !== "object") return out;
+      out.done = !!m.done;
+      out.w = Math.max(0, Math.min(15, Math.floor(Number(m.w) || 0)));
+      if (m.st && typeof m.st === "object") for (var k in m.st){ var r = Number(k); if (r >= 1 && r <= 15){ var s = Math.max(0, Math.min(3, Math.floor(Number(m.st[k]) || 0))); if (s > 0) out.st[String(r)] = s; } }
+      if (m.att && typeof m.att === "object") for (var k2 in m.att){ var r2 = Number(k2); if (r2 >= 1 && r2 <= 15){ var n = Math.max(0, Math.min(9999, Math.floor(Number(m.att[k2]) || 0))); if (n > 0) out.att[String(r2)] = n; } }
+      out.u = Math.max(1, Math.min(15, Math.floor(Number(m.u) || 1)));
+      for (var r3 = 1; r3 <= 15; r3++) if (out.st[r3] > 0) out.u = Math.max(out.u, Math.min(15, r3 + 1));
+      return out;
+    }
+    function mpSave(){
+      CAMP_SAVE.mp = mpNorm(CAMP_SAVE.mp);
+      return CAMP_SAVE.mp;
+    }
+    function mpStarsTotal(){ var mp = mpSave(), t = 0; for (var k in mp.st) t += mp.st[k] || 0; return t; }
+    function mpDef(rung){ return MP_RUNGS[rung - 1]; }
+
+    /* ---------------- state ---------------- */
+    window.KD_MP = { active:false, rung:0, personaName:null, session:0, tab:"climb", pendingSetup:null, t:null };
+    var mpEls = {};
+
+    /* ---------------- board crafting ---------------- */
+    function mpSq(sq){ return [8 - Number(sq.charAt(1)), sq.charCodeAt(0) - 97]; }
+    function mpApplySetup(def){
+      var bd = G.st.board, r, c;
+      if (def.position){
+        for (r = 0; r < 8; r++) for (c = 0; c < 8; c++) bd[r][c] = null;
+        def.position.forEach(function(p){ bd[p[0]][p[1]] = { t:p[2], c:p[3] }; });
+        G.st.castling = { wK:false, wQ:false, bK:false, bQ:false };
+      } else if (def.remove && def.remove.length){
+        def.remove.forEach(function(sq){ var rc = mpSq(sq); if (bd[rc[0]][rc[1]]) bd[rc[0]][rc[1]] = null; });
+        if (def.remove.indexOf("a8") >= 0) G.st.castling.bQ = false;
+        if (def.remove.indexOf("h8") >= 0) G.st.castling.bK = false;
+        if (def.remove.indexOf("a1") >= 0) G.st.castling.wQ = false;
+        if (def.remove.indexOf("h1") >= 0) G.st.castling.wK = false;
+      }
+      G.st.ep = null; G.st.half = 0; G.st.turn = "w";
+    }
+    var origApplyVariantStart = applyVariantStart;
+    applyVariantStart = function(){
+      var r = origApplyVariantStart.apply(this, arguments);
+      try{
+        var def = KD_MP.pendingSetup;
+        if (def && typeof G !== "undefined" && G.mode === "ai" && G.variant === "pure"){
+          KD_MP.pendingSetup = null;
+          mpApplySetup(def);
+        }
+      }catch(e){}
+      return r;
+    };
+
+    /* Persona name on the board (The Climb uses KD_CAMP.active the
+       same way; MP keeps its own flag so the two never collide). */
+    var origPlayerName = playerName;
+    playerName = function(col){
+      try{
+        if (KD_MP.active && typeof G !== "undefined" && G.mode === "ai" && col === (G.aiColor || "b") && KD_MP.personaName)
+          return KD_MP.personaName;
+      }catch(e){}
+      return origPlayerName.apply(this, arguments);
+    };
+
+    /* Move counting + "lost a real piece" tracking for star maths. */
+    var origDoMove = doMove;
+    doMove = function(m){
+      var t = KD_MP.t, mover = null, capType = null, lastAt = null;
+      if (KD_MP.active && t && !t.over && m && typeof G !== "undefined" && G.st && G.st.board){
+        var pc = G.st.board[m.fr] && G.st.board[m.fr][m.fc];
+        if (pc){
+          mover = pc.c;
+          if (m.capture) capType = m.capture;
+          else if (m.ep) capType = "p";
+          else { var tp = G.st.board[m.tr] && G.st.board[m.tr][m.tc]; if (tp) capType = tp.t; }
+        }
+        lastAt = (G.lastMove && G.lastMove.at) || 0;
+      }
+      var r = origDoMove.apply(this, arguments);
+      try{
+        if (KD_MP.active && t && mover && G.lastMove && G.lastMove.at && G.lastMove.at !== lastAt){
+          if (mover === "w") t.moves++;
+          else if (mover === "b" && capType && capType !== "p" && capType !== "k") t.lostMajor = true;
+        }
+      }catch(e){}
+      return r;
+    };
+
+    /* ---------------- DOM ---------------- */
+    function mpBuildDom(){
+      var wrap = document.querySelector("#campScreen .camp-wrap");
+      if (!wrap || document.getElementById("mpTabs")) return;
+      var titleEl = wrap.querySelector(".camp-h"), subEl = wrap.querySelector(".camp-sub");
+      if (titleEl) mpEls.title = titleEl;
+      if (subEl) mpEls.sub = subEl;
+      mpEls.titleText = titleEl ? titleEl.textContent : "";
+      mpEls.subText = subEl ? subEl.textContent : "";
+      var tabs = document.createElement("div");
+      tabs.className = "mp-tabs"; tabs.id = "mpTabs";
+      tabs.innerHTML = '<button type="button" class="mp-tab" id="mpTabClimb" aria-pressed="true">🏆 The Climb</button>' +
+        '<button type="button" class="mp-tab" id="mpTabPath" aria-pressed="false">♟ The Master\'s Path</button>';
+      var prog = document.getElementById("campProg");
+      wrap.insertBefore(tabs, prog || wrap.firstChild);
+      var mpWrap = document.createElement("div");
+      mpWrap.id = "mpWrap";
+      mpWrap.innerHTML = '<div class="mp-prog camp-prog" id="mpProg"></div>' +
+        '<button class="camp-btn" id="mpResume" type="button">Continue</button><div id="mpLadder"></div>';
+      wrap.insertBefore(mpWrap, prog || wrap.firstChild);
+      mpEls.wrap = wrap; mpEls.mpWrap = mpWrap;
+      document.getElementById("mpTabClimb").addEventListener("click", function(){ mpSetTab("climb"); });
+      document.getElementById("mpTabPath").addEventListener("click", function(){ mpSetTab("path"); });
+      document.getElementById("mpResume").addEventListener("click", function(){ mpOpenIntro(Math.min(15, mpSave().u)); });
+
+      var intro = document.createElement("div");
+      intro.className = "camp-ov"; intro.id = "mpIntro";
+      intro.innerHTML = '<div class="camp-sheet"><div class="camp-ep" id="mpCiRung"></div><h2 id="mpCiName"></h2>' +
+        '<div class="camp-plays" id="mpCiPlays"></div><div class="camp-note" id="mpCiNote"></div>' +
+        '<div class="camp-quote" id="mpCiQuote"></div><div class="camp-set" id="mpCiStyle"></div><div class="camp-set" id="mpCiSet"></div>' +
+        '<div class="camp-starsbig" id="mpCiStars"></div><div class="camp-set" id="mpCiAtt"></div>' +
+        '<button class="camp-btn" id="mpCiStart" type="button">Start Match</button>' +
+        '<button class="camp-btn ghost" id="mpCiClose" type="button">Back to Ladder</button></div>';
+      document.body.appendChild(intro); mpEls.intro = intro;
+      var res = document.createElement("div");
+      res.className = "camp-ov"; res.id = "mpResult";
+      res.innerHTML = '<div class="camp-sheet"><div class="camp-ep" id="mpCrRung"></div><h2 id="mpCrTitle"></h2>' +
+        '<div class="camp-starsbig" id="mpCrStars"></div><div class="camp-quote" id="mpCrQuote"></div><div class="camp-set" id="mpCrLine"></div>' +
+        '<div class="mp-objs" id="mpCrObjs"></div>' +
+        '<button class="camp-btn" id="mpCrNext" type="button">Next Rung ▸</button>' +
+        '<button class="camp-btn" id="mpCrRematch" type="button">Rematch</button>' +
+        '<button class="camp-btn ghost" id="mpCrLadder" type="button">Back to Ladder</button></div>';
+      document.body.appendChild(res); mpEls.result = res;
+      document.getElementById("mpCiClose").addEventListener("click", function(){
+        mpEls.intro.classList.remove("on");
+        if (!document.body.classList.contains("show-campaign")) mpExitToLadder();
+      });
+      document.getElementById("mpCiStart").addEventListener("click", function(){
+        mpEls.intro.classList.remove("on");
+        mpStartMatch(KD_MP.introRung || 1);
+      });
+      document.getElementById("mpCrNext").addEventListener("click", function(){
+        mpEls.result.classList.remove("on"); mpOpenIntro((KD_MP.rung || 1) + 1);
+      });
+      document.getElementById("mpCrRematch").addEventListener("click", function(){
+        mpEls.result.classList.remove("on"); mpStartMatch(KD_MP.rung || 1);
+      });
+      document.getElementById("mpCrLadder").addEventListener("click", function(){
+        mpEls.result.classList.remove("on"); mpExitToLadder();
+      });
+    }
+
+    function mpSetTab(tab){
+      KD_MP.tab = tab;
+      var wrap = mpEls.wrap || document.querySelector("#campScreen .camp-wrap");
+      if (!wrap) return;
+      var on = tab === "path";
+      wrap.classList.toggle("mp-on", on);
+      var tc = document.getElementById("mpTabClimb"), tp = document.getElementById("mpTabPath");
+      if (tc) tc.setAttribute("aria-pressed", String(!on));
+      if (tp) tp.setAttribute("aria-pressed", String(on));
+      if (mpEls.title) mpEls.title.textContent = on ? "Campaign — The Master's Path" : mpEls.titleText;
+      if (mpEls.sub) mpEls.sub.textContent = on
+        ? "Fifteen Pure Chess duels — no dice, checkmate decides. Handicaps first, then even boards, then the endgame rooms. Beat one to unlock the next."
+        : mpEls.subText;
+      if (on) mpRenderLadder();
+      else if (typeof campRenderLadder === "function") campRenderLadder();
+    }
+
+    function mpRenderLadder(){
+      var prog = document.getElementById("mpProg"), lad = document.getElementById("mpLadder");
+      if (!prog || !lad) return;
+      var mp = mpSave();
+      prog.textContent = mp.done ? "👑 MASTER'S PATH COMPLETE — " + mpStarsTotal() + " / 45 ★"
+        : "Progress: Rung " + Math.min(mp.u, 15) + " of 15 · " + mpStarsTotal() + " / 45 ★ · " + mp.w + " wins";
+      var resume = document.getElementById("mpResume");
+      if (resume) resume.textContent = mp.done ? "Replay the Grandmaster" : "Continue · Rung " + Math.min(15, mp.u);
+      var html = "", lastTier = -1;
+      MP_RUNGS.forEach(function(def, i){
+        var rung = i + 1;
+        var locked = rung > mp.u, stars = mp.st[rung] || 0, done = stars > 0;
+        var tier = Math.floor(i / 5);
+        if (tier !== lastTier){ html += '<div class="camp-tier">' + MP_TIERS[tier] + '</div>'; lastTier = tier; }
+        html += '<button type="button" class="camp-card' + (def.boss ? " boss" : "") + (locked ? " locked" : "") + (done ? " done" : "") + '" data-mp-rung="' + rung + '"' + (locked ? " disabled" : "") + '>' +
+          '<div class="camp-rung">' + (locked ? "🔒" : rung) + '</div><div class="camp-main">' +
+          '<div class="camp-name">' + def.name + (def.boss ? " · BOSS" : "") + '</div>' +
+          '<div class="camp-style">' + def.style + '</div>' +
+          '<div class="camp-meta">Pure Chess · Plays at: ' + MP_DIFF_LABEL[def.diff] + ' · You are White</div></div>' +
+          '<div class="camp-stars">' + (locked ? "" : campStarsStr(stars)) + '</div></button>';
+      });
+      lad.innerHTML = html;
+      lad.querySelectorAll("[data-mp-rung]").forEach(function(b){
+        b.addEventListener("click", function(){ mpOpenIntro(parseInt(b.getAttribute("data-mp-rung"), 10)); });
+      });
+    }
+
+    function mpOpenIntro(rung){
+      var def = mpDef(rung), mp = mpSave();
+      if (!def || rung > mp.u) return;
+      KD_MP.introRung = rung;
+      document.getElementById("mpCiRung").textContent = "Master's Path · Rung " + rung + " of 15" + (def.boss ? " · BOSS" : "");
+      document.getElementById("mpCiName").textContent = def.name;
+      document.getElementById("mpCiPlays").textContent = "Plays at: " + MP_DIFF_LABEL[def.diff];
+      document.getElementById("mpCiNote").textContent = def.setupNote;
+      document.getElementById("mpCiQuote").textContent = "\u201C" + def.line + "\u201D";
+      document.getElementById("mpCiStyle").textContent = def.style;
+      document.getElementById("mpCiSet").textContent = "Pure Chess · " + MP_DIFF_LABEL[def.diff] + " · No clock · You are White" +
+        " · Star objectives: win • win within " + def.par + " of your moves • " + bonusText(def) + ".";
+      document.getElementById("mpCiStars").textContent = campStarsStr(mp.st[rung] || 0);
+      document.getElementById("mpCiAtt").textContent = "Attempts: " + (mp.att[rung] || 0);
+      mpEls.intro.classList.add("on");
+    }
+
+    /* ---------------- match lifecycle ---------------- */
+    function mpDeactivate(){
+      KD_MP.session++; KD_MP.active = false; KD_MP.personaName = null; KD_MP.pendingSetup = null;
+      if (mpEls.intro) mpEls.intro.classList.remove("on");
+      if (mpEls.result) mpEls.result.classList.remove("on");
+    }
+    function mpCounts(){
+      var out = { w:{}, b:{} }, types = ["p","n","b","r","q","k"];
+      types.forEach(function(tp){ out.w[tp] = 0; out.b[tp] = 0; });
+      for (var r = 0; r < 8; r++) for (var c = 0; c < 8; c++){
+        var p = G.st.board[r][c]; if (p) out[p.c][p.t]++;
+      }
+      return out;
+    }
+    function mpStartMatch(rung){
+      var def = mpDef(rung), mp = mpSave();
+      if (!def || rung > mp.u) return;
+      var session = ++KD_MP.session;
+      if (typeof campCloseScreen === "function") campCloseScreen();
+      if (mpEls.intro) mpEls.intro.classList.remove("on");
+      if (mpEls.result) mpEls.result.classList.remove("on");
+      mp.att[rung] = (mp.att[rung] || 0) + 1; campSave();
+      KD_MP.active = true; KD_MP.rung = rung; KD_MP.personaName = def.name;
+      KD_MP.pendingSetup = def;
+      KD_MP.t = { moves:0, lostMajor:false, over:false, startCounts:null };
+      try{
+        openSetup("ai");
+        if (typeof setPendingVariant === "function") setPendingVariant("pure");
+        G.pendingAiDifficulty = def.diff;
+        if (typeof syncAiDiffUI === "function") syncAiDiffUI();
+        if (typeof ttAdoptTimer === "function") ttAdoptTimer(0, false);
+        G.pendingStake = 0;
+        startFromSetup();
+        KD_MP.t.startCounts = mpCounts();
+      }catch(e){ KD_MP.pendingSetup = null; mpDeactivate(); return; }
+    }
+    function mpExitToLadder(){
+      mpDeactivate();
+      var done = false;
+      try{
+        var box = document.getElementById("modalBox");
+        if (box){
+          var btns = box.querySelectorAll("button");
+          for (var i = 0; i < btns.length; i++){
+            if (/menu|home|lobby/i.test(btns[i].textContent || "")){ btns[i].click(); done = true; break; }
+          }
+        }
+        if (!done && typeof goToMainMenu === "function"){ goToMainMenu(); done = true; }
+      }catch(e){}
+      setTimeout(function(){
+        if (typeof campOpenScreen === "function") campOpenScreen();
+        mpSetTab("path");
+      }, done ? 650 : 150);
+    }
+    function mpBonusMet(def, t){
+      if (def.bonus === "queenSurvives"){
+        for (var r = 0; r < 8; r++) for (var c = 0; c < 8; c++){
+          var p = G.st.board[r][c]; if (p && p.t === "q" && p.c === "w") return true;
+        }
+        return false;
+      }
+      if (def.bonus === "noPieceLost") return !t.lostMajor;
+      if (def.bonus === "materialPlus3"){
+        if (!t.startCounts) return false;
+        var end = mpCounts(), capW = 0, capB = 0, types = ["p","n","b","r","q"];
+        types.forEach(function(tp){
+          capW += (t.startCounts.b[tp] - end.b[tp]) * MP_VAL[tp];
+          capB += (t.startCounts.w[tp] - end.w[tp]) * MP_VAL[tp];
+        });
+        return (capW - capB) >= 3;
+      }
+      if (def.bonus === "mateBy") return t.moves <= def.bonusN;
+      return false;
+    }
+    function mpOnGameOver(){
+      var t = KD_MP.t; if (!t || t.over) return; t.over = true;
+      var rung = KD_MP.rung, def = mpDef(rung); if (!def) return;
+      var mp = mpSave();
+      var winner = (typeof G !== "undefined") ? G.winner : null;
+      var win = winner === "w", draw = !win && winner === "draw";
+      var stars = 0, within = false, bonus = false;
+      if (win){
+        within = t.moves <= def.par;
+        bonus = mpBonusMet(def, t);
+        stars = 1 + (within ? 1 : 0) + (bonus ? 1 : 0);
+        if (stars > (mp.st[rung] || 0)) mp.st[rung] = stars;
+        if (rung >= mp.u && rung < 15) mp.u = rung + 1;
+        if (rung === 15) mp.done = true;
+        mp.w += 1;
+        CAMP_SAVE.mp = mp;
+      }
+      campSave();
+      var session = KD_MP.session;
+      setTimeout(function(){
+        if (!KD_MP.active || KD_MP.session !== session || !G.over) return;
+        document.getElementById("mpCrRung").textContent = "Master's Path · Rung " + rung + " · " + def.name;
+        document.getElementById("mpCrTitle").textContent = win
+          ? (rung === 15 ? "👑 THE MASTER'S PATH IS YOURS" : "Rung Cleared!")
+          : (draw ? "Stalemate" : "Checkmated");
+        document.getElementById("mpCrStars").textContent = win ? campStarsStr(stars) : "";
+        document.getElementById("mpCrQuote").textContent = "\u201C" + (win ? def.loseLine : (draw ? def.line : def.winLine)) + "\u201D";
+        document.getElementById("mpCrLine").textContent = win
+          ? (rung === 15 ? "Master's Path complete — " + mpStarsTotal() + " / 45 ★. Replay any rung to hunt the missing stars."
+            : "Next rung unlocked. " + mpStarsTotal() + " / 45 ★ so far. You mated in " + t.moves + " of your moves.")
+          : (draw ? "Stalemate is not a win — the rung stays where it was."
+            : def.name + " holds the rung. Run it back.");
+        var objs = document.getElementById("mpCrObjs");
+        objs.innerHTML = "";
+        [["Victory by checkmate", win], ["Within " + def.par + " of your moves (" + t.moves + " used)", win && within],
+         [bonusText(def).charAt(0).toUpperCase() + bonusText(def).slice(1), win && bonus]].forEach(function(o){
+          var d = document.createElement("div");
+          if (o[1]) d.className = "earned";
+          d.textContent = (o[1] ? "★ " : "☆ ") + o[0];
+          objs.appendChild(d);
+        });
+        document.getElementById("mpCrNext").style.display = (win && rung < 15) ? "" : "none";
+        mpEls.result.classList.add("on");
+      }, 1700);
+    }
+
+    /* ---------------- hooks ---------------- */
+    var origCampOpenScreen = campOpenScreen;
+    campOpenScreen = function(){
+      var r = origCampOpenScreen.apply(this, arguments);
+      try{ if (KD_MP.tab === "path") mpSetTab("path"); }catch(e){}
+      return r;
+    };
+    document.addEventListener("click", function(ev){
+      var el = ev.target;
+      if (!el || !el.closest) return;
+      if (KD_MP.active && el.closest("[data-menu-mode],[data-menu-nav],.backtomenu")) mpDeactivate();
+    }, true);
+    setInterval(function(){
+      try{
+        if (KD_MP.active && KD_MP.t && !KD_MP.t.over && typeof G !== "undefined" && G && G.over && G.mode === "ai") mpOnGameOver();
+      }catch(e){ /* the layer must never break the game */ }
+    }, 400);
+
+    /* ---------------- boot ---------------- */
+    var mpBootTries = 0;
+    function mpInit(){
+      try{
+        if (!document.getElementById("campScreen")){
+          if (++mpBootTries < 40) setTimeout(mpInit, 500);
+          return;
+        }
+        mpSave(); campSave();
+        mpBuildDom();
+      }catch(e){ /* never break the game */ }
+    }
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mpInit);
+    else mpInit();
+
+    window.KD_MP_API = { rungs: MP_RUNGS, prog: mpSave, start: mpStartMatch, openIntro: mpOpenIntro, setTab: mpSetTab, render: mpRenderLadder };
+  }catch(e){}
+})();
+</script>
+
 </body>
 </html>
