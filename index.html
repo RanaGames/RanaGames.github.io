@@ -3754,8 +3754,8 @@ html.comp-reduce .board.shuffle-reveal .piece,html.comp-reduce .board.shuffle-re
       <p><b>Kings &amp; Dice is a dice chess game</b> — normal chess, but the dice decide which pieces you must move. Every turn starts by rolling <b>3 dice</b>. Each die gives you <b>one move</b> of that kind of piece — so up to 3 moves per turn.</p>
       <p><b>You choose the order:</b> tap any die to use it next. Each die can be used once, then it's spent.</p>
       <p>If a die's piece has <b>no legal move yet</b>, that die is <b>not lost</b> — it stays for the rest of this turn. Try another die first; that move may unblock it (for example, a pawn moves and a bishop's path opens), and then the first die can be used. A die is only lost when the turn ends — all dice spent, you tap <b>End Turn</b>, or no remaining die can move at all so no move can unblock anything.</p>
-      <p>Movement is normal chess — castling, en passant and pawn promotion all work as usual — but there is <b>no checkmate</b>. You may move even if it leaves your own King attacked, and you may ignore an attack on your King. An attacked King is marked with a red <b>“!”</b> bubble on its own square — protect it or strike first.</p>
-      <p><b>You win by capturing (killing) the enemy King.</b> The game ends the moment a King is captured — even mid-turn, even by a King capturing the other King. Kings may stand next to each other. If a side ever has no movable piece at all, the game is a draw.</p>
+      <p>Movement is normal chess — castling, en passant and pawn promotion all work as usual — but there is <b>no checkmate</b>. One law: <b>you can never leave your own King in check</b> — any move that leaves your King attacked is simply not allowed. An attacked King is marked with a red <b>“!”</b> bubble on its own square — use your dice to get him safe, or he can be taken on the next turn.</p>
+      <p><b>You win by capturing (killing) the enemy King.</b> The game ends the moment a King is captured — even mid-turn, even by a King capturing the other King. If a side ever has no movable piece at all, the game is a draw.</p>
     </div>
 
     <div class="about-sec">
@@ -3864,7 +3864,7 @@ html.comp-reduce .board.shuffle-reveal .piece,html.comp-reduce .board.shuffle-re
       <li><span class="ls-title">A stuck die stays — it isn't lost</span><span class="ls-body">If a die's piece can't move yet, the die <b>stays for this turn</b>. Example: your <b>Bishop</b> is blocked by your own pawn. Use your <b>Pawn die</b> first to move the pawn — the bishop's path opens, and now that same Bishop die works.</span></li>
       <li><span class="ls-title">How a turn ends</span><span class="ls-body">Your turn ends when all 3 dice are spent. In a hurry? Tap <b>End Turn</b> to pass — any dice left are lost then, and only then. Then it's the other player's roll.</span></li>
       <li><span class="ls-title">Beat the clock</span><span class="ls-body">Setup offers a <b>turn timer — 30s, 60s (the default), 90s or Off</b> — locked in at Start. The clock starts when your dice land; if it runs out, <b>your turn passes</b> and unused dice are lost. Turn-code games have no timer.</span></li>
-      <li><span class="ls-title">How you win — kill the King</span><span class="ls-body">You win by <b>capturing the enemy King</b>. There is no checkmate: a King under attack gets a red <b>“!”</b> bubble on its square but the game goes on — you can even leave your King attacked. In <b>King of the Hill</b>, you also win the moment your King legally lands on a centre hill square — <b>d4, d5, e4 or e5</b> — provided the King is safe before and after entering.</span></li>
+      <li><span class="ls-title">How you win — kill the King</span><span class="ls-body">You win by <b>capturing the enemy King</b>. There is no checkmate, but you can never leave your own King in check — only moves that keep him safe are allowed. A King under attack gets a red <b>“!”</b> bubble on its square. In <b>King of the Hill</b>, you also win the moment your King legally lands on a centre hill square — <b>d4, d5, e4 or e5</b> — provided the King is safe before and after entering.</span></li>
       <li><span class="ls-title">Special dice</span><span class="ls-body">Special Dice are always on — a rolled die can come up special instead of numbered: <b>★ WILD</b> move any piece · <b>⚡ EXTRA</b> move any piece, then roll a bonus die · <b>⚔ CAPTURE</b> move any piece but it must capture · <b>🛡 SHIELD</b> protect one of your pieces from capture until your next turn · <b>⇄ SWAP</b> trade the squares of two of your pieces.</span></li>
       <li><span class="ls-title">Stakes and the pot</span><span class="ls-body">Before a match, both players stake the <b>same</b> number of virtual coins. The <b>pot is both stakes together</b> — winner takes the pot, a draw gives both stakes back. Virtual coins only, no real money.</span></li>
       <li><span class="ls-title">Try the other match types</span><span class="ls-body">The setup screen offers 9 match types. <b>Chaos</b> has specials at 50% with a random Fate every 3rd round. <b>Double Kings</b> — capture BOTH enemy Kings. <b>Horde</b> — White is 24 pawns; every die moves a pawn. <b>Random Royals</b> — shuffled back rank, and <b>castling is disabled</b>. <b>Shrinking Board</b> — the edge burns after every 5 rounds; get your King off the ring. <b>Zombie</b> — spend a WILD die to resurrect a captured piece onto your first two ranks. <b>Royal Guard</b> — the classic check rules: your King must be protected, giving check ends your turn, a checked player may reroll useless dice once to find an escape, and checkmate wins. Every mode works vs Computer, 2 Players, by turn code and in Live rooms.</span></li>
@@ -5512,12 +5512,15 @@ function applyOnBoard(bd, m){
   bd[m.fr][m.fc] = null;
   if (m.ep) bd[m.fr][m.tc] = null;
 }
-/* KING-KILL RULES (every Match Type except Royal Guard): there is no
-   general king-safety filter (Hill entry is a narrow exception). A player may move even if it leaves their own King
-   attacked, may ignore an attack on their King, Kings may stand adjacent,
-   and a King may capture the enemy King. "Check" is shown only as a
-   red "!" marker on the attacked King's square. The game is won by
-   actually capturing the enemy King.
+/* KING-KILL RULES (every Match Type except Royal Guard): the game is
+   won by actually capturing the enemy King and there is no checkmate,
+   BUT a general king-safety filter applies (rule change, 2026-12-04):
+   a move is legal only if it does not leave the mover's own King
+   attacked — you cannot put yourself in check. Kings can therefore
+   never stand adjacent, though a King may still capture the enemy
+   King (taking the last enemy King wins on the spot and is always
+   legal). "Check" is shown as a red "!" marker on the attacked
+   King's square. Hill entry keeps its own extra safe-entry rule.
    ROYAL GUARD ONLY: the classic filter applies — a move is legal only if
    it does not leave the mover's own King attacked, the enemy King can
    never be captured, and castling out of / through / into check is
@@ -5533,8 +5536,20 @@ function hillEntryAllowed(bd, col, m){
 function legalMoves(st, col, onlyType){
   var ms = pseudoMoves(st, col, onlyType || null);
   if (typeof G!=="undefined" && G && G.variant==="hill")
-    return ms.filter(function(m){ return hillEntryAllowed(st.board,col,m); });
-  if (typeof G==="undefined" || !G || G.variant!=="guard") return ms;
+    ms = ms.filter(function(m){ return hillEntryAllowed(st.board,col,m); });
+  if (typeof G==="undefined" || !G || G.variant!=="guard"){
+    // Rule change (2026-12-04, his word): you cannot put yourself in
+    // check — any move that leaves your own King under attack is
+    // illegal. Taking the enemy's last King still wins on the spot,
+    // so that move is always allowed. (Royal Guard keeps its own
+    // king-safety rules in the branch below.)
+    return ms.filter(function(m){
+      var bd = cloneBoard(st.board);
+      applyOnBoard(bd, m);
+      if (m.capture==="k" && !findKing(bd, opp(col))) return true;
+      return !inCheck(bd, col);
+    });
+  }
   var foe = opp(col);
   return ms.filter(function(m){
     if (m.capture==="k") return false;                 // the King is never captured in Guard
@@ -8078,6 +8093,14 @@ function applyShield(r, c){
 function applySwap(r1, c1, r2, c2){
   var pa = G.st.board[r1][c1], pb = G.st.board[r2][c2];
   if (!pa || !pb || pa.c!==G.st.turn || pb.c!==G.st.turn) return false;
+  if (G.variant!=="guard"){
+    var swBd = cloneBoard(G.st.board);
+    swBd[r1][c1] = pb; swBd[r2][c2] = pa;
+    if (inCheck(swBd, G.st.turn)){
+      toast("That swap would leave your King in check \u2014 pick a different pair");
+      return false;
+    }
+  }
   if (!swapPairLegal(pa, r1, c1, pb, r2, c2)){
     toast(G.variant==="hill" && ((pa.t==="k" && isHillSquare(r2,c2)) || (pb.t==="k" && isHillSquare(r1,c1))) ? "Hill entry blocked — your King must be safe before and after entering." : "A pawn can't swap onto the first or last rank — pick a different pair");
     return false;
@@ -19910,7 +19933,7 @@ function nxExplainFor(m){
     var v = m.variant;
     var victory = v === "guard"
       ? "Royal Guard plays by the classic check rules: win by checkmate — your opponent's King attacked with no escape."
-      : "Win by capturing (killing) the enemy King. There is no checkmate — an attacked King plays on.";
+      : "Win by capturing (killing) the enemy King. No checkmate — but you can never leave your own King in check.";
     if (v === "hill") victory += " You also win instantly by legally moving your King onto a hill square — d4, d5, e4 or e5. Your King must be safe before and after entering.";
     if (v === "double") victory = "Win by capturing BOTH enemy Kings — each side starts with two, and taking the first doesn't end the game.";
     if (v === "horde") victory = "The Army wins by capturing every Horde piece; the Horde wins by capturing the Army's King.";
@@ -19926,7 +19949,7 @@ function nxExplainFor(m){
     rules:"Ranked Classic games on 10-minute clocks, colours alternating each game. Both players confirm before Game 1 and between games. One rating update for the whole series, in the Duel pool — a series nobody wins inside 3 games rates as a draw." };
   if (m.id === "mirror") return { victory:"Two games, colours swapped — most points wins (win 1, draw ½).",
     rules:"Before the match, the server commits to one fixed dice sequence per side and shows the hash up front. In Game B you play the other colour against the same sequences, so both players face identical dice luck — and afterwards you can verify the reveal against the commitment. Mirror Dice balances dice-sequence exposure, not every strategic consequence of a roll. Games run on 10-minute clocks; one Mirror-pool rating update at the end." };
-  if (m.id === "shuffle") return { victory:"Win by capturing (killing) the enemy King. There is no checkmate — an attacked King plays on.",
+  if (m.id === "shuffle") return { victory:"Win by capturing (killing) the enemy King. No checkmate — but you can never leave your own King in check.",
     rules:"Every battle begins differently. Roll three dice, outmaneuver your rival, and capture their king. The server deals one of the 960 Chess960 starting positions — back ranks randomized, bishops on opposite colours, King between the Rooks — and shows it to both players before the match; both confirm Ready, then play begins. Castling is Chess960: the King lands on the g-file (kingside) or c-file (queenside), the Rook on the f-file or d-file. Online only: casual queue, ranked (its own Shuffle pool, 10-minute clocks) and private server rooms. A rematch always deals a new position." };
   if (m.id === "gauntlet") return { victory:"Win your bracket matches to take the tournament.",
     rules:"Royal Gauntlet is the Tournaments system: scheduled single-elimination brackets, Classic mode. Tap Play to open the Tournaments lobby." };
@@ -27166,6 +27189,132 @@ body.playing .toast.on{opacity:1;transform:translateX(-50%) translateY(-50%);}
    the finished splash in. */
 #titleScreen .ts-inner{opacity:1;transition:opacity .3s ease;}
 </style>
+
+
+<style id="kd-quickstart-css">
+/* Quick Start tutorial (2026-12-04, his word): a fast, skippable
+   5-card walkthrough for new players. Sits alongside the full
+   9-step hands-on tutorial, which stays untouched. */
+#kdQs{position:fixed;inset:0;z-index:150;display:none;align-items:center;justify-content:center;background:rgba(3,5,11,.78);padding:18px;}
+#kdQs.on{display:flex;}
+.kdqs-card{background:#0a0f1e;border:1.5px solid var(--gold,#d4a017);border-radius:20px;max-width:430px;width:100%;padding:22px 22px 18px;color:#f7f2df;box-shadow:0 24px 60px rgba(0,0,0,.55);text-align:center;position:relative;}
+.kdqs-skip{position:absolute;top:10px;right:12px;background:none;border:none;color:#b9ac7f;font-size:13px;font-weight:700;letter-spacing:.04em;padding:8px;cursor:pointer;}
+.kdqs-visual{min-height:104px;display:flex;align-items:center;justify-content:center;gap:12px;margin:8px 0 6px;flex-wrap:wrap;}
+.kdqs-title{font-family:"Cinzel",Georgia,serif;font-size:23px;font-weight:800;color:#f6d776;margin:2px 0 8px;}
+.kdqs-text{font-size:15px;line-height:1.5;color:#e9e2c8;min-height:66px;margin:0;}
+.kdqs-dice{display:flex;gap:12px;}
+.kdqs-die{width:58px;height:58px;background:#fffdf4;border-radius:13px;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);padding:9px;box-shadow:0 6px 16px rgba(0,0,0,.4);}
+.kdqs-die i{width:11px;height:11px;border-radius:50%;background:#191919;place-self:center;visibility:hidden;}
+.kdqs-die i.on{visibility:visible;}
+.kdqs-map{display:grid;grid-template-columns:1fr 1fr;gap:7px 14px;text-align:left;}
+.kdqs-maprow{display:flex;align-items:center;gap:9px;font-size:14.5px;font-weight:650;}
+.kdqs-mini{width:26px;height:26px;flex:0 0 auto;background:#fffdf4;color:#191919;border-radius:7px;display:grid;place-items:center;font-size:15px;font-weight:900;}
+.kdqs-mapglyph{font-size:21px;width:24px;text-align:center;}
+.kdqs-big{font-size:56px;line-height:1;}
+.kdqs-specials{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;}
+.kdqs-sp{background:#131a30;border:1px solid #33406b;border-radius:999px;padding:7px 12px;font-size:13.5px;font-weight:700;}
+.kdqs-dots{display:flex;gap:7px;justify-content:center;margin:14px 0 12px;}
+.kdqs-dots i{width:8px;height:8px;border-radius:50%;background:#3a4364;}
+.kdqs-dots i.on{background:#f6d776;}
+.kdqs-foot{display:flex;gap:10px;align-items:center;}
+.kdqs-btn{flex:1;padding:13px 10px;border-radius:13px;border:1.5px solid #33406b;background:#131a30;color:#f7f2df;font-size:15px;font-weight:800;cursor:pointer;}
+.kdqs-btn.primary{background:linear-gradient(180deg,#f6d776,#d4a017);color:#171106;border-color:#8a6d1b;}
+.kdqs-fulltut[hidden]{display:none;} .kdqs-fulltut{display:block;margin:12px auto 0;background:none;border:none;color:#b9ac7f;font-size:13.5px;font-weight:700;text-decoration:underline;cursor:pointer;}
+.kd-qs-btn{box-shadow:inset 0 0 0 1.5px rgba(246,215,118,.55);}
+.kd-qs-btn.kd-qs-new{animation:kdQsPulse 1.6s ease-in-out infinite;}
+@keyframes kdQsPulse{0%,100%{box-shadow:inset 0 0 0 1.5px rgba(246,215,118,.55),0 0 0 0 rgba(246,215,118,.45);}50%{box-shadow:inset 0 0 0 1.5px rgba(246,215,118,.95),0 0 0 7px rgba(246,215,118,0);}}
+</style>
+<script id="kd-quickstart">
+(function(){
+  'use strict';
+  var KEY = 'kd-quickstart-seen';
+  function seen(){ try{ return !!localStorage.getItem(KEY); }catch(e){ return true; } }
+  function markSeen(){ try{ localStorage.setItem(KEY, '1'); }catch(e){} }
+  function die(face){
+    var PIPS = {1:[5],2:[1,9],3:[1,5,9],4:[1,3,7,9],5:[1,3,5,7,9],6:[1,3,4,6,7,9]};
+    var cells = '';
+    for (var n = 1; n <= 9; n++) cells += '<i class="' + (PIPS[face].indexOf(n) >= 0 ? 'on' : '') + '"></i>';
+    return '<span class="kdqs-die">' + cells + '</span>';
+  }
+  var MAP = [[1,'\u265F','Pawn'],[2,'\u265E','Knight'],[3,'\u265D','Bishop'],[4,'\u265C','Rook'],[5,'\u265B','Queen'],[6,'\u265A','King']];
+  var CARDS = [
+    { title: 'Roll three dice',
+      visual: '<span class="kdqs-dice">' + die(2) + die(5) + die(1) + '</span>',
+      text: 'Every turn starts with a roll. Three dice, three possible moves \u2014 if the dice allow them.' },
+    { title: 'The dice pick your pieces',
+      visual: '<span class="kdqs-map">' + MAP.map(function(m){ return '<span class="kdqs-maprow"><span class="kdqs-mini">' + m[0] + '</span><span class="kdqs-mapglyph">' + m[1] + '</span>' + m[2] + '</span>'; }).join('') + '</span>',
+      text: 'Only pieces matching your dice can move this turn. Rolled a 2 and a 5? Your knights and your queen are in play.' },
+    { title: 'Tap, tap, tap',
+      visual: '<span class="kdqs-big">\u261E \u265E \u2726</span>',
+      text: 'Tap a die, tap the piece, tap a glowing square. Up to 3 moves a turn, in any order \u2014 the same piece can move again if another die matches it.' },
+    { title: 'Capture the King to win',
+      visual: '<span class="kdqs-big">\u2654 \u2694\uFE0F \u265A</span>',
+      text: 'One law: you can never leave your own King in danger \u2014 a move that leaves him under attack is not allowed. Capture the enemy King and the game is yours.' },
+    { title: 'Watch for special dice',
+      visual: '<span class="kdqs-specials"><span class="kdqs-sp">\u2605 WILD</span><span class="kdqs-sp">\u26A1 EXTRA</span><span class="kdqs-sp">\u2694\uFE0F CAPTURE</span><span class="kdqs-sp">\uD83D\uDEE1\uFE0F SHIELD</span><span class="kdqs-sp">\uD83D\uDD04 SWAP</span></span>',
+      text: 'Some dice land special. WILD moves any piece, EXTRA gives another move, SWAP trades places with an enemy. They appear in every mode.' }
+  ];
+  var idx = 0, overlay = null;
+  function build(){
+    overlay = document.createElement('div');
+    overlay.id = 'kdQs';
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-modal', 'true');
+    overlay.setAttribute('aria-label', 'Quick start tutorial');
+    overlay.innerHTML =
+      '<div class="kdqs-card">' +
+        '<button type="button" class="kdqs-skip" id="kdQsSkip">Skip \u2715</button>' +
+        '<div class="kdqs-visual" id="kdQsVisual"></div>' +
+        '<div class="kdqs-title" id="kdQsTitle"></div>' +
+        '<p class="kdqs-text" id="kdQsText"></p>' +
+        '<div class="kdqs-dots" id="kdQsDots"></div>' +
+        '<div class="kdqs-foot">' +
+          '<button type="button" class="kdqs-btn" id="kdQsBack">Back</button>' +
+          '<button type="button" class="kdqs-btn primary" id="kdQsNext">Next</button>' +
+        '</div>' +
+        '<button type="button" class="kdqs-fulltut" id="kdQsFull" hidden>Prefer hands-on? Play the full tutorial instead</button>' +
+      '</div>';
+    document.body.appendChild(overlay);
+    document.getElementById('kdQsSkip').onclick = function(){ close(); };
+    document.getElementById('kdQsBack').onclick = function(){ if (idx > 0){ idx--; render(); } };
+    document.getElementById('kdQsNext').onclick = function(){
+      if (idx < CARDS.length - 1){ idx++; render(); }
+      else { close(); if (typeof enterModeFromMenu === 'function') enterModeFromMenu('ai'); }
+    };
+    document.getElementById('kdQsFull').onclick = function(){ close(); if (typeof tutStart === 'function') tutStart(); };
+    overlay.addEventListener('click', function(e){ if (e.target === overlay) close(); });
+    document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && overlay.classList.contains('on')) close(); });
+  }
+  function render(){
+    var c = CARDS[idx];
+    document.getElementById('kdQsVisual').innerHTML = c.visual;
+    document.getElementById('kdQsTitle').textContent = c.title;
+    document.getElementById('kdQsText').textContent = c.text;
+    document.getElementById('kdQsDots').innerHTML = CARDS.map(function(_, i){ return '<i class="' + (i === idx ? 'on' : '') + '"></i>'; }).join('');
+    document.getElementById('kdQsBack').style.visibility = idx === 0 ? 'hidden' : 'visible';
+    document.getElementById('kdQsNext').textContent = idx === CARDS.length - 1 ? 'Play vs Computer \u25B6' : 'Next';
+    document.getElementById('kdQsFull').hidden = idx !== CARDS.length - 1;
+  }
+  function open(){ if (!overlay) build(); idx = 0; render(); overlay.classList.add('on'); }
+  function close(){
+    if (overlay) overlay.classList.remove('on');
+    markSeen();
+    var b = document.getElementById('kdQsBtn');
+    if (b) b.classList.remove('kd-qs-new');
+  }
+  window.KD_QUICKSTART = { open: open, close: close };
+  var learn = document.getElementById('learnBtn');
+  if (learn && !document.getElementById('kdQsBtn')){
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.id = 'kdQsBtn';
+    btn.className = 'gbtn kd-qs-btn' + (seen() ? '' : ' kd-qs-new');
+    btn.innerHTML = '<span class="g-icon" aria-hidden="true">\u26A1</span><span class="g-main"><span class="g-title">Quick Start</span><span class="g-sub">Learn to play in under a minute</span></span><span class="g-chev" aria-hidden="true">\u203A</span>';
+    btn.onclick = function(){ open(); };
+    learn.after(btn);
+  }
+})();
+</script>
 
 </body>
 </html>
