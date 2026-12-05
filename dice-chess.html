@@ -3786,8 +3786,8 @@ html.comp-reduce .board.shuffle-reveal .piece,html.comp-reduce .board.shuffle-re
       <p><b>Kings &amp; Dice is a dice chess game</b> — normal chess, but the dice decide which pieces you must move. Every turn starts by rolling <b>3 dice</b>. Each die gives you <b>one move</b> of that kind of piece — so up to 3 moves per turn.</p>
       <p><b>You choose the order:</b> tap any die to use it next. Each die can be used once, then it's spent.</p>
       <p>If a die's piece has <b>no legal move yet</b>, that die is <b>not lost</b> — it stays for the rest of this turn. Try another die first; that move may unblock it (for example, a pawn moves and a bishop's path opens), and then the first die can be used. A die is only lost when the turn ends — all dice spent, you tap <b>End Turn</b>, or no remaining die can move at all so no move can unblock anything.</p>
-      <p>Movement is normal chess — castling, en passant and pawn promotion all work as usual — but there is <b>no checkmate</b>. One law: <b>you can never leave your own King in check</b> — any move that leaves your King attacked is simply not allowed. An attacked King is marked with a red <b>“!”</b> bubble on its own square — use your dice to get him safe, or he can be taken on the next turn.</p>
-      <p><b>You win by capturing (killing) the enemy King.</b> The game ends the moment a King is captured — even mid-turn, even by a King capturing the other King. If a side ever has no movable piece at all, the game is a draw.</p>
+      <p>Movement is normal chess — castling, en passant and pawn promotion all work as usual — but there is <b>no checkmate</b>. You may move even if it leaves your own King attacked, and you may ignore an attack on your King. An attacked King is marked with a red <b>“!”</b> bubble on its own square — protect it or strike first.</p>
+      <p><b>You win by capturing (killing) the enemy King.</b> The game ends the moment a King is captured — even mid-turn, even by a King capturing the other King. Kings may stand next to each other. If a side ever has no movable piece at all, the game is a draw.</p>
     </div>
 
     <div class="about-sec">
@@ -3896,7 +3896,7 @@ html.comp-reduce .board.shuffle-reveal .piece,html.comp-reduce .board.shuffle-re
       <li><span class="ls-title">A stuck die stays — it isn't lost</span><span class="ls-body">If a die's piece can't move yet, the die <b>stays for this turn</b>. Example: your <b>Bishop</b> is blocked by your own pawn. Use your <b>Pawn die</b> first to move the pawn — the bishop's path opens, and now that same Bishop die works.</span></li>
       <li><span class="ls-title">How a turn ends</span><span class="ls-body">Your turn ends when all 3 dice are spent. In a hurry? Tap <b>End Turn</b> to pass — any dice left are lost then, and only then. Then it's the other player's roll.</span></li>
       <li><span class="ls-title">Beat the clock</span><span class="ls-body">Setup offers a <b>turn timer — 30s, 60s (the default), 90s or Off</b> — locked in at Start. The clock starts when your dice land; if it runs out, <b>your turn passes</b> and unused dice are lost. Turn-code games have no timer.</span></li>
-      <li><span class="ls-title">How you win — kill the King</span><span class="ls-body">You win by <b>capturing the enemy King</b>. There is no checkmate, but you can never leave your own King in check — only moves that keep him safe are allowed. A King under attack gets a red <b>“!”</b> bubble on its square. In <b>King of the Hill</b>, you also win the moment your King legally lands on a centre hill square — <b>d4, d5, e4 or e5</b> — provided the King is safe before and after entering.</span></li>
+      <li><span class="ls-title">How you win — kill the King</span><span class="ls-body">You win by <b>capturing the enemy King</b>. There is no checkmate: a King under attack gets a red <b>“!”</b> bubble on its square but the game goes on — you can even leave your King attacked. In <b>King of the Hill</b>, you also win the moment your King legally lands on a centre hill square — <b>d4, d5, e4 or e5</b> — provided the King is safe before and after entering.</span></li>
       <li><span class="ls-title">Special dice</span><span class="ls-body">Special Dice are always on — a rolled die can come up special instead of numbered: <b>★ WILD</b> move any piece · <b>⚡ EXTRA</b> move any piece, then roll a bonus die · <b>⚔ CAPTURE</b> move any piece but it must capture · <b>🛡 SHIELD</b> protect one of your pieces from capture until your next turn · <b>⇄ SWAP</b> trade the squares of two of your pieces.</span></li>
       <li><span class="ls-title">Stakes and the pot</span><span class="ls-body">Before a match, both players stake the <b>same</b> number of virtual coins. The <b>pot is both stakes together</b> — winner takes the pot, a draw gives both stakes back. Virtual coins only, no real money.</span></li>
       <li><span class="ls-title">Try the other match types</span><span class="ls-body">The setup screen offers 9 match types. <b>Chaos</b> has specials at 50% with a random Fate every 3rd round. <b>Double Kings</b> — capture BOTH enemy Kings. <b>Horde</b> — White is 24 pawns; every die moves a pawn. <b>Random Royals</b> — shuffled back rank, and <b>castling is disabled</b>. <b>Shrinking Board</b> — the edge burns after every 5 rounds; get your King off the ring. <b>Zombie</b> — spend a WILD die to resurrect a captured piece onto your first two ranks. <b>Royal Guard</b> — the classic check rules: your King must be protected, giving check ends your turn, a checked player may reroll useless dice once to find an escape, and checkmate wins. Every mode works vs Computer, 2 Players, by turn code and in Live rooms.</span></li>
@@ -5544,15 +5544,12 @@ function applyOnBoard(bd, m){
   bd[m.fr][m.fc] = null;
   if (m.ep) bd[m.fr][m.tc] = null;
 }
-/* KING-KILL RULES (every Match Type except Royal Guard): the game is
-   won by actually capturing the enemy King and there is no checkmate,
-   BUT a general king-safety filter applies (rule change, 2026-12-04):
-   a move is legal only if it does not leave the mover's own King
-   attacked — you cannot put yourself in check. Kings can therefore
-   never stand adjacent, though a King may still capture the enemy
-   King (taking the last enemy King wins on the spot and is always
-   legal). "Check" is shown as a red "!" marker on the attacked
-   King's square. Hill entry keeps its own extra safe-entry rule.
+/* KING-KILL RULES (every Match Type except Royal Guard): there is no
+   general king-safety filter (Hill entry is a narrow exception). A player may move even if it leaves their own King
+   attacked, may ignore an attack on their King, Kings may stand adjacent,
+   and a King may capture the enemy King. "Check" is shown only as a
+   red "!" marker on the attacked King's square. The game is won by
+   actually capturing the enemy King.
    ROYAL GUARD ONLY: the classic filter applies — a move is legal only if
    it does not leave the mover's own King attacked, the enemy King can
    never be captured, and castling out of / through / into check is
@@ -5568,20 +5565,8 @@ function hillEntryAllowed(bd, col, m){
 function legalMoves(st, col, onlyType){
   var ms = pseudoMoves(st, col, onlyType || null);
   if (typeof G!=="undefined" && G && G.variant==="hill")
-    ms = ms.filter(function(m){ return hillEntryAllowed(st.board,col,m); });
-  if (typeof G==="undefined" || !G || G.variant!=="guard"){
-    // Rule change (2026-12-04, his word): you cannot put yourself in
-    // check — any move that leaves your own King under attack is
-    // illegal. Taking the enemy's last King still wins on the spot,
-    // so that move is always allowed. (Royal Guard keeps its own
-    // king-safety rules in the branch below.)
-    return ms.filter(function(m){
-      var bd = cloneBoard(st.board);
-      applyOnBoard(bd, m);
-      if (m.capture==="k" && !findKing(bd, opp(col))) return true;
-      return !inCheck(bd, col);
-    });
-  }
+    return ms.filter(function(m){ return hillEntryAllowed(st.board,col,m); });
+  if (typeof G==="undefined" || !G || G.variant!=="guard") return ms;
   var foe = opp(col);
   return ms.filter(function(m){
     if (m.capture==="k") return false;                 // the King is never captured in Guard
@@ -8125,14 +8110,6 @@ function applyShield(r, c){
 function applySwap(r1, c1, r2, c2){
   var pa = G.st.board[r1][c1], pb = G.st.board[r2][c2];
   if (!pa || !pb || pa.c!==G.st.turn || pb.c!==G.st.turn) return false;
-  if (G.variant!=="guard"){
-    var swBd = cloneBoard(G.st.board);
-    swBd[r1][c1] = pb; swBd[r2][c2] = pa;
-    if (inCheck(swBd, G.st.turn)){
-      toast("That swap would leave your King in check \u2014 pick a different pair");
-      return false;
-    }
-  }
   if (!swapPairLegal(pa, r1, c1, pb, r2, c2)){
     toast(G.variant==="hill" && ((pa.t==="k" && isHillSquare(r2,c2)) || (pb.t==="k" && isHillSquare(r1,c1))) ? "Hill entry blocked — your King must be safe before and after entering." : "A pawn can't swap onto the first or last rank — pick a different pair");
     return false;
@@ -19965,7 +19942,7 @@ function nxExplainFor(m){
     var v = m.variant;
     var victory = v === "guard"
       ? "Royal Guard plays by the classic check rules: win by checkmate — your opponent's King attacked with no escape."
-      : "Win by capturing (killing) the enemy King. No checkmate — but you can never leave your own King in check.";
+      : "Win by capturing (killing) the enemy King. There is no checkmate — an attacked King plays on.";
     if (v === "hill") victory += " You also win instantly by legally moving your King onto a hill square — d4, d5, e4 or e5. Your King must be safe before and after entering.";
     if (v === "double") victory = "Win by capturing BOTH enemy Kings — each side starts with two, and taking the first doesn't end the game.";
     if (v === "horde") victory = "The Army wins by capturing every Horde piece; the Horde wins by capturing the Army's King.";
@@ -19981,7 +19958,7 @@ function nxExplainFor(m){
     rules:"Ranked Classic games on 10-minute clocks, colours alternating each game. Both players confirm before Game 1 and between games. One rating update for the whole series, in the Duel pool — a series nobody wins inside 3 games rates as a draw." };
   if (m.id === "mirror") return { victory:"Two games, colours swapped — most points wins (win 1, draw ½).",
     rules:"Before the match, the server commits to one fixed dice sequence per side and shows the hash up front. In Game B you play the other colour against the same sequences, so both players face identical dice luck — and afterwards you can verify the reveal against the commitment. Mirror Dice balances dice-sequence exposure, not every strategic consequence of a roll. Games run on 10-minute clocks; one Mirror-pool rating update at the end." };
-  if (m.id === "shuffle") return { victory:"Win by capturing (killing) the enemy King. No checkmate — but you can never leave your own King in check.",
+  if (m.id === "shuffle") return { victory:"Win by capturing (killing) the enemy King. There is no checkmate — an attacked King plays on.",
     rules:"Every battle begins differently. Roll three dice, outmaneuver your rival, and capture their king. The server deals one of the 960 Chess960 starting positions — back ranks randomized, bishops on opposite colours, King between the Rooks — and shows it to both players before the match; both confirm Ready, then play begins. Castling is Chess960: the King lands on the g-file (kingside) or c-file (queenside), the Rook on the f-file or d-file. Online only: casual queue, ranked (its own Shuffle pool, 10-minute clocks) and private server rooms. A rematch always deals a new position." };
   if (m.id === "gauntlet") return { victory:"Win your bracket matches to take the tournament.",
     rules:"Royal Gauntlet is the Tournaments system: scheduled single-elimination brackets, Classic mode. Tap Play to open the Tournaments lobby." };
@@ -27281,7 +27258,7 @@ body.playing .toast.on{opacity:1;transform:translateX(-50%) translateY(-50%);}
       text: 'Tap a die, tap the piece, tap a glowing square. Up to 3 moves a turn, in any order \u2014 the same piece can move again if another die matches it.' },
     { title: 'Capture the King to win',
       visual: '<span class="kdqs-big">\u2654 \u2694\uFE0F \u265A</span>',
-      text: 'One law: you can never leave your own King in danger \u2014 a move that leaves him under attack is not allowed. Capture the enemy King and the game is yours.' },
+      text: 'No check, no checkmate, nothing holding you back \u2014 kings can even stand side by side. Take the enemy king and the game is yours.' },
     { title: 'Watch for special dice',
       visual: '<span class="kdqs-specials"><span class="kdqs-sp">\u2605 WILD</span><span class="kdqs-sp">\u26A1 EXTRA</span><span class="kdqs-sp">\u2694\uFE0F CAPTURE</span><span class="kdqs-sp">\uD83D\uDEE1\uFE0F SHIELD</span><span class="kdqs-sp">\uD83D\uDD04 SWAP</span></span>',
       text: 'Some dice land special. WILD moves any piece, EXTRA gives another move, SWAP trades places with an enemy. They appear in every mode.' }
@@ -27364,7 +27341,10 @@ body.playing .toast.on{opacity:1;transform:translateX(-50%) translateY(-50%);}
 
 <script id="kd-dangervision">
 /* Danger Vision (2026-12-05, his pick from the improvements list):
-   supports the no-self-check rule by SHOWING it.
+   shows the check rules of Royal Guard — the one mode with full
+   king-safety rules (his ruling 2026-12-05: king-safety belongs to
+   Royal Guard and King of the Hill's entry rule, not regular play,
+   so this layer is gated to Royal Guard matches only).
    1) While the side-to-move's King is in check, the King square and
       every attacking piece square are marked.
    2) While a King die is the active die, every square the opponent
@@ -27426,6 +27406,7 @@ body.playing .toast.on{opacity:1;transform:translateX(-50%) translateY(-50%);}
   function apply(){
     clear();
     if (!on() || !inMatch()) return;
+    if (G.variant !== 'guard') return;
     if (typeof isAttacked !== 'function' || typeof inCheck !== 'function') return;
     var bd = G.st.board, col = G.st.turn;
     var foe = (typeof opp === 'function') ? opp(col) : (col === 'w' ? 'b' : 'w');
@@ -27464,6 +27445,7 @@ body.playing .toast.on{opacity:1;transform:translateX(-50%) translateY(-50%);}
   function whyText(r, c){
     try{
       if (!inMatch() || G.over) return null;
+      if (G.variant !== 'guard') return null;
       if (G.phase !== 'await-move') return null;
       if (G.specialMode) return null;
       if (typeof TUT !== 'undefined' && TUT.active) return null;
@@ -27519,7 +27501,7 @@ body.playing .toast.on{opacity:1;transform:translateX(-50%) translateY(-50%);}
     });
     var note = document.createElement('p');
     note.className = 'panelnote';
-    note.textContent = 'Shows the danger around your King: who is attacking him, and the squares he cannot step into. Also explains why a piece cannot move.';
+    note.textContent = 'Royal Guard only — the mode with full check rules. Shows the danger around your King: who is attacking him, and the squares he cannot step into. Also explains why a piece cannot move.';
     row.appendChild(title); row.appendChild(controls); row.appendChild(note);
     panel.appendChild(row);
     function sync(){
@@ -27539,10 +27521,14 @@ body.playing .toast.on{opacity:1;transform:translateX(-50%) translateY(-50%);}
 /* ================================================================
    Kings & Dice — REROLL TOKENS (kd-reroll, 2026-12-05)
    Additive layer. Each player gets 2 reroll tokens per match in
-   Vs Computer and local 2 Players ONLY. Completely inert in online
-   play (server rooms + Friend P2P rooms), Campaign matches and the
-   tutorial — the gate is G.mode ("ai"/"local" only) plus the
-   KD_CAMP.active / TUT.active / SRV.active flags.
+   Vs Computer and local 2 Players ONLY, and only when the
+   "Reroll tokens" Custom option is switched ON in the match setup
+   (his ruling 2026-12-05: a custom option, OFF in regular play —
+   G.pendingReroll, default off, latched into matchOn at newGame).
+   Completely inert in online play (server rooms + Friend P2P
+   rooms), Campaign matches and the tutorial — the gate is G.mode
+   ("ai"/"local" only) plus the KD_CAMP.active / TUT.active /
+   SRV.active flags plus the latched setup option.
    Arm the Reroll button in the play bar, then tap one of your
    UNUSED dice: that die's face is replaced with a fresh roll
    through genOneDie() (specials at the normal rates), one token is
@@ -27561,6 +27547,7 @@ body.playing .toast.on{opacity:1;transform:translateX(-50%) translateY(-50%);}
   var usedThisTurn = false; /* AI once-per-turn guard (humans are token-limited) */
   var holding = false;      /* a dead-roll burn is being held for the human */
   var btn = null;
+  var matchOn = false;      /* setup option latched at newGame (per match) */
 
   function campOn(){ return !!(window.KD_CAMP && window.KD_CAMP.active); }
   function tutOn(){ return (typeof TUT !== "undefined" && !!TUT && !!TUT.active); }
@@ -27568,6 +27555,7 @@ body.playing .toast.on{opacity:1;transform:translateX(-50%) translateY(-50%);}
   function active(){
     if (typeof G === "undefined" || !G) return false;
     if (G.mode !== "ai" && G.mode !== "local") return false; /* live/link = online, excluded */
+    if (!matchOn) return false; /* Custom setup option off for this match */
     if (campOn() || tutOn() || srvOn()) return false;
     return true;
   }
@@ -27692,6 +27680,7 @@ body.playing .toast.on{opacity:1;transform:translateX(-50%) translateY(-50%);}
   if (typeof newGame === "function"){
     var origNewGame = newGame;
     newGame = function(){
+      matchOn = !!(typeof G !== "undefined" && G && G.pendingReroll);
       TOK = { w: 2, b: 2 };
       usedThisTurn = false; holding = false; disarm();
       var r = origNewGame.apply(this, arguments);
@@ -27745,12 +27734,71 @@ body.playing .toast.on{opacity:1;transform:translateX(-50%) translateY(-50%);}
     };
   }
 
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", build);
-  else build();
+  /* --- the Custom setup option ("Reroll tokens" box in the setup
+         screen, same variantbox/varianttoggle pattern as Computer
+         difficulty and Turn timer; shown for Vs Computer and local
+         2 Players only — never for online setup). The choice lives
+         in G.pendingReroll (default off), persists between setups
+         for the session like the other setup options, and is
+         latched into matchOn when a match starts. --- */
+  function setupOn(){ return !!(typeof G !== "undefined" && G && G.pendingReroll); }
+  function syncSetup(){
+    var box = document.getElementById("rerollBox");
+    if (!box) return;
+    var mode = (typeof G !== "undefined" && G && G.mode) || "";
+    box.style.display = (mode === "ai" || mode === "local") ? "" : "none";
+    var onNow = setupOn();
+    box.querySelectorAll("[data-reroll]").forEach(function(b){
+      b.classList.toggle("on", (b.getAttribute("data-reroll") === "on") === onNow);
+    });
+    var sum = document.getElementById("rerollSummary");
+    if (sum) sum.textContent = "\u00B7 " + (onNow ? "On" : "Off");
+  }
+  function buildSetup(){
+    if (document.getElementById("rerollBox")) { syncSetup(); return; }
+    var timerBox = document.getElementById("timerBox");
+    if (!timerBox || !timerBox.parentNode) return;
+    try { if (typeof G !== "undefined" && G && typeof G.pendingReroll === "undefined") G.pendingReroll = false; } catch(e){}
+    var box = document.createElement("div");
+    box.className = "variantbox";
+    box.id = "rerollBox";
+    box.setAttribute("aria-label", "Reroll tokens");
+    box.style.display = "none";
+    box.innerHTML = '<div class="vtitle">Reroll tokens <span id="rerollSummary" style="color:var(--ink-soft);font-weight:650;">\u00B7 Off</span></div>'
+      + '<div class="vdesc">A custom option: each player gets 2 reroll tokens for the match — tap Reroll, then one of your unused dice, to trade it for a fresh roll. Off in regular play.</div>'
+      + '<div class="varianttoggle" role="group" aria-label="Reroll tokens for the next match">'
+      + '<button type="button" data-reroll="off" class="on">Off</button>'
+      + '<button type="button" data-reroll="on">On</button>'
+      + '</div>';
+    timerBox.parentNode.insertBefore(box, timerBox.nextSibling);
+    box.querySelectorAll("[data-reroll]").forEach(function(b){
+      b.addEventListener("click", function(){
+        if (typeof G !== "undefined" && G) G.pendingReroll = b.getAttribute("data-reroll") === "on";
+        syncSetup();
+        if (typeof toast === "function") toast(G.pendingReroll ? "Reroll tokens: On — applies to the next match" : "Reroll tokens off for the next match");
+      });
+    });
+    syncSetup();
+  }
+  if (typeof syncModeUI === "function"){
+    var origSyncModeUI = syncModeUI;
+    syncModeUI = function(){
+      var r = origSyncModeUI.apply(this, arguments);
+      syncSetup();
+      return r;
+    };
+  }
+
+  function init(){ build(); buildSetup(); }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+  else init();
 
   window.KD_REROLL = {
     tokens: function(){ return { w: TOK.w, b: TOK.b }; },
     active: active,
+    option: setupOn,
+    matchOption: function(){ return matchOn; },
+    syncSetup: syncSetup,
     armed: function(){ return armed; },
     holding: function(){ return holding; },
     reroll: attemptReroll,
