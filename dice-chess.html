@@ -3250,6 +3250,38 @@ html.reduce-motion .kdi40-arena-light,html[data-kdi40-paused=true] .kdi40-arena-
 html[data-kdi40-contrast=on] body.playing #board .sq .hint:not(.capture){background:#132a19!important;border:2px solid #f5f0d8!important;box-shadow:0 0 0 1px #132a19!important}html[data-kdi40-contrast=on] body.playing #board .sq .hint.capture{border-color:#a52b14!important;box-shadow:inset 0 0 0 2px #fff4dc!important}html[data-kdi40-contrast=on] body.playing #board .sq .coord{background:#0b111bbf;color:#fff!important;border-radius:3px;padding:0 2px}
 #panelSettings .kdi40-pref{display:grid;gap:6px}#panelSettings .kdi40-pref button{min-height:44px}#panelSettings .kdi40-pref button[aria-pressed=true]{color:#1a1b20;background:#e6c98d;border-color:#f5d99a}
 </style>
+<style id="kd-reroll-css">
+/* Kings & Dice — REROLL TOKENS (kd-reroll): playbar button + armed dice glow */
+#kdrBtn{flex:0 1 106px;border:2px solid var(--accent,#1d7a4f);background:transparent;color:var(--accent,#1d7a4f);font-weight:750;font-size:14px;border-radius:12px;cursor:pointer;padding:10px 6px;line-height:1.15;transition:background .15s,color .15s,opacity .15s,box-shadow .15s;}
+#kdrBtn:active:not(:disabled){transform:translateY(1px);}
+#kdrBtn:disabled{opacity:.38;cursor:not-allowed;}
+#kdrBtn.kdr-armed{background:var(--accent,#1d7a4f);color:var(--accent-ink,#fff);box-shadow:0 0 0 3px rgba(255,211,77,.55);}
+#kdrBtn.kdr-needed{animation:kdrPulse 1s ease-in-out infinite;}
+@keyframes kdrPulse{0%,100%{box-shadow:0 0 0 0 rgba(255,211,77,0);}50%{box-shadow:0 0 0 5px rgba(255,211,77,.45);}}
+body.kdr-armed .die[data-dstate="available"],body.kdr-armed .die[data-dstate="stuck"]{outline:3px solid #ffd34d;outline-offset:2px;}
+</style>
+<style id="kd-daily-css">
+#mainMenu .g-opts .kdd-open{width:100%;display:flex;align-items:center;gap:11px;text-align:left;min-height:58px;padding:10px 13px;border:1px solid #94744480;border-radius:13px;background:linear-gradient(120deg,#253141,#121b2a);color:#fff3da;box-shadow:0 4px 12px #0003;grid-column:1/-1;cursor:pointer;position:relative;font:inherit}
+.kdd-open b,.kdd-open small{display:block}.kdd-open small{font-size:11px;color:#bfcbdc;margin-top:3px}.kdd-open .kdd-emblem{display:grid;place-items:center;width:36px;height:36px;border:1px solid #bc9a57;border-radius:10px;font-size:21px;background:#102037}.kdd-open .kdd-arrow{margin-left:auto;color:#e5bd6e;font-size:20px}
+.kdd-open .kdd-badge{position:absolute;top:9px;right:12px;width:11px;height:11px;border-radius:50%;background:#ffcf4d;box-shadow:0 0 0 3px #ffcf4d33,0 0 8px #ffcf4d;display:none}
+.kdd-open .kdd-badge.on{display:block}
+#kdDaily{width:min(94vw,465px);max-height:90dvh;padding:0;color:#f6eddd;background:#101a29;border:1px solid #b8955d;border-radius:18px;box-shadow:0 24px 70px #000a;overflow:auto;font:inherit;box-sizing:border-box}#kdDaily::backdrop{background:#040812d9;backdrop-filter:blur(4px)}
+#kdDaily *{box-sizing:border-box}#kdDaily header{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:15px;background:#172437;border-bottom:1px solid #5e4d33}#kdDaily h2,#kdDaily h3,#kdDaily p{margin:0}#kdDaily h2{font-size:20px}#kdDaily h3{font-size:17px;color:#ffdf9a}#kdDaily small{color:#a9b9ca}#kdDaily button{font:inherit;color:inherit;background:#22334a;border:1px solid #65748a;border-radius:9px;padding:9px 12px;cursor:pointer;min-height:38px}#kdDaily button:disabled{opacity:.45;cursor:default}#kdDaily button[aria-pressed=true]{background:#775c2d;border-color:#ffdb88;color:#fff}#kdDaily button:focus-visible,.kdd-open:focus-visible{outline:2px solid #ffda88;outline-offset:2px}
+#kdDaily .kdd-body{display:grid;gap:10px;padding:14px}#kdDaily .kdd-nav,#kdDaily .kdd-dice{display:flex;gap:7px;flex-wrap:wrap;align-items:center}#kdDaily .kdd-stats{display:flex;gap:12px;flex-wrap:wrap;font-size:12.5px;color:#cfe0c0}
+#kdDaily .kdd-board{display:grid;grid-template-columns:repeat(8,1fr);border:3px solid #9a7945;border-radius:5px;overflow:hidden;aspect-ratio:1;touch-action:manipulation}#kdDaily .kdd-board button{border:0;border-radius:0;min-height:0;padding:0;position:relative;aspect-ratio:1;display:grid;place-items:center;font-family:Georgia,'DejaVu Sans',serif;font-size:clamp(22px,8vw,36px);line-height:1;color:#18232f;background:#e2c99d;box-shadow:none}#kdDaily .kdd-board .dark{background:#65768a}#kdDaily .kdd-board .white{color:#fff5de;text-shadow:0 1px 2px #171b22,1px 0 #171b22,-1px 0 #171b22}#kdDaily .kdd-board .black{color:#101822;text-shadow:0 1px 1px #e2d4b3}#kdDaily .kdd-board .chosen{box-shadow:inset 0 0 0 3px #ffdd72;background:#9c864c}#kdDaily .kdd-board .target::after{content:'';position:absolute;inset:34%;background:#1b8d54b0;border-radius:50%;pointer-events:none}#kdDaily .kdd-board .target.white::after,#kdDaily .kdd-board .target.black::after{inset:3%;background:transparent;border:3px solid #38c67e}#kdDaily .kdd-board .coord{position:absolute;bottom:2px;left:2px;font:9px system-ui;color:#273747;text-shadow:none}
+#kdDaily .kdd-msg{padding:10px;border-radius:8px;background:#1d2b3b;color:#e6eaf1;min-height:45px;font-size:13px;line-height:1.45}#kdDaily .kdd-msg[data-result=win]{background:#173e2d;color:#b8f4cf}#kdDaily .kdd-msg[data-result=fail]{background:#482d2b;color:#ffd2c5}
+#kdDaily .kdd-sol{font-size:12.5px;color:#ffdf9a}#kdDaily .kdd-note{font-size:12px;color:#b5c3d2;line-height:1.45}
+</style>
+
+<style id="kd-rivalry-css">
+/* kd-rivalry: head-to-head lines inside the Friends panel (compare
+   section + friend-row line). Colours match the kd-friends palette. */
+.kdf-rivalry-line{color:#d8b46a;font-weight:600;white-space:nowrap}
+.kdf-rivalry-box{padding:4px 2px 12px;text-align:center}
+.kdf-rivalry-score{font-size:16px;color:#e8ecf4}
+.kdf-rivalry-score b{color:#d8b46a;font-size:20px;padding:0 2px}
+.kdf-rivalry-sub{color:#8fa3c4;font-size:12.5px;margin-top:3px}
+</style>
 </head>
 <style id="kd-playflow">
 /* ============================================================
@@ -27316,5 +27348,1134 @@ body.playing .toast.on{opacity:1;transform:translateX(-50%) translateY(-50%);}
 })();
 </script>
 
+
+<style id="kd-dangervision-css">
+/* Danger Vision (2026-12-05): makes the no-self-check rule visible.
+   kd-dv-zone   = subtle red tint on squares the opponent attacks
+                  (shown while a King die is selected).
+   kd-dv-attack = orange ring on a piece currently attacking your King.
+   kd-dv-king   = red ring on your King while he is in check.
+   Tints ride on background-image so the light/dark square colours and
+   the game's own selection shadows survive underneath. */
+.sq.kd-dv-zone{background-image:linear-gradient(rgba(229,72,77,.20),rgba(229,72,77,.20));}
+.sq.kd-dv-attack{background-image:linear-gradient(rgba(255,122,26,.22),rgba(255,122,26,.22));box-shadow:inset 0 0 0 3px #ff7a1a;}
+.sq.kd-dv-king{background-image:linear-gradient(rgba(229,72,77,.30),rgba(229,72,77,.30));box-shadow:inset 0 0 0 3px #e5484d;}
+</style>
+
+<script id="kd-dangervision">
+/* Danger Vision (2026-12-05, his pick from the improvements list):
+   supports the no-self-check rule by SHOWING it.
+   1) While the side-to-move's King is in check, the King square and
+      every attacking piece square are marked.
+   2) While a King die is the active die, every square the opponent
+      attacks (squares the King may not enter) gets a red tint.
+   3) Tapping one of your own pieces that has a matching unused die
+      but zero legal moves explains why: King in danger, or the piece
+      is shielding the King. Fully blocked pieces stay silent — the
+      game already explains those.
+   Settings toggle "Danger vision", key kd-danger-vision, default ON.
+   Purely additive: wraps renderBoard/selectDie, observes board taps
+   in the capture phase, never edits engine code. */
+(function(){
+  'use strict';
+  var KEY = 'kd-danger-vision';
+  function on(){ try{ return localStorage.getItem(KEY) !== 'off'; }catch(e){ return true; } }
+  function boardEl(){ return document.getElementById('board'); }
+  function sqMap(){
+    var map = {}, b = boardEl(); if (!b) return map;
+    b.querySelectorAll('.sq').forEach(function(el){
+      var n = el.getAttribute('data-kd-square'); if (!n) return;
+      var c = 'abcdefgh'.indexOf(n.charAt(0));
+      var r = 8 - parseInt(n.slice(1), 10);
+      if (c >= 0 && r >= 0 && r < 8) map[r + ',' + c] = el;
+    });
+    return map;
+  }
+  function clear(){
+    var b = boardEl(); if (!b) return;
+    b.querySelectorAll('.kd-dv-zone,.kd-dv-attack,.kd-dv-king').forEach(function(el){
+      el.classList.remove('kd-dv-zone'); el.classList.remove('kd-dv-attack'); el.classList.remove('kd-dv-king');
+    });
+  }
+  /* Mirror of the engine's isAttacked, returning the attacker squares. */
+  function attackersOf(bd, r, c, by){
+    var out = [], i, rr, cc, p;
+    var pr = by === 'w' ? r + 1 : r - 1;
+    for (i = -1; i <= 1; i += 2){ cc = c + i; if (pr >= 0 && pr < 8 && cc >= 0 && cc < 8){ p = bd[pr][cc]; if (p && p.c === by && p.t === 'p') out.push([pr, cc]); } }
+    var kn = [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]];
+    for (i = 0; i < kn.length; i++){ rr = r + kn[i][0]; cc = c + kn[i][1]; if (rr >= 0 && rr < 8 && cc >= 0 && cc < 8){ p = bd[rr][cc]; if (p && p.c === by && p.t === 'n') out.push([rr, cc]); } }
+    for (var dr = -1; dr <= 1; dr++) for (var dc = -1; dc <= 1; dc++){ if (!dr && !dc) continue; rr = r + dr; cc = c + dc; if (rr >= 0 && rr < 8 && cc >= 0 && cc < 8){ p = bd[rr][cc]; if (p && p.c === by && p.t === 'k') out.push([rr, cc]); } }
+    var lines = [ [[-1,0],[1,0],[0,-1],[0,1],'rq'], [[-1,-1],[-1,1],[1,-1],[1,1],'bq'] ];
+    for (var li = 0; li < lines.length; li++){
+      var dirs = lines[li];
+      for (i = 0; i < 4; i++){
+        rr = r; cc = c;
+        while (true){
+          rr += dirs[i][0]; cc += dirs[i][1];
+          if (rr < 0 || rr > 7 || cc < 0 || cc > 7) break;
+          p = bd[rr][cc];
+          if (p){ if (p.c === by && dirs[4].indexOf(p.t) >= 0) out.push([rr, cc]); break; }
+        }
+      }
+    }
+    return out;
+  }
+  function inMatch(){
+    return typeof G !== 'undefined' && G && G.st && G.st.board && document.body.classList.contains('playing');
+  }
+  function apply(){
+    clear();
+    if (!on() || !inMatch()) return;
+    if (typeof isAttacked !== 'function' || typeof inCheck !== 'function') return;
+    var bd = G.st.board, col = G.st.turn;
+    var foe = (typeof opp === 'function') ? opp(col) : (col === 'w' ? 'b' : 'w');
+    var map = sqMap();
+    function mark(r, c, cls){ var el = map[r + ',' + c]; if (el) el.classList.add(cls); }
+    /* (2) King die active: shade every square the opponent attacks. */
+    var ad = G.activeDie;
+    if (ad !== null && ad !== undefined && !G.diceUsed[ad] && G.dice[ad] === 6){
+      for (var r = 0; r < 8; r++) for (var c = 0; c < 8; c++)
+        if (isAttacked(bd, r, c, foe)) mark(r, c, 'kd-dv-zone');
+    }
+    /* (1) Side-to-move King in check: mark the King and his attackers. */
+    if (G.variant !== 'horde' && inCheck(bd, col)){
+      for (var kr = 0; kr < 8; kr++) for (var kc = 0; kc < 8; kc++){
+        var kp = bd[kr][kc];
+        if (kp && kp.t === 'k' && kp.c === col && isAttacked(bd, kr, kc, foe)){
+          mark(kr, kc, 'kd-dv-king');
+          attackersOf(bd, kr, kc, foe).forEach(function(a){ mark(a[0], a[1], 'kd-dv-attack'); });
+        }
+      }
+    }
+  }
+  window.KD_DANGER_VISION = { on: on, apply: apply, clear: clear };
+  if (typeof renderBoard === 'function'){
+    var origRender = renderBoard;
+    renderBoard = function(){ var r = origRender.apply(this, arguments); apply(); return r; };
+  }
+  if (typeof selectDie === 'function'){
+    var origSelect = selectDie;
+    selectDie = function(){ var r = origSelect.apply(this, arguments); apply(); return r; };
+  }
+  /* (3) Why can't I move: capture-phase observer on the board. The
+     verdict is computed at tap time; the toast itself is deferred a
+     tick so it lands after the game's own tap handling (which shows
+     its generic message synchronously) instead of being overwritten. */
+  function whyText(r, c){
+    try{
+      if (!inMatch() || G.over) return null;
+      if (G.phase !== 'await-move') return null;
+      if (G.specialMode) return null;
+      if (typeof TUT !== 'undefined' && TUT.active) return null;
+      if (typeof isHumanTurn === 'function' && !isHumanTurn()) return null;
+      var col = G.st.turn, p = G.st.board[r][c];
+      if (!p || p.c !== col) return null;
+      var match = false;
+      for (var i = 0; i < G.dice.length; i++){
+        if (!G.dice[i] || G.diceUsed[i]) continue;
+        if (DIE_FOR[G.dice[i]] === p.t || G.dice[i] === 'WILD'){ match = true; break; }
+      }
+      if (!match) return null;
+      var hasLegal = legalMoves(G.st, col, p.t).some(function(m){ return m.fr === r && m.fc === c; });
+      if (hasLegal) return null;
+      var hasPseudo = pseudoMoves(G.st, col, p.t).some(function(m){ return m.fr === r && m.fc === c; });
+      if (!hasPseudo) return null;
+      if (inCheck(G.st.board, col)) return 'Your King is in danger \u2014 that move wouldn\u2019t save him';
+      return 'That piece is shielding your King \u2014 moving it would leave him in check';
+    }catch(e){ return null; }
+  }
+  var bel = boardEl();
+  if (bel) bel.addEventListener('click', function(e){
+    if (!on()) return;
+    var t = (e.target && e.target.closest) ? e.target.closest('.sq') : null;
+    if (!t) return;
+    var n = t.getAttribute('data-kd-square'); if (!n) return;
+    var c = 'abcdefgh'.indexOf(n.charAt(0));
+    var r = 8 - parseInt(n.slice(1), 10);
+    if (c < 0 || r < 0 || r > 7) return;
+    var msg = whyText(r, c);
+    if (msg) setTimeout(function(){ if (on() && typeof toast === 'function') toast(msg); }, 40);
+  }, true);
+  /* Settings row — same pattern as the Help bubbles toggle. */
+  function build(){
+    var panel = document.querySelector('#panelSettings .sheetcard');
+    if (!panel || document.getElementById('kdDangerVisionRow')) return;
+    var row = document.createElement('div');
+    row.className = 'setrow'; row.id = 'kdDangerVisionRow';
+    var title = document.createElement('span');
+    title.className = 'setlabel'; title.textContent = 'Danger vision';
+    var controls = document.createElement('div');
+    controls.className = 'kdi18-options';
+    controls.setAttribute('role', 'group');
+    controls.setAttribute('aria-label', 'Danger vision');
+    [['on','On'],['off','Off']].forEach(function(pair){
+      var b = document.createElement('button');
+      b.type = 'button'; b.textContent = pair[1]; b.dataset.value = pair[0];
+      b.onclick = function(){
+        try{ localStorage.setItem(KEY, pair[0]); }catch(e){}
+        sync(); apply();
+      };
+      controls.appendChild(b);
+    });
+    var note = document.createElement('p');
+    note.className = 'panelnote';
+    note.textContent = 'Shows the danger around your King: who is attacking him, and the squares he cannot step into. Also explains why a piece cannot move.';
+    row.appendChild(title); row.appendChild(controls); row.appendChild(note);
+    panel.appendChild(row);
+    function sync(){
+      var v = on() ? 'on' : 'off';
+      controls.querySelectorAll('button').forEach(function(b){
+        b.setAttribute('aria-pressed', String(b.dataset.value === v));
+      });
+    }
+    sync();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build);
+  else build();
+})();
+</script>
+
+<script id="kd-reroll">
+/* ================================================================
+   Kings & Dice — REROLL TOKENS (kd-reroll, 2026-12-05)
+   Additive layer. Each player gets 2 reroll tokens per match in
+   Vs Computer and local 2 Players ONLY. Completely inert in online
+   play (server rooms + Friend P2P rooms), Campaign matches and the
+   tutorial — the gate is G.mode ("ai"/"local" only) plus the
+   KD_CAMP.active / TUT.active / SRV.active flags.
+   Arm the Reroll button in the play bar, then tap one of your
+   UNUSED dice: that die's face is replaced with a fresh roll
+   through genOneDie() (specials at the normal rates), one token is
+   spent, and the game's own renderDice/renderStatus/checkDicePlayable
+   recompute playability, hints and the End Turn valve.
+   The AI holds 2 tokens too: if its roll (or remaining dice) leaves
+   it with NO playable die and it still has a token, it spends one
+   token on one unused die — once per turn max — then plays on.
+   Human dead rolls: checkDicePlayable is wrapped so its automatic
+   burn-and-end is HELD while the player still has a token; the
+   player can reroll, or end the turn with the End Turn valve.
+   ================================================================ */
+(function(){
+  var TOK = { w: 2, b: 2 };
+  var armed = false;        /* reroll mode armed — next die tap rerolls */
+  var usedThisTurn = false; /* AI once-per-turn guard (humans are token-limited) */
+  var holding = false;      /* a dead-roll burn is being held for the human */
+  var btn = null;
+
+  function campOn(){ return !!(window.KD_CAMP && window.KD_CAMP.active); }
+  function tutOn(){ return (typeof TUT !== "undefined" && !!TUT && !!TUT.active); }
+  function srvOn(){ return (typeof SRV !== "undefined" && !!SRV && !!SRV.active); }
+  function active(){
+    if (typeof G === "undefined" || !G) return false;
+    if (G.mode !== "ai" && G.mode !== "local") return false; /* live/link = online, excluded */
+    if (campOn() || tutOn() || srvOn()) return false;
+    return true;
+  }
+  function aiCol(){ return (typeof G !== "undefined" && G.aiColor) || "b"; }
+  function isAiTurnNow(){
+    return typeof G !== "undefined" && !!G && G.mode === "ai" && !!G.st && G.st.turn === aiCol();
+  }
+  function humanTurnNow(){
+    if (typeof G === "undefined" || !G || !G.st || G.over) return false;
+    if (typeof isHumanTurn === "function"){ try { return !!isHumanTurn(); } catch(e){} }
+    return !isAiTurnNow();
+  }
+  function unusedIdx(){
+    for (var i = 0; i < G.dice.length; i++){
+      if (G.dice[i] && !G.diceUsed[i]) return i;
+    }
+    return -1;
+  }
+  function canRerollNow(){
+    if (!active() || typeof G === "undefined" || !G || !G.st || G.over) return false;
+    if (G.phase !== "await-move") return false;
+    if (!humanTurnNow()) return false;
+    if ((TOK[G.st.turn] || 0) <= 0) return false;
+    return unusedIdx() >= 0;
+  }
+  function disarm(){
+    armed = false;
+    if (document.body) document.body.classList.remove("kdr-armed");
+  }
+  function refresh(){
+    if (!btn) return;
+    if (!active()){
+      btn.style.display = "none";
+      if (armed) disarm();
+      btn.classList.remove("kdr-armed", "kdr-needed");
+      return;
+    }
+    btn.style.display = "";
+    var col = (typeof G !== "undefined" && G && G.st && G.st.turn) || "w";
+    btn.textContent = "\uD83C\uDFB2 Reroll \u00D7" + (TOK[col] || 0);
+    btn.disabled = !canRerollNow();
+    btn.classList.toggle("kdr-armed", armed);
+    btn.classList.toggle("kdr-needed", !!holding);
+  }
+
+  function doReroll(idx, col){
+    TOK[col] = Math.max(0, (TOK[col] || 0) - 1);
+    usedThisTurn = true;
+    holding = false;
+    disarm();
+    G.dice[idx] = genOneDie();
+    G.activeDie = null; G.roll = null; G.rollMoves = [];
+    G.selected = null; G.specialMode = null; G.swapFirst = null;
+    try { if (typeof sfxDiceTick === "function") sfxDiceTick(); } catch(e){}
+    if (typeof later === "function") later(function(){ try { if (typeof sfxDieLand === "function") sfxDieLand(); } catch(e){} }, 140);
+    renderDice();
+    renderBoard();
+    if (typeof renderStatus === "function") renderStatus();
+    if (typeof refreshCallout === "function") refreshCallout();
+  }
+
+  function attemptReroll(idx){
+    if (!active()) return false;
+    if (typeof G === "undefined" || !G || !G.st) return false;
+    if (!humanTurnNow() || G.over || G.phase !== "await-move") return false;
+    var col = G.st.turn;
+    if ((TOK[col] || 0) <= 0){ toast("No reroll tokens left"); disarm(); refresh(); return true; }
+    if (!G.dice[idx]) return true;
+    if (G.diceUsed[idx]){
+      toast("That die is already spent \u2014 reroll one you haven't used");
+      return true; /* stays armed so another die can be picked */
+    }
+    doReroll(idx, col);
+    checkDicePlayable(); /* wrapped: recompute playability / hold / burn with the new face */
+    refresh();
+    return true;
+  }
+
+  /* --- the play bar button --- */
+  function build(){
+    var bar = document.querySelector(".playbar");
+    if (!bar || document.getElementById("kdrBtn")) return;
+    btn = document.createElement("button");
+    btn.type = "button";
+    btn.id = "kdrBtn";
+    btn.className = "kdr-btn";
+    btn.textContent = "\uD83C\uDFB2 Reroll \u00D72";
+    btn.setAttribute("aria-label", "Reroll one of your dice (tokens left)");
+    btn.addEventListener("click", function(){
+      if (!canRerollNow()){ refresh(); return; }
+      armed = !armed;
+      document.body.classList.toggle("kdr-armed", armed);
+      if (armed && typeof toast === "function") toast("Tap one of your unused dice to reroll it");
+      refresh();
+    });
+    var roll = document.getElementById("rollBtn");
+    if (roll && roll.parentNode === bar) bar.insertBefore(btn, roll.nextSibling);
+    else bar.appendChild(btn);
+    refresh();
+  }
+
+  /* --- die-tap interception while armed. Capture phase on document runs
+         BEFORE the dice elements' own selectDie click handlers, so an
+         armed tap is consumed here and never selects the die. --- */
+  document.addEventListener("click", function(e){
+    if (!armed) return;
+    var t = e.target;
+    if (t && t.closest && t.closest("#kdrBtn")) return; /* the button manages itself */
+    var dieEl = (t && t.closest) ? t.closest(".die") : null;
+    if (!dieEl || !dieEl.id || (dieEl.id.indexOf("die") !== 0 && dieEl.id.indexOf("ddie") !== 0)){
+      disarm(); refresh(); return; /* tapped elsewhere — cancel arming, let the tap through */
+    }
+    var m = /(\d+)$/.exec(dieEl.id);
+    if (!m){ disarm(); refresh(); return; }
+    e.stopPropagation();
+    e.preventDefault();
+    attemptReroll(parseInt(m[1], 10));
+    refresh();
+  }, true);
+
+  /* --- wraps (established layer pattern: keep the original, call through) --- */
+  if (typeof newGame === "function"){
+    var origNewGame = newGame;
+    newGame = function(){
+      TOK = { w: 2, b: 2 };
+      usedThisTurn = false; holding = false; disarm();
+      var r = origNewGame.apply(this, arguments);
+      refresh();
+      return r;
+    };
+  }
+  if (typeof startTurn === "function"){
+    var origStartTurn = startTurn;
+    startTurn = function(){
+      usedThisTurn = false; holding = false; disarm();
+      var r = origStartTurn.apply(this, arguments);
+      refresh();
+      return r;
+    };
+  }
+  if (typeof renderDice === "function"){
+    var origRenderDice = renderDice;
+    renderDice = function(){
+      var r = origRenderDice.apply(this, arguments);
+      if (armed && !canRerollNow()) disarm();
+      refresh();
+      return r;
+    };
+  }
+  if (typeof checkDicePlayable === "function"){
+    var origCheck = checkDicePlayable;
+    checkDicePlayable = function(){
+      if (active() && typeof G !== "undefined" && !!G && !G.over && G.phase === "await-move"
+          && typeof diceLeft === "function" && typeof anyDiePlayable === "function"
+          && diceLeft() > 0 && !anyDiePlayable()){
+        var col = G.st.turn;
+        if ((TOK[col] || 0) > 0){
+          if (isAiTurnNow()){
+            if (!usedThisTurn){
+              var idx = unusedIdx();
+              if (idx >= 0){
+                doReroll(idx, col);
+                if (typeof setStatus === "function") setStatus("<b>Computer</b> spends a reroll token \u2014 new die: <b>" + dieLabel(G.dice[idx]) + "</b>.");
+              }
+            }
+          } else if (humanTurnNow()){
+            holding = true;
+            if (typeof setStatus === "function") setStatus("No die can move \u2014 tap <b>\uD83C\uDFB2 Reroll</b> to trade one unused die for a fresh roll, or End Turn.");
+            refresh();
+            return; /* hold the automatic burn while a token remains */
+          }
+        }
+      }
+      return origCheck.apply(this, arguments);
+    };
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", build);
+  else build();
+
+  window.KD_REROLL = {
+    tokens: function(){ return { w: TOK.w, b: TOK.b }; },
+    active: active,
+    armed: function(){ return armed; },
+    holding: function(){ return holding; },
+    reroll: attemptReroll,
+    _refresh: refresh
+  };
+})();
+</script>
+
+<script id="kd-chatfilter">
+/* ============================================================
+   KD CHAT FILTER (kd-chatfilter) — basic profanity moderation
+   for every chat surface this client renders. Always on, no UI,
+   no settings toggle. Masking style: the offending word is
+   replaced by asterisks of the same length.
+
+   OUTGOING — the match-chat senders (sendChat, sendStripChat,
+   sendQuickChat) are wrapped so text is masked before it is
+   stored locally or sent anywhere; WebSocket.prototype.send
+   additionally masks the text field of {type:"say"} (global
+   chat) and {type:"chat"} (server match chat) payloads — the
+   global room's sender lives inside its own closure, so the
+   socket is the last client-side choke point it crosses.
+   Every other payload passes through byte-identical.
+
+   INCOMING / DISPLAY — receiveChat (the single entry point for
+   server-relayed and P2P match chat) is wrapped so a message
+   that arrives unfiltered (older client, P2P peer) is masked
+   before it is stored or rendered; a MutationObserver masks
+   global-chat lines as they render, because that room renders
+   inside its own closure too.
+
+   Matching is WHOLE-TOKEN only, never substrings, after a
+   minimal leetspeak fold (0>o, 1>i, 3>e, 4>a, $>s, @>a) — so
+   "class", "assistant", "hello" and "Scunthorpe" are never hit.
+   Test hook: window.KD_CHATFILTER = { filter }.
+   ============================================================ */
+(function(){
+  /* ---- profanity word list (lowercase, whole tokens) ----
+     Extend by adding words here; simple plurals are also
+     caught by the s/es fallback in isBad(). */
+  var WORDS = [
+    "fuck", "fucks", "fucked", "fucker", "fuckers", "fucking",
+    "motherfucker", "motherfuckers", "motherfucking",
+    "fck", "fuk", "phuck",
+    "shit", "shits", "shitty", "shitting", "shitted", "bullshit",
+    "shithead", "shitheads", "shite", "shites",
+    "bitch", "bitches", "bitchy", "biatch",
+    "ass", "asses", "asshole", "assholes",
+    "arse", "arses", "arsehole", "arseholes",
+    "dick", "dicks", "dickhead", "dickheads",
+    "cock", "cocks", "cocksucker", "cocksuckers",
+    "pussy", "pussies",
+    "cunt", "cunts",
+    "whore", "whores", "slut", "sluts", "slutty",
+    "bastard", "bastards",
+    "damn", "damned", "dammit", "goddamn", "goddamned",
+    "piss", "pissed", "pisses", "pissing",
+    "wank", "wanks", "wanker", "wankers", "wanking",
+    "bollocks", "twat", "twats", "prick", "pricks",
+    "tits", "boobs", "dildo", "dildos", "jizz", "cum", "cums",
+    "nigger", "niggers", "nigga", "niggas",
+    "faggot", "faggots", "fag", "fags",
+    "retard", "retards", "retarded",
+    "stfu"
+  ];
+  /* ---- end of word list ---- */
+  var SET = {};
+  for (var wi = 0; wi < WORDS.length; wi++) SET[WORDS[wi]] = 1;
+
+  var LEET = { "0": "o", "1": "i", "3": "e", "4": "a", "$": "s", "@": "a" };
+  function fold(token){
+    var out = "";
+    for (var i = 0; i < token.length; i++){
+      var ch = token.charAt(i).toLowerCase();
+      out += LEET[ch] || ch;
+    }
+    return out;
+  }
+  function isBad(token){
+    var t = fold(token);
+    if (SET[t]) return true;
+    if (t.length > 3 && t.charAt(t.length - 1) === "s"){
+      if (SET[t.slice(0, -1)]) return true;
+      if (t.slice(-2) === "es" && SET[t.slice(0, -2)]) return true;
+    }
+    return false;
+  }
+  function filter(text){
+    if (typeof text !== "string") return text;
+    if (!text) return text;
+    return text.replace(/[A-Za-z0-9@$]+/g, function(tok){
+      return isBad(tok) ? new Array(tok.length + 1).join("*") : tok;
+    });
+  }
+
+  /* ---- outgoing: wrap the match-chat senders ---- */
+  function wrapSender(name){
+    var orig = window[name];
+    if (typeof orig !== "function" || orig.__kdChatFilter) return;
+    var wrapped = function(raw){
+      return orig.call(this, typeof raw === "string" ? filter(raw) : raw);
+    };
+    wrapped.__kdChatFilter = true;
+    window[name] = wrapped;
+  }
+  wrapSender("sendChat");
+  wrapSender("sendStripChat");
+  wrapSender("sendQuickChat");
+
+  /* ---- incoming: wrap the match-chat receiver ---- */
+  (function(){
+    var orig = window.receiveChat;
+    if (typeof orig !== "function" || orig.__kdChatFilter) return;
+    var wrapped = function(data){
+      if (data && typeof data.text === "string"){
+        var copy = {}, k;
+        for (k in data) copy[k] = data[k];
+        copy.text = filter(data.text);
+        return orig.call(this, copy);
+      }
+      return orig.call(this, data);
+    };
+    wrapped.__kdChatFilter = true;
+    window.receiveChat = wrapped;
+  })();
+
+  /* ---- outgoing backstop: mask chat payloads on the wire ----
+     Only string payloads that parse as JSON with type "say"
+     (global chat) or "chat" (server match chat) and a string
+     text field are touched; everything else is passed through
+     exactly as given. */
+  if (window.WebSocket && WebSocket.prototype && typeof WebSocket.prototype.send === "function" && !WebSocket.prototype.send.__kdChatFilter){
+    var origWsSend = WebSocket.prototype.send;
+    var wsSend = function(data){
+      try{
+        if (typeof data === "string" && data.length <= 4096 &&
+            (data.indexOf('"chat"') !== -1 || data.indexOf('"say"') !== -1)){
+          var p = JSON.parse(data);
+          if (p && (p.type === "chat" || p.type === "say") && typeof p.text === "string"){
+            var f = filter(p.text);
+            if (f !== p.text){ p.text = f; data = JSON.stringify(p); }
+          }
+        }
+      }catch(e){}
+      return origWsSend.call(this, data);
+    };
+    wsSend.__kdChatFilter = true;
+    WebSocket.prototype.send = wsSend;
+  }
+
+  /* ---- display backstop: mask chat lines as they render ----
+     Covers the global-chat list (rendered inside its own
+     closure) and, belt-and-braces, the match-chat lists.
+     Writes only when the masked text differs, so the observer
+     cannot loop on its own writes. */
+  function watchList(el, selector){
+    if (!el || !window.MutationObserver) return;
+    var fix = function(){
+      var nodes = el.querySelectorAll(selector);
+      for (var i = 0; i < nodes.length; i++){
+        var t = nodes[i].textContent;
+        var f = filter(t);
+        if (f !== t) nodes[i].textContent = f;
+      }
+    };
+    new MutationObserver(fix).observe(el, { childList: true, subtree: true, characterData: true });
+    fix();
+  }
+  watchList(document.getElementById("gchatList"), ".cm-text");
+  watchList(document.getElementById("chatList"), ".cm-text");
+  watchList(document.getElementById("stripChatList"), ".stripmsg span");
+
+  window.KD_CHATFILTER = { filter: filter };
+})();
+</script>
+
+<script id="kd-daily">
+(function(){'use strict';
+/* kd-daily — "Mate in One Roll" daily puzzle. Additive layer: own dialog +
+   own board state (the Royal Tactics pattern); the game's real legalMoves()
+   (with the 2026-12-04 no-self-check rule) decides every move. The live
+   game state G is never touched except a synchronous G.variant save/restore
+   around move generation. Purely local: no account, server or campaign. */
+const E=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n;};
+const coord=i=>'abcdefgh'[i%8]+(8-Math.floor(i/8));const idx=s=>(8-Number(s[1]))*8+'abcdefgh'.indexOf(s[0]);
+const PUZZLES=[
+ {id:'open-file',name:'Open File',pos:{a1:'R',h1:'K',a8:'k'},dice:[4,2,3],goal:'Capture the black king this turn.',hint:'The rook has an open a-file.'},
+ {id:'knights-leap',name:"Knight's Leap",pos:{e4:'N',h1:'K',f6:'k'},dice:[2,1,4],goal:'Capture the black king this turn.',hint:'A knight moves two squares along one axis and one along the other.'},
+ {id:'long-diagonal',name:'The Long Diagonal',pos:{c1:'B',h1:'K',h6:'k'},dice:[3,2,1],goal:'Capture the black king this turn.',hint:'Follow the long diagonal from c1 to h6.'},
+ {id:'queens-highway',name:"Queen's Highway",pos:{d1:'Q',h1:'K',d8:'k'},dice:[5,3,2],goal:'Capture the black king this turn.',hint:'The queen owns the open d-file.'},
+ {id:'clear-runway',name:'Clear the Runway',pos:{e1:'R',a1:'K',e2:'P',d3:'p',e8:'k'},dice:[1,4,2],goal:'Open the rook file, then capture the king.',hint:'A pawn capture can clear e2. Choose the pawn die first.'},
+ {id:'discovered',name:'Discovered Attack',pos:{c4:'B',d5:'N',h1:'K',f7:'k'},dice:[2,3,1],goal:'Unmask the bishop, then capture the king.',hint:'The knight is standing on the bishop\u2019s diagonal. Move it anywhere.'},
+ {id:'knight-twice',name:'One Knight, Twice',pos:{b1:'N',h1:'K',d5:'k'},dice:[2,2,5],goal:'Use the two knight dice to capture the king.',hint:'The same knight can move twice. Try c3 first.'},
+ {id:'rook-relay',name:'Rook Relay',pos:{a1:'R',h1:'K',h8:'k'},dice:[4,4,3],goal:'Use the same rook twice to capture the king.',hint:'Move up the a-file and then across rank 8.'},
+ {id:'unblock-bishop',name:'Unblock the Bishop',pos:{c1:'B',d2:'P',a1:'K',h6:'k'},dice:[1,3,2],goal:'Clear the bishop\u2019s path and capture the king.',hint:'Move the d2 pawn forward first.'},
+ {id:'far-corner',name:'Far Corner',pos:{g2:'B',f3:'P',h1:'K',b7:'k'},dice:[1,3,4],goal:'Open the long diagonal and capture the king.',hint:'Your own pawn on f3 is standing in the bishop\u2019s way.'},
+ {id:'three-chain',name:'Three-Step Chain',pos:{a1:'R',a2:'P',a3:'N',b3:'p',h1:'K',a8:'k'},dice:[2,1,4],goal:'Clear the a-file using the knight and pawn, then capture the king.',hint:'Move the knight from a3 to b5, then capture b3 with the pawn.'},
+ {id:'queens-detour',name:"Queen's Detour",pos:{a1:'Q',b2:'P',h1:'K',h8:'k'},dice:[5,5,2],goal:'Use two queen dice to reach the black king.',hint:'Take the open a-file first, then cross rank 8.'},
+ {id:'king-steps-aside',name:'The King Steps Aside',pos:{a1:'R',a3:'K',a8:'k'},dice:[6,4,1],goal:'Your own king is blocking the rook. Move him, then strike.',hint:'Step the king to b4 and the a-file is wide open.'},
+ {id:'knights-tour',name:"Knight's Tour",pos:{b1:'N',h1:'K',e5:'k'},dice:[2,2,2],goal:'Three knight dice. Tour the knight to the black king.',hint:'Travel through a3 and c4.'},
+ {id:'clear-blocker',name:'Clear the Blocker',pos:{a1:'R',b3:'N',h1:'K',a8:'k',a5:'r'},dice:[2,2,4],goal:'A black rook blocks the a-file. Remove it and clear the way.',hint:'Capture the rook with the knight \u2014 then move the knight off the file.'},
+ {id:'pawn-ambush',name:'Pawn Ambush',pos:{f6:'P',a1:'R',h1:'K',g7:'k'},dice:[1,4,3],goal:'Capture the black king this turn.',hint:'Pawns capture diagonally. The king is one step away.'}
+];
+const KEY='kd-daily-puzzle-v1';
+let prog={lastSolved:null,streak:0,totalSolved:0};
+try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&typeof s==='object'){if(typeof s.lastSolved==='string')prog.lastSolved=s.lastSolved;if(Number.isFinite(s.streak))prog.streak=s.streak;if(Number.isFinite(s.totalSolved))prog.totalSolved=s.totalSolved;}}catch(_){}
+function saveProg(){try{localStorage.setItem(KEY,JSON.stringify(prog));}catch(_){}}
+function ymd(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function todayStr(){return ymd(new Date());}
+function todayIndex(){const n=new Date();const start=new Date(n.getFullYear(),0,0);return Math.floor((n-start)/864e5)%PUZZLES.length;}
+function effStreak(){if(!prog.lastSolved)return 0;const t=todayStr();if(prog.lastSolved===t)return prog.streak;const y=new Date();y.setDate(y.getDate()-1);return prog.lastSolved===ymd(y)?prog.streak:0;}
+function solvedToday(){return prog.lastSolved===todayStr();}
+function pack(pos){const b=Array.from({length:8},()=>Array(8).fill(null));for(const [sq,p] of Object.entries(pos)){const i=idx(sq);b[i>>3][i%8]={t:p.toLowerCase(),c:p===p.toUpperCase()?'w':'b'};}return {board:b,turn:'w',castling:{wK:false,wQ:false,bK:false,bQ:false},ep:null};}
+function cloneSt(st){return {board:cloneBoard(st.board),turn:'w',castling:{wK:false,wQ:false,bK:false,bQ:false},ep:st.ep||null};}
+/* The engine reads G.variant for its hill/guard branches; puzzles are all
+   'normal', so pin it synchronously and restore (Royal Tactics pattern). */
+function legalFor(st,face){const v=(typeof G!=='undefined'&&G)?G.variant:null;try{if(typeof G!=='undefined'&&G)G.variant='normal';return legalMoves(st,'w',DIE_FOR[face]);}finally{if(typeof G!=='undefined'&&G)G.variant=v;}}
+function solve(puz){const start=pack(puz.pos);const used=new Set();
+ function dfs(st,line){if(line.length>=puz.dice.length)return null;
+  for(let j=0;j<puz.dice.length;j++){if(used.has(j))continue;const ms=legalFor(st,puz.dice[j]);
+   for(const m of ms){const nst=cloneSt(st);applyOnBoard(nst.board,m);const entry={die:j,piece:m.piece,from:coord(m.fr*8+m.fc),to:coord(m.tr*8+m.tc),capture:m.capture||null};used.add(j);
+    if(m.capture==='k'&&!findKing(nst.board,'b'))return line.concat([entry]);
+    const r=dfs(nst,line.concat([entry]));if(r)return r;used.delete(j);}}
+  return null;}
+ return dfs(start,[]);}
+function sanity(puz){const st=pack(puz.pos);const wk=findKing(st.board,'w'),bk=findKing(st.board,'b');let blackCap=false;try{blackCap=pseudoMoves(st,'b',null).some(m=>m.capture==='k');}catch(_){blackCap=true;}return {whiteKing:!!wk,blackKing:!!bk,blackCanCaptureWhiteKing:blackCap};}
+function solveAll(){return PUZZLES.map(p=>({id:p.id,name:p.name,dice:p.dice.slice(),sanity:sanity(p),solution:solve(p)}));}
+function solText(line){if(!line)return '';const L={p:'',n:'N',b:'B',r:'R',q:'Q',k:'K'};return line.map(e=>L[e.piece]+e.from+(e.capture?'\u00D7':'\u2013')+e.to).join(', ');}
+/* ---------- UI ---------- */
+let cur=null,st=null,used=new Set(),active=0,selected=-1,done='',msg='',log=[],undoStack=[],failedAttempts=0,solutionLine=null,showSol=false;
+const dialog=E('dialog');dialog.id='kdDaily';dialog.setAttribute('aria-label','Daily puzzle');
+const head=E('header');const htitle=E('div');htitle.append(E('small','','DAILY PUZZLE · ONE ROLL'),E('h2','',"\uD83E\uDDE9 Mate in One Roll"));const closeBtn=E('button','','Close');closeBtn.type='button';closeBtn.onclick=()=>dialog.close();head.append(htitle,closeBtn);
+const body=E('div','kdd-body');dialog.append(head,body);document.body.append(dialog);
+dialog.addEventListener('close',()=>refreshBadge());
+function btn(txt,fn){const b=E('button','',txt);b.type='button';b.onclick=fn;return b;}
+function reset(){st=pack(cur.pos);used=new Set();active=0;selected=-1;done='';log=[];undoStack=[];showSol=false;msg=solvedToday()?'Already solved today \u2014 replaying for fun. Capture the black king with these three dice.':'Capture the black king this turn \u2014 three dice, any order.';render();}
+function curMoves(){return (active<0||used.has(active)||done)?[]:legalFor(st,cur.dice[active]);}
+function anyMovesLeft(){return cur.dice.some((f,j)=>!used.has(j)&&legalFor(st,f).length>0);}
+function recordSolve(){const t=todayStr();if(prog.lastSolved===t)return;const y=new Date();y.setDate(y.getDate()-1);prog.streak=(prog.lastSolved===ymd(y))?(prog.streak||0)+1:1;prog.totalSolved=(prog.totalSolved||0)+1;prog.lastSolved=t;saveProg();}
+function click(i){if(done)return;const p=st.board[i>>3][i%8];const ms=curMoves();const m=ms.find(x=>x.fr*8+x.fc===selected&&x.tr*8+x.tc===i);
+ if(m){undoStack.push({st:JSON.parse(JSON.stringify(st)),used:[...used],active,log:log.slice()});applyOnBoard(st.board,m);used.add(active);log.push(coord(selected)+'\u2192'+coord(i));selected=-1;
+  if(m.capture==='k'&&!findKing(st.board,'b')){done='win';recordSolve();msg='Solved in '+log.length+(log.length===1?' move':' moves')+'! \uD83D\uDD25 Streak '+effStreak()+' \u00B7 '+prog.totalSolved+' solved all-time.';refreshBadge();}
+  else{const nx=cur.dice.findIndex((_,j)=>!used.has(j));active=nx;if(nx<0||!anyMovesLeft()){done='fail';failedAttempts++;msg='Not this time \u2014 try again.';}else msg='Move recorded. Choose the next die.';}
+  render();return;}
+ if(p&&p.c==='w'&&ms.some(x=>x.fr*8+x.fc===i)){selected=i;msg='Choose a highlighted destination.';}
+ else{selected=-1;msg='That move is not available for the selected die.';}
+ render();}
+function render(){body.replaceChildren();
+ const d=new Date();const dateLine=d.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});
+ body.append(E('h3','',cur.name),E('small','',dateLine+' \u00B7 White to move \u00B7 '+cur.goal));
+ const stats=E('div','kdd-stats');stats.append(E('span','',"\uD83D\uDD25 Streak: "+effStreak()),E('span','',"\u2713 Solved: "+prog.totalSolved),E('span','',solvedToday()?'\u2713 Today: solved':'\u25CB Today: unsolved'));body.append(stats);
+ const dice=E('div','kdd-dice');dice.setAttribute('role','group');dice.setAttribute('aria-label','Puzzle dice');
+ cur.dice.forEach((f,j)=>{const b=btn((used.has(j)?'\u2713 ':'')+f+' \u00B7 '+NAME_FOR[DIE_FOR[f]],()=>{active=j;selected=-1;msg='Select a '+NAME_FOR[DIE_FOR[f]].toLowerCase()+'.';render();});b.disabled=used.has(j)||!!done;b.setAttribute('aria-pressed',String(active===j&&!used.has(j)));b.setAttribute('aria-label','Die '+(j+1)+': '+NAME_FOR[DIE_FOR[f]]+(used.has(j)?', spent':''));dice.append(b);});
+ body.append(dice);
+ const board=E('div','kdd-board');board.setAttribute('role','group');board.setAttribute('aria-label','Daily puzzle chessboard');
+ const targets=curMoves().filter(m=>m.fr*8+m.fc===selected).map(m=>m.tr*8+m.tc);
+ const glyph={k:'\u265A',q:'\u265B',r:'\u265C',b:'\u265D',n:'\u265E',p:'\u265F'};
+ for(let i=0;i<64;i++){const r=i>>3,c=i%8,p=st.board[r][c];const b=btn(p?glyph[p.t]:'',()=>click(i));b.className=((r+c)%2?'dark':'light')+(p?(p.c==='w'?' white':' black'):'')+(selected===i?' chosen':'')+(targets.includes(i)?' target':'');b.dataset.square=coord(i);b.setAttribute('aria-label',coord(i)+(p?' '+(p.c==='w'?'White':'Black')+' '+NAME_FOR[p.t]:' empty')+(targets.includes(i)?' legal target':''));if(c===0||r===7)b.append(E('span','coord',coord(i)));board.append(b);}
+ body.append(board);
+ const status=E('div','kdd-msg',msg);status.dataset.result=done;status.setAttribute('role','status');body.append(status);
+ if(showSol&&solutionLine)body.append(E('div','kdd-sol','Solution: '+solText(solutionLine)));
+ const actions=E('div','kdd-nav');
+ const undo=btn('Undo move',()=>{const prev=undoStack.pop();if(!prev)return;st=prev.st;used=new Set(prev.used);active=prev.active;log=prev.log;selected=-1;done='';msg='Move undone. Try another sequence.';render();});undo.disabled=!undoStack.length||done==='win';
+ actions.append(btn('Hint',()=>{msg=cur.hint;render();}),undo,btn('Retry',()=>reset()));
+ if(failedAttempts>0&&done!=='win'){const sol=btn('Show solution',()=>{showSol=true;render();});actions.append(sol);}
+ body.append(actions,E('p','kdd-note','One new puzzle every day \u2014 everyone gets the same one. Puzzles are just for fun: they never touch your account, campaign or ranked games. Any legal winning line counts.'));
+}
+function open(){cur=PUZZLES[todayIndex()];failedAttempts=0;solutionLine=solve(cur);reset();if(!dialog.open)dialog.showModal();}
+/* ---------- menu button ---------- */
+const launch=E('button','kdd-open');launch.id='kdd-open';launch.type='button';launch.onclick=()=>open();
+const word=E('span');word.append(E('b','',"\uD83E\uDDE9 Daily Puzzle"),E('small','','Mate in One Roll \u00B7 a new one every day'));
+const badge=E('span','kdd-badge');badge.id='kddBadge';
+launch.append(E('span','kdd-emblem','\uD83E\uDDE9'),word,badge,E('span','kdd-arrow','\u203A'));
+function refreshBadge(){badge.classList.toggle('on',!solvedToday());}
+const anchor=document.getElementById('kdi25-open')||document.getElementById('kdi10-open')||document.getElementById('kdQsBtn');
+if(anchor)anchor.after(launch);else document.querySelector('#mainMenu .g-opts')?.append(launch);
+refreshBadge();
+window.KD_DAILY={open,close:()=>dialog.close(),puzzles:()=>JSON.parse(JSON.stringify(PUZZLES)),todayIndex,solveAll,progress:()=>JSON.parse(JSON.stringify(prog)),state:()=>({done,used:[...used],log:log.slice(),failedAttempts})};
+})();
+</script>
+
+<script id="kd-rivalry">
+(function(){
+'use strict';
+/* Kings & Dice — RIVALRY CARDS (kd-rivalry, 2026-12-05)
+   Head-to-head records against individual opponents, kept ONLY on
+   this device (localStorage kd-rivalry-v1). Honest v1 scope: it
+   counts online matches played on this device from now on — server
+   rooms and Friend (P2P) rooms — keyed by the opponent's in-match
+   name, which for account holders is their account display name
+   (registration defaults it to the username, so it lines up with the
+   Friends list). Nothing is sent to the server; there is no
+   server-side tracking.
+   Recording hooks recordSessionResult — the once-per-finished-match
+   choke point showGameOver calls (guarded there by G.resultRecorded)
+   — and filters hard: live mode only, a real named opponent, no
+   abandoned games, no spectating, no 2v2 Alliance, never yourself.
+   A resign or disconnect-forfeit win counts, like any other finish.
+   Display lives inside the Friends panel without editing kd-friends:
+   a MutationObserver augments the panel after each render — a
+   Head-to-head section in the compare view and a small rivalry line
+   on friend rows. All augmentation is best-effort and fails silent. */
+var KEY = 'kd-rivalry-v1';
+var PLACEHOLDERS = { 'friend':1, 'opponent':1, 'guest':1, 'guest player':1, 'you':1, 'player':1, 'unknown':1, 'rival':1 };
+
+function load(){
+  try {
+    var v = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (v && typeof v === 'object' && v.byUser && typeof v.byUser === 'object') return { byUser: v.byUser };
+  } catch (e) {}
+  return { byUser: {} };
+}
+var store = load();
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} }
+function norm(name){ return String(name == null ? '' : name).trim().toLowerCase(); }
+
+/* Dedupe — one match = one record. The end path can fire twice (a
+   finale-queued modal flush, a state re-apply), so record() drops a
+   repeat of the same per-match token inside 15 s. The token is
+   PMSTAT.matchId (the game's own per-match counter) + room code +
+   opponent + result; two genuinely different matches cannot share
+   it inside the window. */
+var lastKey = '', lastAt = 0;
+function matchToken(){
+  var t = '';
+  try { if (typeof PMSTAT !== 'undefined' && PMSTAT) t = 'm' + PMSTAT.matchId; } catch (e) {}
+  try {
+    if (typeof SRV !== 'undefined' && SRV && SRV.active && SRV.roomCode) t += '|' + SRV.roomCode;
+    else if (typeof LIVE !== 'undefined' && LIVE && LIVE.code) t += '|' + LIVE.code;
+  } catch (e) {}
+  return t;
+}
+function isDup(key){
+  var now = Date.now();
+  if (key && key === lastKey && now - lastAt < 15000) return true;
+  lastKey = key; lastAt = now; return false;
+}
+
+function record(name, res){
+  var key = norm(name);
+  if (!key || key.length < 2 || PLACEHOLDERS[key]) return false;
+  if (res !== 'W' && res !== 'L' && res !== 'D') return false;
+  if (isDup(matchToken() + '|' + key + '|' + res)) return false;
+  var r = store.byUser[key] || { w: 0, l: 0, d: 0, last: null, lastAt: 0 };
+  if (res === 'W') r.w++; else if (res === 'L') r.l++; else r.d++;
+  r.last = res; r.lastAt = Date.now();
+  store.byUser[key] = r;
+  save();
+  return true;
+}
+function get(name){
+  var r = store.byUser[norm(name)];
+  return r ? { w: r.w, l: r.l, d: r.d, last: r.last, lastAt: r.lastAt } : null;
+}
+function all(){
+  var out = {};
+  for (var k in store.byUser) out[k] = get(k);
+  return out;
+}
+
+/* ---------- recording: which opponent, which result ---------- */
+function opponentName(){
+  try {
+    if (typeof G === 'undefined' || !G) return '';
+    var mc = G.myColor;
+    if (mc !== 'w' && mc !== 'b') return '';
+    var oc = mc === 'w' ? 'b' : 'w';
+    var nm = '';
+    if (typeof SRV !== 'undefined' && SRV && SRV.active && SRV.lastState && SRV.lastState.players && SRV.lastState.players[oc]) nm = SRV.lastState.players[oc].name || '';
+    if (!nm && G.names) nm = G.names[oc] || '';
+    return String(nm || '').trim();
+  } catch (e) { return ''; }
+}
+function myNameKey(){
+  try {
+    if (typeof acctSignedIn === 'function' && acctSignedIn() && typeof ACCT !== 'undefined' && ACCT && ACCT.account) return norm(ACCT.account.username);
+    if (typeof G !== 'undefined' && G && G.names && (G.myColor === 'w' || G.myColor === 'b')) return norm(G.names[G.myColor]);
+  } catch (e) {}
+  return '';
+}
+function onMatchEnd(){
+  try {
+    if (typeof G === 'undefined' || !G || !G.over || G.resultRecorded) return;
+    if (G.mode !== 'live') return;                       // AI, local 2P, turn-code/link: never
+    if (typeof SPEC !== 'undefined' && SPEC && SPEC.active) return;   // spectating someone else's game
+    if (typeof ALLY !== 'undefined' && ALLY && ALLY.inMatch) return;  // 2v2 Alliance seats
+    if (G.myColor !== 'w' && G.myColor !== 'b') return;
+    // an abandoned server game (both sides disconnected) is not a result
+    if (typeof SRV !== 'undefined' && SRV && SRV.active && SRV.lastState && SRV.lastState.result && SRV.lastState.result.outcome === 'abandoned') return;
+    var res = null;
+    if (G.winner === 'draw') res = 'D';
+    else if (G.winner === G.myColor) res = 'W';
+    else if (G.winner === (G.myColor === 'w' ? 'b' : 'w')) res = 'L';
+    if (!res) return;
+    var nm = opponentName();
+    if (!nm) return;
+    if (norm(nm) === myNameKey()) return;                // never against yourself
+    record(nm, res);
+  } catch (e) {}
+}
+if (typeof recordSessionResult === 'function'){
+  var _kdRivPrevResult = recordSessionResult;
+  recordSessionResult = function(){
+    try { onMatchEnd(); } catch (e) {}
+    return _kdRivPrevResult.apply(this, arguments);
+  };
+}
+
+/* ---------- display: Friends panel augmentation ---------- */
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+var LAST_WORD = { W: 'Won', L: 'Lost', D: 'Drawn' };
+function leaderSuffix(r){
+  if (r.w > r.l) return ' to you';
+  if (r.l > r.w) return ' to them';
+  return ' · level';
+}
+function augmentList(body){
+  var btns = body.querySelectorAll('[data-kdf-compare]');
+  for (var i = 0; i < btns.length; i++){
+    var row = btns[i].closest ? btns[i].closest('.kdf-row') : null;
+    if (!row || row.getAttribute('data-kdf-rivalry') === '1') continue;
+    row.setAttribute('data-kdf-rivalry', '1');
+    var rec = get(btns[i].getAttribute('data-kdf-compare'));
+    if (!rec) continue;
+    var small = row.querySelector('.kdf-who small');
+    if (!small) continue;
+    var span = document.createElement('span');
+    span.className = 'kdf-rivalry-line';
+    span.textContent = 'Rivalry: ' + rec.w + '–' + rec.l + leaderSuffix(rec);
+    small.appendChild(document.createElement('br'));
+    small.appendChild(span);
+  }
+}
+function augmentCompare(body){
+  var head = body.querySelector('.kdf-cmp-head');
+  if (!head || body.querySelector('.kdf-rivalry-box') || body.querySelector('.kdf-rivalry-none')) return;
+  var vsB = body.querySelector('.kdf-vs b');
+  if (!vsB) return;
+  var friend = '';
+  var txt = vsB.textContent || '';
+  try {
+    var st = (window.KDFriends && KDFriends._state && KDFriends._state()) || null;
+    var me = st && st.me && st.me.username ? String(st.me.username) : '';
+    if (me && txt.indexOf(me + ' vs ') === 0) friend = txt.slice(me.length + 4);
+    else { var p = txt.split(' vs '); friend = p.length > 1 ? p.slice(1).join(' vs ') : ''; }
+  } catch (e) {}
+  friend = String(friend || '').trim();
+  if (!friend) return;
+  var rec = get(friend);
+  var frag = document.createElement('div');
+  if (rec){
+    var sub = '';
+    if (rec.d) sub += rec.d + ' drawn · ';
+    sub += 'Last match: ' + (LAST_WORD[rec.last] || '—');
+    frag.innerHTML = '<div class="kdf-sec">Head-to-head</div>' +
+      '<div class="kdf-rivalry-box"><div class="kdf-rivalry-score">You <b>' + rec.w + ' — ' + rec.l + '</b> ' + esc(friend) + '</div>' +
+      '<div class="kdf-rivalry-sub">' + esc(sub) + '</div></div>';
+  } else {
+    frag.innerHTML = '<div class="kdf-sec">Head-to-head</div>' +
+      '<p class="kdf-empty kdf-rivalry-none">No matches yet — play a game to start the rivalry.</p>';
+  }
+  head.after(frag);
+}
+var augmenting = false;
+function augment(){
+  if (augmenting) return;
+  var body = document.getElementById('kdfBody');
+  if (!body) return;
+  augmenting = true;
+  try { augmentList(body); augmentCompare(body); } catch (e) {}
+  augmenting = false;
+}
+var bootTries = 0;
+var bootTimer = setInterval(function(){
+  bootTries++;
+  var body = document.getElementById('kdfBody');
+  if (body){
+    clearInterval(bootTimer);
+    try {
+      var mo = new MutationObserver(function(){ augment(); });
+      mo.observe(body, { childList: true, subtree: true });
+    } catch (e) {}
+    augment();
+  } else if (bootTries > 60) clearInterval(bootTimer);
+}, 500);
+
+window.KD_RIVALRY = { record: record, get: get, all: all };
+})();
+</script>
+<style id="kd-calmshare-css">
+/* Reduced motion (kd-calmshare): when the kd-calm class is on <html>,
+   every CSS animation and transition in the game is switched off with
+   !important — decorative motion (menu pulses, glows, roll cinematics,
+   combo flourishes, modal fades) stops, while state changes still land
+   instantly because nothing is left mid-fade. The confetti burst is
+   hidden outright rather than frozen mid-burst. */
+html.kd-calm{scroll-behavior:auto!important;}
+html.kd-calm *,html.kd-calm *::before,html.kd-calm *::after{
+  animation:none!important;
+  transition:none!important;
+}
+html.kd-calm .burst{display:none!important;}
+/* Share result button on the game-over modal. */
+.kd-share-btn{
+  display:block;margin:12px auto 2px;padding:12px 22px;
+  background:linear-gradient(180deg,#f6d776,#d4a017);
+  color:#231a02;border:none;border-radius:12px;
+  font-size:16px;font-weight:800;letter-spacing:.02em;cursor:pointer;
+  box-shadow:0 6px 18px rgba(0,0,0,.35);
+}
+.kd-share-btn:active{transform:translateY(1px);}
+</style>
+<script id="kd-calmshare">
+/* Calm + Share (2026-12-05): two independent extras in one additive layer.
+   1) Reduced motion — a Settings toggle (key "kd-reduced-motion") that
+      puts the class "kd-calm" on <html>; the CSS above then suppresses
+      the game's decorative animations/transitions. Default on first run
+      follows the device's prefers-reduced-motion, then persists.
+   2) Share result — a button on the game-over modal that renders a
+      1200x630 result card (canvas) from the finished match's real facts
+      and shares it via navigator.share (files) or downloads the PNG.
+   Neither piece touches gameplay, saves or the server. */
+(function(){
+  'use strict';
+
+  /* ---------------- 1) Reduced motion ---------------- */
+  var KEY = 'kd-reduced-motion';
+  function stored(){
+    try{ var v = localStorage.getItem(KEY); return (v === 'on' || v === 'off') ? v : null; }
+    catch(e){ return null; }
+  }
+  function on(){
+    var v = stored();
+    if (v) return v === 'on';
+    try{ return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }
+    catch(e){ return false; }
+  }
+  window.KD_CALM = { on: on };
+  function apply(){
+    document.documentElement.classList.toggle('kd-calm', on());
+  }
+  function setOn(v){
+    try{ localStorage.setItem(KEY, v ? 'on' : 'off'); }catch(e){}
+    apply(); syncRow();
+  }
+  var rowControls = null;
+  function syncRow(){
+    if (!rowControls) return;
+    var v = on() ? 'on' : 'off';
+    rowControls.querySelectorAll('button').forEach(function(b){
+      b.setAttribute('aria-pressed', String(b.dataset.value === v));
+    });
+  }
+  function buildRow(){
+    var panel = document.querySelector('#panelSettings .sheetcard');
+    if (!panel || document.getElementById('kdCalmRow')) return;
+    /* First run with nothing stored: persist the derived default so a
+       later OS-level change does not silently flip the player's choice. */
+    if (!stored()){ try{ localStorage.setItem(KEY, on() ? 'on' : 'off'); }catch(e){} }
+    var row = document.createElement('div');
+    row.className = 'setrow'; row.id = 'kdCalmRow';
+    var title = document.createElement('span');
+    title.className = 'setlabel'; title.textContent = 'Reduced motion';
+    var controls = document.createElement('div');
+    controls.className = 'kdi18-options';
+    controls.setAttribute('role', 'group');
+    controls.setAttribute('aria-label', 'Reduced motion');
+    [['on','On'],['off','Off']].forEach(function(pair){
+      var b = document.createElement('button');
+      b.type = 'button'; b.textContent = pair[1]; b.dataset.value = pair[0];
+      b.onclick = function(){ setOn(pair[0] === 'on'); };
+      controls.appendChild(b);
+    });
+    var note = document.createElement('p');
+    note.className = 'panelnote';
+    note.textContent = 'Calms the game down: menu pulses, glows, roll cinematics and other decorative animation switch off. Moves and results still appear instantly.';
+    row.appendChild(title); row.appendChild(controls); row.appendChild(note);
+    panel.appendChild(row);
+    rowControls = controls;
+    syncRow();
+  }
+  apply();
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function(){ apply(); buildRow(); });
+  else buildRow();
+
+  /* ---------------- 2) Share result ---------------- */
+  var lastTitle = '', lastMsg = '';
+  function cap(s){ return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; }
+  function resultText(){
+    var parts = [];
+    var head = 'Draw';
+    try{
+      if (typeof G === 'undefined' || !G) return { head: head, line: head, parts: parts };
+      var winner = G.winner;
+      if (winner === 'w' || winner === 'b'){
+        if (G.mode === 'ai'){
+          var localCol = (typeof opp === 'function') ? opp(G.aiColor || 'b') : 'w';
+          head = (winner === localCol) ? 'Victory vs Computer' : 'Defeat vs Computer';
+        } else {
+          var wn = (typeof playerName === 'function') ? playerName(winner) : '';
+          var ln = (typeof playerName === 'function' && typeof opp === 'function') ? playerName(opp(winner)) : '';
+          head = (wn && ln) ? (wn + ' beat ' + ln) : 'Victory';
+        }
+        if (G.hillWin) parts.push('Took the hill');
+        else if (G.variant === 'guard') parts.push('Checkmate');
+        else parts.push('King captured');
+      } else if (G.mode === 'ai'){
+        head = 'Draw vs Computer';
+      }
+      if (G.mode === 'ai' && G.aiDifficulty) parts.push(cap(String(G.aiDifficulty)));
+      if (G.variant && G.variant !== 'normal' && typeof VARIANT_LABELS !== 'undefined' && VARIANT_LABELS[G.variant]) parts.push(VARIANT_LABELS[G.variant]);
+      var turns = 0;
+      if (G.log && G.log.length) turns += G.log.length;
+      if (G.turnLog && G.turnLog.length) turns += 1;
+      if (turns > 0) parts.push(turns + (turns === 1 ? ' turn' : ' turns'));
+    }catch(e){}
+    return { head: head, parts: parts, line: [head].concat(parts).join(' · ') };
+  }
+  function buildCard(){
+    var rt = resultText();
+    var canvas = document.createElement('canvas');
+    canvas.width = 1200; canvas.height = 630;
+    var ctx = canvas.getContext('2d');
+    /* Deep navy field with a soft gold glow, matching the app icon. */
+    var grad = ctx.createLinearGradient(0, 0, 0, 630);
+    grad.addColorStop(0, '#0a0f1e'); grad.addColorStop(1, '#05070f');
+    ctx.fillStyle = grad; ctx.fillRect(0, 0, 1200, 630);
+    var glow = ctx.createRadialGradient(600, 190, 40, 600, 190, 430);
+    glow.addColorStop(0, 'rgba(246,215,118,0.20)'); glow.addColorStop(1, 'rgba(246,215,118,0)');
+    ctx.fillStyle = glow; ctx.fillRect(0, 0, 1200, 630);
+    /* Gold double rim. */
+    ctx.strokeStyle = '#d4a017'; ctx.lineWidth = 6; ctx.strokeRect(26, 26, 1148, 578);
+    ctx.strokeStyle = 'rgba(246,215,118,0.45)'; ctx.lineWidth = 2; ctx.strokeRect(44, 44, 1112, 542);
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    /* King glyph. */
+    ctx.save();
+    ctx.shadowColor = 'rgba(246,215,118,0.65)'; ctx.shadowBlur = 34;
+    ctx.fillStyle = '#f6d776';
+    ctx.font = '190px Georgia, "Times New Roman", serif';
+    ctx.fillText('♚', 600, 178);
+    ctx.restore();
+    /* Title. */
+    try{ ctx.letterSpacing = '8px'; }catch(e){}
+    ctx.fillStyle = '#f7f2df';
+    ctx.font = '700 60px Cinzel, Georgia, serif';
+    ctx.fillText('KINGS & DICE', 600, 322);
+    try{ ctx.letterSpacing = '0px'; }catch(e){}
+    /* Gold divider. */
+    ctx.fillStyle = '#d4a017'; ctx.fillRect(480, 366, 240, 3);
+    /* The game's own result title (e.g. "King Killed!"), when known. */
+    var y = 424;
+    if (lastTitle){
+      ctx.fillStyle = '#b9ac7f';
+      ctx.font = '600 30px Georgia, serif';
+      ctx.fillText(lastTitle, 600, y);
+      y += 56;
+    }
+    /* Result line, shrunk to fit. */
+    var size = 44;
+    ctx.fillStyle = '#f7f2df';
+    do {
+      ctx.font = '700 ' + size + 'px Georgia, serif';
+      if (ctx.measureText(rt.line).width <= 1060 || size <= 24) break;
+      size -= 2;
+    } while (true);
+    ctx.fillText(rt.line, 600, y);
+    /* Footer. */
+    ctx.fillStyle = '#b9ac7f';
+    ctx.font = '26px Georgia, serif';
+    ctx.fillText('ranagames.github.io', 600, 556);
+    return { canvas: canvas, text: rt.line };
+  }
+  window.KD_SHARE = { buildCard: buildCard };
+  function shareClick(){
+    try{
+      var built = buildCard();
+      var line = built.text;
+      built.canvas.toBlob(function(blob){
+        try{
+          if (!blob) return;
+          var file = null;
+          try{ file = new File([blob], 'kings-and-dice-result.png', { type: 'image/png' }); }catch(e){}
+          if (file && navigator.canShare && navigator.share){
+            var payload = { files: [file] };
+            if (navigator.canShare(payload)){
+              navigator.share({ files: [file], title: 'Kings & Dice', text: line }).catch(function(){});
+              return;
+            }
+          }
+          var url = URL.createObjectURL(blob);
+          var a = document.createElement('a');
+          a.href = url; a.download = 'kings-and-dice-result.png';
+          document.body.appendChild(a); a.click();
+          setTimeout(function(){
+            try{ URL.revokeObjectURL(url); a.remove(); }catch(e){}
+          }, 4000);
+        }catch(e){}
+      }, 'image/png');
+    }catch(e){}
+  }
+  function addShareButton(){
+    try{
+      if (typeof G === 'undefined' || !G || !G.over) return;
+      if (!(G.winner === 'w' || G.winner === 'b' || G.winner === 'draw')) return;
+      var ov = document.getElementById('overlay');
+      var box = document.getElementById('modalBox');
+      if (!ov || !box || !ov.classList.contains('on')) return;
+      if (document.getElementById('kdShareBtn')) return;
+      var b = document.createElement('button');
+      b.type = 'button'; b.id = 'kdShareBtn'; b.className = 'kd-share-btn';
+      b.textContent = '📤 Share result';
+      b.addEventListener('click', shareClick);
+      box.appendChild(b);
+    }catch(e){}
+  }
+  if (typeof showGameOver === 'function'){
+    var _kdCsShowGameOver = showGameOver;
+    showGameOver = function(title, msg){
+      lastTitle = title || ''; lastMsg = msg || '';
+      var r = _kdCsShowGameOver.apply(this, arguments);
+      addShareButton();
+      return r;
+    };
+  }
+})();
+</script>
 </body>
 </html>
