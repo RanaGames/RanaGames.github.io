@@ -29385,5 +29385,29 @@ body.kd-pure-on #kdrBtn{display:none!important}
 })();
 </script>
 
+<script id="kd-discord">
+(function(){
+  'use strict';
+  /* \u03a3\u03ba\u03ac\u03ba\u03b9 \u03bc\u03b5 \u0396\u03ac\u03c1\u03b9\u03b1 — DISCORD BUTTON (kd-discord, 2026-12-06). */
+  var URL = 'https://discord.gg/F8m2fvQep';
+  function build(){
+    if (document.getElementById('kd-discord-open')) return;
+    var btn = document.createElement('button');
+    btn.type = 'button'; btn.id = 'kd-discord-open'; btn.className = 'kdi25-training';
+    btn.innerHTML = '<span class="kdi25-emblem" aria-hidden="true">\uD83D\uDCAC</span>' +
+      '<span class="kdi25-word"><b>\u039a\u03bf\u03b9\u03bd\u03cc\u03c4\u03b7\u03c4\u03b1 Discord</b><small>\u0392\u03c1\u03b5\u03c2 \u03c0\u03b1\u03af\u03ba\u03c4\u03b5\u03c2 \u00B7 \u03bc\u03c0\u03b5\u03c2 \u03c3\u03c4\u03b7\u03bd \u03c0\u03b1\u03c1\u03ad\u03b1</small></span>' +
+      '<span class="kdi25-arrow" aria-hidden="true">\u203A</span>';
+    btn.addEventListener('click', function(){ window.open(URL, '_blank', 'noopener'); });
+    var anchor = document.getElementById('kdf-open') || document.getElementById('kdi25-open') || document.getElementById('kdi10-open');
+    if (anchor && anchor.parentNode) anchor.after(btn);
+    else {
+      var menu = document.querySelector('#mainMenu .g-opts') || document.body;
+      menu.appendChild(btn);
+    }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build);
+  else build();
+})();
+</script>
 </body>
 </html>
