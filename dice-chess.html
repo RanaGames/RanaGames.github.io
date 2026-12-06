@@ -29385,5 +29385,31 @@ body.kd-pure-on #kdrBtn{display:none!important}
 })();
 </script>
 
+<script id="kd-discord">
+(function(){
+  'use strict';
+  /* Kings & Dice — DISCORD BUTTON (kd-discord, 2026-12-06). Menu launch
+     button in the same style as Royal Tactics / Friends; opens the
+     community server invite in a new tab. Presentation only. */
+  var URL = 'https://discord.gg/F8m2fvQep';
+  function build(){
+    if (document.getElementById('kd-discord-open')) return;
+    var btn = document.createElement('button');
+    btn.type = 'button'; btn.id = 'kd-discord-open'; btn.className = 'kdi25-training';
+    btn.innerHTML = '<span class="kdi25-emblem" aria-hidden="true">\uD83D\uDCAC</span>' +
+      '<span class="kdi25-word"><b>Discord Community</b><small>Find players \u00B7 game night Fridays 7\u20139 pm</small></span>' +
+      '<span class="kdi25-arrow" aria-hidden="true">\u203A</span>';
+    btn.addEventListener('click', function(){ window.open(URL, '_blank', 'noopener'); });
+    var anchor = document.getElementById('kdf-open') || document.getElementById('kdi25-open') || document.getElementById('kdi10-open');
+    if (anchor && anchor.parentNode) anchor.after(btn);
+    else {
+      var menu = document.querySelector('#mainMenu .g-opts') || document.body;
+      menu.appendChild(btn);
+    }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build);
+  else build();
+})();
+</script>
 </body>
 </html>
