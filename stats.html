@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kings &amp; Dice — Stats</title>
+<style>
+  body{margin:0;background:#0b1226;color:#e8e4d8;font-family:Georgia,'Times New Roman',serif;padding:20px 14px 48px}
+  h1{font-size:22px;color:#e8c15a;margin:4px 0 2px;letter-spacing:.02em}
+  .sub{opacity:.7;font-size:13px;margin-bottom:18px}
+  .card{background:#121c3a;border:1px solid rgba(232,193,90,.35);border-radius:12px;padding:16px;margin:14px 0}
+  label{font-size:13px;opacity:.85;display:block;margin-bottom:6px}
+  input{width:100%;box-sizing:border-box;padding:12px;border-radius:8px;border:1px solid rgba(232,193,90,.4);
+        background:#0b1226;color:#e8e4d8;font-size:15px}
+  button{margin-top:12px;width:100%;padding:13px;border:0;border-radius:8px;background:#e8c15a;color:#14100a;
+         font-size:16px;font-weight:700;font-family:inherit;cursor:pointer}
+  .err{color:#ff9d8a;font-size:14px;margin-top:10px;min-height:18px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}
+  .stat{background:#0b1226;border:1px solid rgba(232,193,90,.25);border-radius:10px;padding:12px;text-align:center}
+  .stat b{display:block;font-size:26px;color:#e8c15a}
+  .stat span{font-size:12px;opacity:.75;text-transform:uppercase;letter-spacing:.06em}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{padding:6px 4px;text-align:right;border-bottom:1px solid rgba(232,193,90,.15)}
+  th:first-child,td:first-child{text-align:left}
+  th{color:#e8c15a;font-weight:700}
+  h2{font-size:16px;color:#e8c15a;margin:4px 0 10px}
+  .bd{font-size:13px;line-height:1.9}
+  .bd b{color:#e8c15a}
+</style>
+</head>
+<body>
+<h1>♟️ Kings &amp; Dice — Stats</h1>
+<div class="sub">Anonymous daily counters from your own server. Last 30 days.</div>
+
+<div class="card" id="gate">
+  <label for="tok">Admin token (the one set on Render — stored only on this device)</label>
+  <input id="tok" type="password" autocomplete="off" placeholder="Paste token">
+  <button id="go">View stats</button>
+  <div class="err" id="err"></div>
+</div>
+
+<div id="out" hidden>
+  <div class="card"><h2>Totals — last 30 days</h2><div class="grid" id="totals"></div></div>
+  <div class="card"><h2>Breakdown</h2><div class="bd" id="breakdown"></div></div>
+  <div class="card"><h2>By day</h2><div style="overflow-x:auto"><table id="days"></table></div></div>
+</div>
+
+<script>
+(function(){
+  var API='https://kings-and-dice-server.onrender.com/stats/summary';
+  var tok=document.getElementById('tok'), err=document.getElementById('err');
+  tok.value=localStorage.getItem('kd-stats-token')||'';
+  var LABELS={visit:'Visits',game_start:'Games started',game_end:'Games finished',
+    campaign_start:'Campaign starts',campaign_win:'Campaign wins',daily_solve:'Daily solves',share:'Shares'};
+  function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+  function fmt(n){return Number(n||0).toLocaleString('en-CA')}
+  function render(d){
+    var totals=(d&&d.totals)||{}, days=(d&&d.days)||[];
+    var t=totals.total||{};
+    document.getElementById('totals').innerHTML=Object.keys(LABELS).map(function(k){
+      return '<div class="stat"><b>'+fmt(t[k])+'</b><span>'+LABELS[k]+'</span></div>';
+    }).join('');
+    var bd=[];
+    ['lang','mode','variant','difficulty','result'].forEach(function(dim){
+      var m=totals[dim]; if(!m) return;
+      var parts=Object.keys(m).map(function(k){
+        var sum=Object.keys(m[k]).reduce(function(a,e){return a+(m[k][e]||0)},0);
+        return esc(k)+': <b>'+fmt(sum)+'</b>';
+      });
+      if(parts.length) bd.push('<div>'+dim+': '+parts.join(' · ')+'</div>');
+    });
+    document.getElementById('breakdown').innerHTML=bd.join('')||'No data yet.';
+    var head='<tr><th>Day</th>'+Object.keys(LABELS).map(function(k){return '<th>'+LABELS[k]+'</th>'}).join('')+'</tr>';
+    var rows=days.slice().reverse().map(function(day){
+      var c=day.total||{};
+      return '<tr><td>'+esc(day.date||day.day||'')+'</td>'+Object.keys(LABELS).map(function(k){
+        return '<td>'+fmt(c[k])+'</td>'}).join('')+'</tr>';
+    }).join('');
+    document.getElementById('days').innerHTML=head+rows;
+    document.getElementById('out').hidden=false;
+  }
+  function load(){
+    err.textContent='';
+    var token=tok.value.trim();
+    if(!token){err.textContent='Paste your admin token first.';return}
+    localStorage.setItem('kd-stats-token',token);
+    fetch(API,{headers:{'x-admin-token':token}}).then(function(r){
+      if(r.status===401) throw new Error('unauthorized');
+      if(!r.ok) throw new Error('http '+r.status);
+      return r.json();
+    }).then(render).catch(function(e){
+      err.textContent = e.message==='unauthorized'
+        ? 'Not authorized — either the token is wrong, or KD_ADMIN_TOKEN is not set on Render yet.'
+        : 'Could not reach the server ('+e.message+'). Is it awake? Try again in a moment.';
+    });
+  }
+  document.getElementById('go').addEventListener('click',load);
+  if(tok.value) load();
+})();
+</script>
+</body>
+</html>
