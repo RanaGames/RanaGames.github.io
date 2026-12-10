@@ -19,11 +19,11 @@ body.title-open{background:#05070f;overflow:hidden;} #titleScreen .ts-inner{opac
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-title" content="Kings &amp; Dice" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="apple-touch-icon.png" />
-<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png" />
-<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
-<link rel="icon" type="image/png" sizes="512x512" href="icon-512.png" />
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
+<link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800;900&family=Cinzel+Decorative:wght@700;900&display=swap" rel="stylesheet" />
@@ -3281,6 +3281,50 @@ body.kdr-armed .die[data-dstate="available"],body.kdr-armed .die[data-dstate="st
 .kdf-rivalry-score{font-size:16px;color:#e8ecf4}
 .kdf-rivalry-score b{color:#d8b46a;font-size:20px;padding:0 2px}
 .kdf-rivalry-sub{color:#8fa3c4;font-size:12.5px;margin-top:3px}
+</style>
+<style id="kd-nologo">
+body.show-menu #mainMenu .menu-hero{
+  height:0!important;min-height:0!important;
+  margin:0!important;padding:0!important;
+  border:0!important;border-radius:0!important;
+  background:none!important;box-shadow:none!important;
+  overflow:hidden!important;
+}
+body.show-menu #mainMenu .menu-hero::before,
+body.show-menu #mainMenu .menu-hero::after{
+  content:none!important;display:none!important;background-image:none!important;
+}
+body.show-menu #mainMenu .menu-hero .kdi-build{display:none!important;}
+</style>
+<style id="kd-pure-nocounter-css">
+body.kd-pure-on #kdi-turn{display:none!important}
+</style>
+<style id="kd-version-css">
+#kd-version-banner{display:flex;align-items:center;gap:8px;margin:8px 10px 2px;padding:9px 12px;border:1px solid #bc9a57;border-radius:11px;background:linear-gradient(120deg,#2a2113,#172437);color:#fff3da;font:inherit;font-size:13.5px;font-weight:600;cursor:pointer;box-shadow:0 4px 12px #0004;-webkit-tap-highlight-color:transparent}
+#kd-version-banner .kdv-txt{flex:1;text-align:left}
+#kd-version-banner .kdv-txt small{display:block;font-weight:400;font-size:11px;color:#bfcbdc;margin-top:1px}
+#kd-version-banner .kdv-x{flex:none;width:26px;height:26px;display:grid;place-items:center;border:1px solid #94744480;border-radius:8px;background:#102037;color:#e5bd6e;font-size:13px;line-height:1;cursor:pointer;padding:0}
+@media (prefers-reduced-motion:no-preference){#kd-version-banner{animation:kdv-in .35s ease both}@keyframes kdv-in{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}}
+</style>
+<style id="kd-share-daily-css">
+#kdShareDailyBtn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:46px;margin:10px 0 2px;padding:10px 13px;border:1px solid #bc9a57;border-radius:12px;background:linear-gradient(120deg,#2a2113,#172437);color:#fff3da;font:inherit;font-size:15px;font-weight:700;cursor:pointer;box-shadow:0 4px 12px #0004;-webkit-tap-highlight-color:transparent}
+#kdShareDailyBtn:active{transform:translateY(1px)}
+</style>
+<style id="kd-elo-css">
+  .kd-elo-note{font-size:12px;line-height:1.45;opacity:.75;margin-top:4px}
+  .kd-elo-badge{display:inline-block;padding:1px 7px;border-radius:999px;
+    border:1px solid rgba(232,193,90,.55);color:#e8c15a;font-size:11px;
+    font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+</style>
+<style id="kd-offline-css">
+#kdOfflinePill{position:fixed;left:50%;transform:translateX(-50%);
+  top:calc(env(safe-area-inset-top,0px) + 8px);z-index:99999;
+  background:rgba(10,14,28,.92);color:#e8e2d0;border:1px solid rgba(212,175,55,.55);
+  border-radius:999px;padding:5px 14px;font:600 12.5px/1.3 system-ui,sans-serif;
+  letter-spacing:.02em;pointer-events:none;opacity:0;transition:opacity .35s ease;
+  white-space:nowrap;max-width:92vw}
+#kdOfflinePill.kd-show{opacity:1}
+@media (prefers-reduced-motion:reduce){#kdOfflinePill{transition:none}}
 </style>
 </head>
 <style id="kd-playflow">
@@ -23397,7 +23441,7 @@ body.board-fs-active #boardFsExitFloat{display:block;position:fixed;top:auto;bot
     swRegPromise = new Promise(function(resolve){
       try{
         if (!("serviceWorker" in navigator) || location.protocol !== "https:"){ resolve(null); return; }
-        navigator.serviceWorker.register("sw.js").then(function(reg){ resolve(reg); }, function(){ resolve(null); });
+        navigator.serviceWorker.register("/sw.js").then(function(reg){ resolve(reg); }, function(){ resolve(null); });
       }catch(e){ resolve(null); }
     });
     return swRegPromise;
@@ -29407,6 +29451,496 @@ body.kd-pure-on #kdrBtn{display:none!important}
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build);
   else build();
+})();
+</script>
+<script id="kd-version">
+(function(){
+  'use strict';
+  /* Kings & Dice — VERSION BANNER (kd-version, 2026-12-10).
+     Cached copies and the old APK keep running old builds. This layer
+     compares the build stamp baked in at splice time against /version.json
+     (fetched no-store) and, on mismatch, pins a slim dismissible banner to
+     the top of the main menu: tap = reload. Silent offline / on any fetch
+     failure. The banner lives INSIDE #mainMenu, so it can never appear
+     mid-match; a check that lands during a match simply waits on the menu.
+     Presentation only — no game state is read or touched. */
+  var STAMP = 'v2026.12.10';
+  window.KD_BUILD_STAMP = STAMP;
+  var lastCheck = 0, checking = false;
+
+  function dismissedBuild(){
+    try { return sessionStorage.getItem('kd-version-dismissed') || ''; } catch(_){ return ''; }
+  }
+  function menuEl(){ return document.getElementById('mainMenu'); }
+
+  function showBanner(remote){
+    if (remote && remote === dismissedBuild()) return;
+    var menu = menuEl();
+    if (!menu) return;
+    var old = document.getElementById('kd-version-banner');
+    if (old) old.remove();
+    var bar = document.createElement('div');
+    bar.id = 'kd-version-banner';
+    bar.setAttribute('role','button');
+    bar.setAttribute('aria-label','Νέα έκδοση διαθέσιμη. Πάτα για ανανέωση.');
+    var txt = document.createElement('span');
+    txt.className = 'kdv-txt';
+    txt.textContent = '✨ Νέα έκδοση διαθέσιμη — πάτα για ανανέωση';
+    var sub = document.createElement('small');
+    sub.textContent = 'Χρησιμοποιείς παλαιότερη έκδοση του παιχνιδιού.';
+    txt.appendChild(sub);
+    var x = document.createElement('button');
+    x.type = 'button'; x.className = 'kdv-x'; x.textContent = '✕';
+    x.setAttribute('aria-label','Κλείσιμο');
+    x.addEventListener('click', function(ev){
+      ev.stopPropagation();
+      try { sessionStorage.setItem('kd-version-dismissed', remote || '1'); } catch(_){}
+      bar.remove();
+    });
+    bar.appendChild(txt); bar.appendChild(x);
+    bar.addEventListener('click', function(){ location.reload(); });
+    menu.insertBefore(bar, menu.firstChild);
+  }
+
+  function check(force){
+    /* Unstamped splice (placeholder left in) must never nag players.
+       (Placeholder spelled in two parts so a global stamp replace at
+       splice time cannot rewrite this guard into a self-match.) */
+    if (!STAMP || STAMP === '__KD_BUILD' + '_STAMP__') return Promise.resolve(false);
+    var now = Date.now();
+    if (checking) return Promise.resolve(false);
+    if (!force && now - lastCheck < 60000) return Promise.resolve(false);
+    lastCheck = now; checking = true;
+    return fetch('/version.json?t=' + now, { cache: 'no-store' })
+      .then(function(r){ if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
+      .then(function(j){
+        checking = false;
+        if (!j || typeof j !== 'object') return false;
+        /* version.json may carry one "build" for both twins, or per-build
+           "en"/"el" stamps (the Greek build has its own md5). */
+        var lang = (location.pathname.indexOf('/el/') === 0) ? 'el' : 'en';
+        var remote = (typeof j[lang] === 'string' && j[lang]) ? j[lang]
+                   : (typeof j.build === 'string' ? j.build : '');
+        if (remote && remote !== STAMP){ showBanner(remote); return true; }
+        var old = document.getElementById('kd-version-banner');
+        if (old) old.remove();
+        return false;
+      })
+      .catch(function(){ checking = false; return false; }); /* offline / 404: silent */
+  }
+
+  function boot(){
+    setTimeout(function(){ check(); }, 1500);
+    if (typeof window.goToMainMenu === 'function' && !window.goToMainMenu.__kdVersion){
+      var orig = window.goToMainMenu;
+      var wrapped = function(){ var r = orig.apply(this, arguments); check(); return r; };
+      wrapped.__kdVersion = true;
+      window.goToMainMenu = wrapped;
+    }
+    document.addEventListener('visibilitychange', function(){
+      if (!document.hidden) check();
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+
+  window.KD_VERSION = { stamp: STAMP, check: check };
+})();
+</script>
+<script id="kd-share-daily">
+(function(){
+  'use strict';
+  /* Kings & Dice — SHAREABLE DAILY (kd-share-daily, 2026-12-10).
+     Wordle-style share text for the Mate in One Roll daily puzzle.
+     Hooks kd-daily WITHOUT editing it: a MutationObserver watches its
+     dialog (#kdDaily) for the win state (.kdd-msg[data-result="win"],
+     re-created on every kd-daily render) and injects a Share button
+     under the status line. Streak comes from KD_DAILY.progress().
+     navigator.share first, clipboard fallback, toast confirmation. */
+  var GAME_URL = 'https://ranagames.github.io/el/';
+
+  function streak(){
+    try {
+      if (window.KD_DAILY && typeof KD_DAILY.progress === 'function'){
+        var p = KD_DAILY.progress();
+        if (p && Number.isFinite(p.streak)) return p.streak;
+      }
+    } catch(_){}
+    try {
+      var s = JSON.parse(localStorage.getItem('kd-daily-puzzle-v1') || 'null');
+      if (s && Number.isFinite(s.streak)) return s.streak;
+    } catch(_){}
+    return 0;
+  }
+
+  function shareText(){
+    var n = streak();
+    return '♟️ Σκάκι με Ζάρια — Ματ με μία ζαριά\n' +
+           'Έλυσα τον σημερινό γρίφο ✅' + (n > 0 ? ' Σειρά: ' + n + ' 🔥' : '') + '\n' +
+           'Παίξε δωρεάν: ' + GAME_URL;
+  }
+
+  function toastMsg(m){ try { if (typeof toast === 'function') toast(m); } catch(_){} }
+
+  function copyFallback(text){
+    function done(){ toastMsg('Αντιγράφηκε — επικόλλησέ το όπου θέλεις'); }
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(done, function(){ legacyCopy(text); done(); });
+    } else { legacyCopy(text); done(); }
+  }
+  function legacyCopy(text){
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = text; ta.setAttribute('readonly','');
+      ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      document.execCommand('copy'); ta.remove();
+    } catch(_){}
+  }
+
+  function doShare(){
+    var text = shareText();
+    if (navigator.share){
+      navigator.share({ text: text }).catch(function(err){
+        /* User cancelling the share sheet is not an error to fix. */
+        if (!err || err.name !== 'AbortError') copyFallback(text);
+      });
+    } else copyFallback(text);
+    return text;
+  }
+
+  function inject(){
+    var dlg = document.getElementById('kdDaily');
+    if (!dlg) return;
+    var status = dlg.querySelector('.kdd-msg[data-result="win"]');
+    if (!status) return;
+    if (dlg.querySelector('#kdShareDailyBtn')) return;
+    var btn = document.createElement('button');
+    btn.type = 'button'; btn.id = 'kdShareDailyBtn';
+    btn.textContent = '📤 Μοιράσου το αποτέλεσμα';
+    btn.setAttribute('aria-label','Μοιράσου το σημερινό αποτέλεσμα');
+    btn.addEventListener('click', doShare);
+    status.after(btn);
+  }
+
+  function watch(){
+    var dlg = document.getElementById('kdDaily');
+    if (!dlg) return false;
+    new MutationObserver(inject).observe(dlg, { childList: true, subtree: true });
+    inject();
+    return true;
+  }
+  if (!watch()){
+    /* kd-daily script not parsed yet (splice order) — poll briefly. */
+    var tries = 0;
+    var iv = setInterval(function(){ if (watch() || ++tries > 40) clearInterval(iv); }, 250);
+  }
+
+  window.KD_SHARE_DAILY = { text: shareText, share: doShare };
+})();
+</script>
+<script id="kd-analytics">
+(function () {
+  'use strict';
+  try {
+    if (window.KD_ANALYTICS) return; // spliced twice — run once
+
+    var sent = 0;
+
+    function lang() {
+      try {
+        var l = (document.documentElement.lang || 'en').toLowerCase();
+        return l.indexOf('el') === 0 ? 'el' : 'en';
+      } catch (e) { return 'en'; }
+    }
+
+    function beacon(type, dims) {
+      try {
+        if (typeof SRV_HTTP !== 'string' || !SRV_HTTP) return;
+        var payload = { type: type, lang: lang() };
+        if (dims) {
+          for (var k in dims) {
+            if (dims[k] != null && dims[k] !== '') payload[k] = dims[k];
+          }
+        }
+        var body = JSON.stringify(payload);
+        var url = SRV_HTTP + '/stats/event';
+        /* text/plain keeps this a CORS "simple request" (no
+           preflight) for both sendBeacon and the fetch fallback. */
+        if (navigator.sendBeacon) {
+          var blob = new Blob([body], { type: 'text/plain' });
+          if (navigator.sendBeacon(url, blob)) { sent++; return; }
+        }
+        if (window.fetch) {
+          fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain' },
+            body: body,
+            keepalive: true,
+            credentials: 'omit'
+          }).then(function () { sent++; }, function () {});
+        }
+      } catch (e) { /* analytics never breaks gameplay */ }
+    }
+
+    function gameDims() {
+      var d = {};
+      try {
+        if (typeof G !== 'undefined' && G) {
+          if (G.mode) d.mode = G.mode;                 // ai | local | live
+          if (G.variant) d.variant = G.variant;
+          if (G.mode === 'ai' && G.aiDifficulty) d.difficulty = G.aiDifficulty;
+        }
+      } catch (e) {}
+      return d;
+    }
+
+    function campaignMode() {
+      try {
+        if (window.KD_CAMP && window.KD_CAMP.active) return 'climb';
+        if (window.KD_MP && window.KD_MP.active) return 'masters_path';
+      } catch (e) {}
+      return null;
+    }
+
+    /* ---------- visit: menu first shown, once per page load ---------- */
+    var visitSent = false;
+    function visit() {
+      if (visitSent) return;
+      visitSent = true;
+      beacon('visit');
+    }
+    try {
+      var tapBtn = document.getElementById('tapToPlayBtn');
+      var splash = document.getElementById('titleScreen');
+      var splashGone = !splash
+        || splash.classList.contains('hidden')
+        || splash.style.display === 'none';
+      if (tapBtn && !splashGone) {
+        tapBtn.addEventListener('click', visit, { once: true });
+      } else {
+        visit(); // no splash gate — the menu is already showing
+      }
+    } catch (e) {}
+
+    /* ---------- game_start / campaign_start ---------- */
+    var endArmed = true; // game_end dedupe, re-armed on each start
+    if (typeof startFromSetup === 'function') {
+      var _origStartFromSetup = startFromSetup;
+      startFromSetup = function () {
+        var r = _origStartFromSetup.apply(this, arguments);
+        try {
+          endArmed = true;
+          beacon('game_start', gameDims());
+          var cm = campaignMode();
+          if (cm) beacon('campaign_start', { mode: cm });
+        } catch (e) {}
+        return r;
+      };
+    }
+
+    /* ---------- game_end ---------- */
+    var lastEndKey = '';
+    var lastEndAt = 0;
+    function resultFor() {
+      try {
+        if (typeof G === 'undefined' || !G) return null;
+        if (G.winner === 'draw') return 'draw';
+        if (G.winner !== 'w' && G.winner !== 'b') return null;
+        if (G.mode === 'ai') {
+          var localAi = (G.aiColor || 'b') === 'w' ? 'b' : 'w';
+          return G.winner === localAi ? 'win' : 'loss';
+        }
+        if (G.mode === 'live' && (G.myColor === 'w' || G.myColor === 'b')) {
+          return G.winner === G.myColor ? 'win' : 'loss';
+        }
+        return G.winner === 'w' ? 'white' : 'black'; // hotseat / turn-code
+      } catch (e) { return null; }
+    }
+    if (typeof showGameOver === 'function') {
+      var _origShowGameOver = showGameOver;
+      showGameOver = function (title, msg) {
+        try {
+          /* Tutorial endings are not real games. */
+          var inTutorial = (typeof TUT !== 'undefined' && TUT && TUT.active);
+          if (!inTutorial && endArmed) {
+            var dims = gameDims();
+            dims.result = resultFor();
+            /* The finale gate can re-enter showGameOver for the
+               same finished game — suppress an identical repeat
+               inside 15s as a second line of defence. */
+            var key = [dims.mode, dims.variant, dims.result].join('|');
+            var now = Date.now();
+            if (key !== lastEndKey || now - lastEndAt > 15000) {
+              lastEndKey = key;
+              lastEndAt = now;
+              endArmed = false;
+              beacon('game_end', dims);
+            }
+          }
+        } catch (e) {}
+        return _origShowGameOver.apply(this, arguments);
+      };
+    }
+
+    /* ---------- campaign_win + daily_solve (light poll) ----------
+       Campaign result overlays and the daily puzzle live inside
+       their own layers with no global hook, so watch their public
+       state instead: KD_CAMP/KD_MP active + G.over + White won
+       (the player is always White in both campaigns), and
+       KD_DAILY.progress().lastSolved changing to a new day.
+       One cheap check every 3s; each win/solve fires once. */
+    var campWinKey = '';
+    var lastSolvedSeen = null;
+    try {
+      if (window.KD_DAILY && window.KD_DAILY.progress) {
+        lastSolvedSeen = window.KD_DAILY.progress().lastSolved || null;
+      }
+    } catch (e) {}
+    setInterval(function () {
+      try {
+        var cm = campaignMode();
+        if (cm && typeof G !== 'undefined' && G && G.over && G.winner === 'w') {
+          var sess = cm === 'climb'
+            ? (window.KD_CAMP.session || 0) + ':' + (window.KD_CAMP.rung || 0)
+            : (window.KD_MP.session || 0) + ':' + (window.KD_MP.rung || 0);
+          var key = cm + ':' + sess;
+          if (key !== campWinKey) {
+            campWinKey = key;
+            beacon('campaign_win', { mode: cm });
+          }
+        }
+      } catch (e) {}
+      try {
+        if (window.KD_DAILY && window.KD_DAILY.progress) {
+          var ls = window.KD_DAILY.progress().lastSolved || null;
+          if (ls && ls !== lastSolvedSeen) {
+            /* Only count a solve recorded today — a cloud-save
+               merge landing an older date is not a fresh solve.
+               lastSolved is a local YYYY-MM-DD string. */
+            var d = new Date();
+            var today = d.getFullYear() + '-'
+              + String(d.getMonth() + 1).padStart(2, '0') + '-'
+              + String(d.getDate()).padStart(2, '0');
+            if (ls === today) beacon('daily_solve');
+            lastSolvedSeen = ls;
+          }
+        }
+      } catch (e) {}
+    }, 3000);
+
+    /* ---------- share clicks ---------- */
+    try {
+      document.addEventListener('click', function (ev) {
+        try {
+          var t = ev.target;
+          var btn = t && t.closest ? t.closest('#kdShareBtn') : null;
+          if (btn) beacon('share', gameDims());
+        } catch (e) {}
+      }, true);
+    } catch (e) {}
+
+    window.KD_ANALYTICS = {
+      beacon: beacon,
+      sentCount: function () { return sent; }
+    };
+  } catch (e) { /* never break boot */ }
+})();
+</script>
+<script id="kd-elo">
+(function () {
+  'use strict';
+  // 1) Account rating line: server used to send raw floats and the client
+  //    formatted them with a coin formatter ("Rating 1,512.385"). Round
+  //    any decimal rating already on screen, and keep rounding on update.
+  function fixRatingLine() {
+    var rl = document.getElementById('acctRatingLine');
+    if (!rl || !rl.innerHTML) return;
+    var fixed = rl.innerHTML.replace(/(\d{1,3}(?:,\d{3})*)\.\d+/g, function (m, int) {
+      return String(Math.round(parseFloat(m.replace(/,/g, ''))));
+    });
+    if (fixed !== rl.innerHTML) rl.innerHTML = fixed;
+  }
+  var obs = new MutationObserver(fixRatingLine);
+  function watch() {
+    var rl = document.getElementById('acctRatingLine');
+    if (rl) { obs.observe(rl, { childList: true, characterData: true, subtree: true }); fixRatingLine(); }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watch);
+  else watch();
+  setInterval(fixRatingLine, 4000); // cheap safety net for re-renders
+
+  // 2) Explain Provisional/placement where the dashboard renders it.
+  //    Wraps the existing dashboard handler if present; purely additive.
+  var NOTE = 'Οι μεγάλες διακυμάνσεις είναι φυσιολογικές όσο η βαθμολογία σου είναι νέα — σταθεροποιείται όσο παίζεις.';
+  function annotateDashboard() {
+    var hosts = document.querySelectorAll('.srk-sub, .pm-ranked-rd');
+    hosts.forEach(function (el) {
+      if (/Provisional|Placement|Προσωριν/.test(el.textContent) && !el.dataset.kdElo) {
+        el.dataset.kdElo = '1';
+        var note = document.createElement('div');
+        note.className = 'kd-elo-note';
+        note.textContent = NOTE;
+        el.parentNode.insertBefore(note, el.nextSibling);
+      }
+    });
+  }
+  var dashObs = new MutationObserver(function () { annotateDashboard(); });
+  dashObs.observe(document.documentElement, { childList: true, subtree: true });
+
+  window.KD_ELO = { fixRatingLine: fixRatingLine, annotateDashboard: annotateDashboard };
+})();
+</script>
+<script id="kd-offline">
+(function () {
+  "use strict";
+  if (!("serviceWorker" in navigator)) return;
+  var host = location.hostname;
+  var secure = location.protocol === "https:" ||
+    host === "localhost" || host === "127.0.0.1";
+  if (!secure) return;
+
+  var pill = null;
+  function ensurePill() {
+    if (pill) return pill;
+    pill = document.createElement("div");
+    pill.id = "kdOfflinePill";
+    pill.setAttribute("role", "status");
+    var greek = (document.documentElement.lang || "").toLowerCase().indexOf("el") === 0 ||
+      location.pathname.indexOf("/el/") === 0;
+    pill.textContent = greek
+      ? "Εκτός σύνδεσης — η solo λειτουργία δουλεύει κανονικά"
+      : "Offline — solo modes still work";
+    document.body.appendChild(pill);
+    return pill;
+  }
+  function reflectOnline() {
+    if (!document.body) return;
+    if (navigator.onLine) {
+      if (pill) pill.classList.remove("kd-show");
+    } else {
+      ensurePill().classList.add("kd-show");
+    }
+  }
+  window.addEventListener("online", reflectOnline);
+  window.addEventListener("offline", reflectOnline);
+  window.addEventListener("load", reflectOnline);
+  reflectOnline(); /* page may have loaded while already offline */
+
+  function register() {
+    navigator.serviceWorker.register("/sw.js").then(function (reg) {
+      window.KD_OFFLINE = { registration: reg };
+      /* Opportunistic update check when the player returns to the tab,
+         so a newly published worker is picked up without a manual refresh.
+         No forced reload — see layer comment. */
+      document.addEventListener("visibilitychange", function () {
+        if (!document.hidden && reg.update) reg.update().catch(function () {});
+      });
+      reflectOnline();
+    }).catch(function () { /* offline is an enhancement; never break boot */ });
+  }
+  if (document.readyState === "complete") register();
+  else window.addEventListener("load", register);
 })();
 </script>
 </body>
