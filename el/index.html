@@ -29938,7 +29938,7 @@ body.kd-pure-on #kdrBtn{display:none!important}
      failure. The banner lives INSIDE #mainMenu, so it can never appear
      mid-match; a check that lands during a match simply waits on the menu.
      Presentation only — no game state is read or touched. */
-  var STAMP = 'v2026.12.10b';
+  var STAMP = 'v2026.12.10c';
   window.KD_BUILD_STAMP = STAMP;
   var lastCheck = 0, checking = false;
 
@@ -35076,6 +35076,133 @@ window.KD_UNLOCKS={
 })();
 </script>
 <!-- wave2: terms -->
+<!-- kd-clock-fix: ranked-AI fallback must run the POOL total clock
+     (duel 10:00 / blitz 3:00 / bullet 1:00), not the casual 60s
+     per-turn timer. Splice AFTER kd-ranked-ai (before kd-terms so
+     terms stays outermost srvSendRaw wrap; anywhere before
+     kd-settings-scroll works). Both builds, language-aware. -->
+<script id="kd-clock-fix">
+(function(){
+  "use strict";
+  var POOL_MS = { duel: 600000, blitz: 180000, bullet: 60000 };
+  var el = document.documentElement.lang === "el";
+  var STR = el
+    ? { time: "Τέλος χρόνου!", wins: " κερδίζει — ο χρόνος του αντιπάλου τελείωσε." }
+    : { time: "Time!", wins: " wins — the other clock ran out." };
+  var lastPool = null;
+  var clock = null; // {pool, remaining:{w,b}, active, stamp, timer}
+
+  // Capture the pool from the queue payload (quick ranked sends no
+  // pool field -> duel, matching the server's normalizePool).
+  var _sendRaw = window.srvSendRaw;
+  if (typeof _sendRaw === "function"){
+    window.srvSendRaw = function(obj){
+      if (obj && obj.type === "queue" && obj.queueClass === "ranked")
+        lastPool = POOL_MS[obj.pool] ? obj.pool : "duel";
+      return _sendRaw.apply(this, arguments);
+    };
+  }
+
+  function inAiFallback(){
+    return typeof KD_RANKED_AI !== "undefined" && KD_RANKED_AI &&
+      (KD_RANKED_AI.state === "ai-match" || KD_RANKED_AI.state === "popup");
+  }
+  function poolNow(){
+    if (lastPool) return lastPool;
+    if (typeof COMP !== "undefined" && COMP.pendingPool && POOL_MS[COMP.pendingPool])
+      return COMP.pendingPool;
+    return "duel";
+  }
+  function render(){
+    if (!clock || typeof COMP === "undefined") return;
+    COMP.clock = { w: clock.remaining.w, b: clock.remaining.b,
+      active: clock.active, running: true, at: Date.now() };
+    if (typeof compRenderClocks === "function") compRenderClocks();
+  }
+  function stop(clearFace){
+    if (clock && clock.timer) clearInterval(clock.timer);
+    clock = null;
+    if (clearFace && typeof COMP !== "undefined" && COMP.clock){
+      COMP.clock = null;
+      if (typeof compRenderClocks === "function") compRenderClocks();
+    }
+  }
+  function flagFall(loser){
+    var winner = loser === "w" ? "b" : "w";
+    stop(false);
+    if (typeof G === "undefined" || G.over) return;
+    G.over = true; G.winner = winner; G.phase = "over";
+    if (typeof settleCoins === "function") settleCoins();
+    if (typeof renderBoard === "function") renderBoard();
+    var name = (typeof nameWithColour === "function")
+      ? nameWithColour(winner) : winner;
+    if (typeof showGameOver === "function") showGameOver(STR.time, name + STR.wins);
+  }
+  function tick(){
+    if (!clock) return;
+    // Human match took over, game ended, or player left: stand down.
+    if (!inAiFallback() || typeof G === "undefined" || G.mode !== "ai" || G.over){
+      stop(typeof G !== "undefined" && G.mode !== "ai");
+      return;
+    }
+    var now = Date.now();
+    var paused = KD_RANKED_AI.state === "popup" ||
+      !document.body.classList.contains("playing");
+    if (!paused){
+      // Debit the side that was active during the elapsed slice,
+      // then follow the turn if it switched inside the slice
+      // (200ms granularity, same as the human-match display).
+      var elapsed = now - clock.stamp;
+      clock.remaining[clock.active] -= elapsed;
+      if (clock.remaining[clock.active] > 0) clock.active = G.st.turn;
+      if (clock.remaining[clock.active] <= 0){
+        clock.remaining[clock.active] = 0;
+        render();
+        flagFall(clock.active);
+        return;
+      }
+    }
+    clock.stamp = now;
+    render();
+  }
+  function startClock(){
+    stop(false);
+    var pool = poolNow();
+    clock = { pool: pool,
+      remaining: { w: POOL_MS[pool], b: POOL_MS[pool] },
+      active: (typeof G !== "undefined" && G.st) ? G.st.turn : "w",
+      stamp: Date.now(), timer: setInterval(tick, 200) };
+    render();
+  }
+
+  var _start = window.startFromSetup;
+  if (typeof _start === "function"){
+    window.startFromSetup = function(){
+      if (!inAiFallback()) return _start.apply(this, arguments);
+      // Kill the casual per-turn timer for this match only; restore
+      // the player's saved choice afterwards so normal Vs Computer
+      // keeps it.
+      var saved = (typeof G !== "undefined") ? G.pendingTimerSec : 60;
+      if (typeof G !== "undefined") G.pendingTimerSec = 0;
+      var r = _start.apply(this, arguments);
+      if (typeof G !== "undefined"){
+        G.pendingTimerSec = saved;
+        G.timerSec = 0;
+        if (typeof ttUpdateChip === "function") ttUpdateChip();
+        if (typeof ttResetClock === "function") ttResetClock();
+      }
+      startClock();
+      return r;
+    };
+  }
+  window.KD_CLOCK_FIX = {
+    get clock(){ return clock; },
+    poolMs: POOL_MS,
+    _setRemaining: function(w, b){ if (clock){ clock.remaining.w = w; clock.remaining.b = b; } }
+  };
+})();
+</script>
+
 <script id="kd-terms">
 (function(){
   "use strict";
@@ -35356,5 +35483,168 @@ window.KD_UNLOCKS={
   window.KD_SETTINGS_SCROLL = { sweep: sweep };
 })();
 </script>
+<!-- kd-radio-fix: picking a radio station must be AUDIBLE.
+     Owner report 2026-12-10: "Can't change radio doesn't do anything."
+     Root cause (rig-proven): selection saved + highlighted + toasted,
+     but (1) off-match radioCurrentSrc() always returned MENU_TRACK, so
+     a menu pick changed nothing you could hear; (2) in-match radio
+     defaults OFF every session (MUSIC.inGameOn=false, never persisted),
+     so a match pick also changed nothing audible until a separate
+     "Radio in this match: On" toggle below the station list was found.
+     Fix: picking any station (not Off) = hear it now, in menu and in
+     match, persisted (kd-radio-live). Off / in-match Off toggle =
+     silence + legacy menu track. Fresh devices keep legacy behaviour
+     until first pick. Splice script before </body>, AFTER
+     kd-hiphop-radio + kd-volume-mixer. Both builds, no new strings. -->
+<script id="kd-radio-fix">
+(function () {
+  'use strict';
+  if (window.__kdRadioFix) return; window.__kdRadioFix = true;
+  if (typeof MUSIC === 'undefined' || typeof radioSetStation !== 'function' ||
+      typeof radioCurrentSrc !== 'function') return;
+
+  var KEY = 'kd-radio-live';
+  var live = false;
+  try { live = localStorage.getItem(KEY) === '1'; } catch (e) {}
+  function setLive(v) {
+    live = !!v;
+    try { localStorage.setItem(KEY, live ? '1' : '0'); } catch (e) {}
+    if (live) MUSIC.inGameOn = true;
+  }
+  function isStreamStation(id) {
+    return id === 'centreforce' ||
+      !!(window.KD_HIPHOP && KD_HIPHOP.isNew && KD_HIPHOP.isNew(id));
+  }
+  function stationSrc() {
+    var id = MUSIC.station;
+    if (id === 'centreforce' && typeof CENTREFORCE_URL !== 'undefined') return CENTREFORCE_URL;
+    if (window.KD_HIPHOP && KD_HIPHOP.isNew && KD_HIPHOP.isNew(id))
+      return KD_HIPHOP.streams[id].url;
+    if (typeof houseTrack === 'function') return houseTrack().url;
+    return null;
+  }
+
+  /* Station source wins in the menu too once the player has picked. */
+  var origSrc = radioCurrentSrc;
+  radioCurrentSrc = function () {
+    if (live && MUSIC.station !== 'off') {
+      var s = stationSrc();
+      if (s) return s;
+    }
+    return origSrc();
+  };
+  if (typeof radioLabel === 'function') {
+    var origLabel = radioLabel;
+    radioLabel = function () {
+      if (live && MUSIC.station !== 'off' &&
+          !document.body.classList.contains('playing')) {
+        if (isStreamStation(MUSIC.station))
+          return radioStationName(MUSIC.station) + ' · Live';
+        return radioStationName(MUSIC.station) + ' · ♪ ' + houseTrackTitle();
+      }
+      return origLabel();
+    };
+  }
+
+  /* Picking a station turns the radio ON (menu + match) before the
+     base/hiphop handler runs, so its shouldPlay gate passes and the
+     new source starts immediately. Off returns to legacy silence. */
+  var origSet = radioSetStation;
+  radioSetStation = function (id, opts) {
+    setLive(id !== 'off');
+    var r = origSet(id, opts);
+    if (id !== 'off' && MUSIC.unlocked && typeof musicPlay === 'function') musicPlay();
+    if (typeof radioRenderUI === 'function') radioRenderUI();
+    return r;
+  };
+
+  /* Playlist tracks must advance in the menu too: base housePlay sets
+     loop=true off-match (menu-track behaviour), which would loop one
+     playlist track forever and never fire "ended". */
+  if (typeof housePlay === 'function') {
+    var origPlay = housePlay;
+    housePlay = function () {
+      var r = origPlay.apply(this, arguments);
+      try {
+        if (live && typeof HOUSE !== 'undefined' && HOUSE.audio)
+          HOUSE.audio.loop = false;
+      } catch (e) {}
+      return r;
+    };
+  }
+
+  /* Next-track in the menu advances/reconnects the picked station
+     instead of toasting the menu track. */
+  if (typeof radioNextTrack === 'function') {
+    var origNext = radioNextTrack;
+    radioNextTrack = function (opts) {
+      opts = opts || {};
+      if (!live || MUSIC.station === 'off' ||
+          document.body.classList.contains('playing'))
+        return origNext(opts);
+      if (isStreamStation(MUSIC.station)) {
+        if (typeof HOUSE !== 'undefined') {
+          HOUSE.failed = false; HOUSE.streamRetried = false;
+          if (HOUSE.audio) {
+            try { HOUSE.audio.pause(); } catch (e) {}
+            try { HOUSE.audio.src = stationSrc(); } catch (e) {}
+          }
+        }
+        if (typeof radioRenderUI === 'function') radioRenderUI();
+        if (typeof radioShouldPlay === 'function' && radioShouldPlay()) housePlay();
+        if (!opts.auto && typeof toast === 'function')
+          toast('📻 ' + radioStationName(MUSIC.station) + ' — live');
+        return;
+      }
+      if (typeof stationSetIndex === 'function' && typeof stationIndex === 'function' &&
+          typeof stationList === 'function') {
+        stationSetIndex((stationIndex() + 1) % stationList().length);
+        if (typeof HOUSE !== 'undefined') {
+          HOUSE.failed = false;
+          if (HOUSE.audio) {
+            try { HOUSE.audio.pause(); } catch (e) {}
+            try { HOUSE.audio.src = houseTrack().url; } catch (e) {}
+          }
+        }
+        if (typeof radioRenderUI === 'function') radioRenderUI();
+        if (typeof radioShouldPlay === 'function' && radioShouldPlay()) housePlay();
+        if (!opts.auto && typeof toast === 'function') toast('⏭ ' + houseTrackTitle());
+        return;
+      }
+      return origNext(opts);
+    };
+  }
+
+  /* The explicit in-match On/Off toggle stays authoritative and
+     persists through the same flag. */
+  function wireToggle() {
+    var ron = document.getElementById('radioInGameOn');
+    var roff = document.getElementById('radioInGameOff');
+    if (!ron || !roff) return false;
+    ron.addEventListener('click', function () { setLive(true); });
+    roff.addEventListener('click', function () {
+      live = false;
+      try { localStorage.setItem(KEY, '0'); } catch (e) {}
+    });
+    return true;
+  }
+  if (!wireToggle()) {
+    var tries = 0;
+    var iv = setInterval(function () {
+      if (wireToggle() || ++tries > 40) clearInterval(iv);
+    }, 250);
+  }
+
+  /* Boot: a previously picked station is on in matches too. */
+  if (live && MUSIC.station !== 'off') MUSIC.inGameOn = true;
+  if (typeof radioRenderUI === 'function') radioRenderUI();
+
+  window.KD_RADIO_FIX = {
+    live: function () { return live; },
+    setLive: setLive
+  };
+})();
+</script>
+
 </body>
 </html>
