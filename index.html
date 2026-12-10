@@ -29984,7 +29984,7 @@ body.kd-pure-on #kdrBtn{display:none!important}
      failure. The banner lives INSIDE #mainMenu, so it can never appear
      mid-match; a check that lands during a match simply waits on the menu.
      Presentation only — no game state is read or touched. */
-  var STAMP = 'v2026.12.10d';
+  var STAMP = 'v2026.12.10e';
   window.KD_BUILD_STAMP = STAMP;
   var lastCheck = 0, checking = false;
 
@@ -35840,6 +35840,158 @@ window.KD_PLAYER_PROFILE={open:openProfile,flag:flagEmoji,countryName:countryNam
   decorate:decorate,learn:learn,setCountry:sendCountry,known:known};
 learnCard(account());
 decorate(); setTimeout(decorate,400); setTimeout(decorate,1500);
+})();
+</script>
+<script id="kd-extra-fix">
+(function(){
+  "use strict";
+  if (window.KD_EXTRA_FIX) return;
+  var EL = (document.documentElement.lang || "").toLowerCase().indexOf("el") === 0;
+  var T = EL ? {
+    reconnecting: "Η σύνδεση έπεσε — επανασύνδεση… τα ζάρια σου θα δουλέψουν μόλις συνδεθείς.",
+    opponent: "Είναι η σειρά του αντιπάλου — αυτά είναι τα ζάρια του.",
+    waiting: "Περιμένουμε τον server…",
+    rolling: "Τα ζάρια κυλούν…",
+    healed: "Η σειρά σου αποκαταστάθηκε — διάλεξε ζάρι."
+  } : {
+    reconnecting: "Connection dropped — reconnecting… your dice will work as soon as you're back.",
+    opponent: "It's your opponent's turn — those are their dice.",
+    waiting: "Waiting for the server…",
+    rolling: "Dice are rolling…",
+    healed: "Your turn is restored — pick a die."
+  };
+  var lastToastAt = 0, animatingSince = 0, pendingSince = 0;
+
+  function srv(){ return (typeof SRV !== "undefined") ? SRV : null; }
+  function inServerMatch(){
+    var s = srv();
+    return !!(s && s.active && typeof G !== "undefined" && G && G.mode === "live" && !G.over);
+  }
+  function spectating(){
+    return !!((typeof SPEC !== "undefined" && SPEC && SPEC.active) ||
+              (typeof RPL !== "undefined" && RPL && RPL.active));
+  }
+  /* Authoritative seat: SRV.mySrvColor (set by matched / roomCreated /
+     roomJoined / rejoined), else the seat whose username is ours. */
+  function authoritativeSeat(state){
+    var s = srv(); if (!s) return null;
+    if (s.mySrvColor === "w" || s.mySrvColor === "b") return s.mySrvColor;
+    var st = state || s.lastState;
+    var me = (typeof ACCT !== "undefined" && ACCT && ACCT.account && ACCT.account.username) || null;
+    if (st && st.players && me){
+      var cols = ["w", "b"];
+      for (var i = 0; i < 2; i++){
+        var p = st.players[cols[i]];
+        if (p && p.username && String(p.username).toLowerCase() === String(me).toLowerCase())
+          return cols[i];
+      }
+    }
+    return null;
+  }
+  /* Heal every desync that makes isHumanTurn() lie on our own turn.
+     Returns true if anything changed. */
+  function heal(state){
+    if (!inServerMatch() || spectating()) return false;
+    var s = srv(), changed = false;
+    var seat = authoritativeSeat(state);
+    if (seat){
+      if (s.mySrvColor !== seat){ s.mySrvColor = seat; changed = true; }
+      if (G.myColor !== seat){ G.myColor = seat; changed = true; }
+      if (G.orientation !== seat){ G.orientation = seat; changed = true; }
+    }
+    var st = state || s.lastState;
+    if (st && st.phase && s.phase !== st.phase){ s.phase = st.phase; changed = true; }
+    /* Socket is open and welcomed but status never recovered. */
+    if (s.ws && s.ws.readyState === 1 && s.welcomed &&
+        (s.status === "reconnecting" || s.status === "queued" || s.status === "waking")){
+      s.status = "connected"; changed = true;
+    }
+    if (changed && typeof renderBoard === "function"){ try { renderBoard(); } catch(e){} }
+    return changed;
+  }
+  function watchdog(){
+    var s = srv(); if (!s) return;
+    heal();
+    var now = Date.now();
+    /* Stranded roll animation: settle callback superseded/threw, so
+       the queued state never applied and phase stayed "rolling". */
+    if (s.animating){
+      if (!animatingSince) animatingSince = now;
+      else if (now - animatingSince > 2500){
+        animatingSince = 0;
+        s.animating = false;
+        var qs = s.queuedState; s.queuedState = null;
+        var target = (qs && s.lastState === qs) ? qs : s.lastState;
+        if (target && typeof srvApplyStateNow === "function"){
+          try { srvApplyStateNow(target); } catch(e){}
+        }
+        heal();
+      }
+    } else animatingSince = 0;
+    /* Stale pending action: server never answered (state/gameOver
+       normally clears it via srvAcceptPending). */
+    if (s.pendingAction){
+      if (!pendingSince) pendingSince = now;
+      else if (now - pendingSince > 8000){
+        pendingSince = 0;
+        s.pendingAction = null;
+        if (typeof renderBoard === "function"){ try { renderBoard(); } catch(e){} }
+      }
+    } else pendingSince = 0;
+  }
+  setInterval(watchdog, 1000);
+
+  /* Heal on every incoming server state, before the base apply. */
+  if (typeof srvApplyState === "function"){
+    var _apply = srvApplyState;
+    srvApplyState = function(state, silent){
+      try { heal(state); } catch(e){}
+      var r = _apply.apply(this, arguments);
+      try { heal(state); } catch(e){}
+      return r;
+    };
+  }
+
+  function toastThrottled(msg){
+    var now = Date.now();
+    if (now - lastToastAt < 2500) return;
+    lastToastAt = now;
+    if (typeof toast === "function") toast(msg);
+  }
+  /* Capture phase: runs before the die's own click handler, so a
+     healable desync is fixed in time for THIS click to work. If the
+     click genuinely cannot work, say why instead of silence. */
+  document.addEventListener("click", function(ev){
+    var t = ev.target;
+    if (!t || !t.closest) return;
+    var die = t.closest(".dockdie, .die");
+    if (!die || !/^d?die\d+$/.test(die.id || "")) return;
+    if (typeof G === "undefined" || !G || G.over) return;
+    if (G.phase !== "await-move") {
+      if (G.phase === "rolling") toastThrottled(T.rolling);
+      return;
+    }
+    var healed = false;
+    try { healed = heal(); } catch(e){}
+    var human = false;
+    try { human = (typeof isHumanTurn === "function") && isHumanTurn(); } catch(e){}
+    var s = srv();
+    if (human){
+      if (s && s.active && s.pendingAction){ toastThrottled(T.waiting); return; }
+      if (healed) toastThrottled(T.healed);
+      return; /* let selectDie run */
+    }
+    if (s && s.active && (s.status === "reconnecting" || s.status === "waking" || s.status === "closed" || s.status === "failed"))
+      toastThrottled(T.reconnecting);
+    else if (s && s.active && s.pendingAction)
+      toastThrottled(T.waiting);
+    else if (G.st && G.myColor && G.st.turn !== G.myColor)
+      toastThrottled(T.opponent);
+    else
+      toastThrottled(T.waiting);
+  }, true);
+
+  window.KD_EXTRA_FIX = { heal: heal, watchdog: watchdog, seat: authoritativeSeat };
 })();
 </script>
 <script id="kd-terms">
