@@ -3972,6 +3972,14 @@ body.playing .wrap{max-width:100vw;overflow-x:clip}
   body.playing .playstatus{font-size:12px}
 }
 </style>
+<style id="kd-rail-move-css">
+/* Tray in-bar: static row beside .pname, compact chips, name truncates */
+body.playing #boardStage .playerbar .kdtray{position:static;top:auto;left:auto;right:auto;bottom:auto;transform:none;flex-direction:row;gap:4px;flex:0 0 auto;margin-left:2px;z-index:auto;}
+body.playing #boardStage .playerbar .kdtray .kdchip{width:24px;height:24px;font-size:14px;box-shadow:0 1px 4px rgba(0,0,0,.45);}
+body.playing #boardStage .playerbar .pname{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:0 1 auto;}
+/* Local 2P flip: keep chips upright like pieces */
+body.kd-flip180 #boardStage .playerbar .kdtray .kdchip{transform:rotate(180deg);}
+</style>
 </head>
 <style id="kd-playflow">
 /* ============================================================
@@ -30105,7 +30113,7 @@ body.kd-pure-on #kdrBtn{display:none!important}
      failure. The banner lives INSIDE #mainMenu, so it can never appear
      mid-match; a check that lands during a match simply waits on the menu.
      Presentation only — no game state is read or touched. */
-  var STAMP = 'v2026.12.10f';
+  var STAMP = 'v2026.12.10g';
   window.KD_BUILD_STAMP = STAMP;
   var lastCheck = 0, checking = false;
 
@@ -38476,6 +38484,60 @@ window.KD_AUDIO_FIX = {
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
   else init();
   window.KD_UI_FIX = { enlargeBoard: enlargeBoard, greekFixes: greekFixes };
+})();
+</script>
+<script id="kd-rail-move">
+(function(){
+  "use strict";
+  function barFor(col){
+    try{
+      if (typeof G === "undefined" || !G) return null;
+      return document.getElementById(col === G.orientation ? "barBottom" : "barTop");
+    }catch(e){ return null; }
+  }
+  function home(){
+    try{
+      if (!document.body.classList.contains("playing")) return;
+      if (typeof G === "undefined" || !G || !G.st) return;
+      var tray = document.getElementById("kdTray");
+      if (!tray) return;
+      var bar = barFor(G.st.turn);
+      if (!bar) return;
+      tray.style.left = ""; tray.style.right = ""; tray.style.top = "";
+      if (tray.parentElement !== bar){
+        var nm = bar.querySelector(".pname");
+        if (nm && nm.nextSibling) bar.insertBefore(tray, nm.nextSibling);
+        else bar.appendChild(tray);
+      }
+    }catch(e){}
+  }
+  function wrap(name){
+    var orig = window[name];
+    if (typeof orig !== "function" || orig.__kdRailMove) return;
+    var w = function(){ var r = orig.apply(this, arguments); home(); return r; };
+    w.__kdRailMove = 1;
+    window[name] = w;
+  }
+  /* renderBars wipes bar innerHTML (would evict tray); kdTrayRender
+     sets rail inline offsets. Re-home after both. */
+  wrap("renderBars");
+  wrap("kdTrayRender");
+  wrap("kdTraySync");
+  wrap("renderStatus");
+  /* Safety net: bars/tray recreated by other layers */
+  var mo = new MutationObserver(function(){ home(); });
+  function arm(){
+    ["barTop","barBottom"].forEach(function(id){
+      var b = document.getElementById(id);
+      if (b) mo.observe(b, {childList:true, subtree:false});
+    });
+    var wrap = document.querySelector(".boardwrap");
+    if (wrap) mo.observe(wrap, {childList:true, subtree:false});
+    home();
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", arm);
+  else arm();
+  window.KD_RAIL_MOVE = {home: home};
 })();
 </script>
 <script id="kd-terms">
