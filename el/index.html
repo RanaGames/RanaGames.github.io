@@ -3807,6 +3807,50 @@ body.kd-priv #setupScreen,body.kd-srv #setupScreen{
 .sheet-scroll>.setrow{margin-top:10px;}
 .sheet-scroll>.setrow:first-child{margin-top:2px;}
 </style>
+<style id="kd-identity-fix-css">
+.kd-id-host{position:relative}
+.kd-id-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;pointer-events:none}
+.kd-id-host.kd-id-loaded{color:transparent!important}
+.kd-id-host.kd-id-loaded .pc-crown{color:#f6d776!important}
+</style>
+<style id="kd-player-profile-css">
+.kdpp-flag{display:inline-block;margin-left:5px;font-size:.95em;line-height:1;vertical-align:-1px}
+[data-kdpp-user]{cursor:pointer}
+.playerbar .pname[data-kdpp-user]{text-decoration:underline dotted rgba(232,193,90,.65);text-underline-offset:3px}
+.kd-vs-name[data-kdpp-user]{text-decoration:underline dotted rgba(232,193,90,.7);text-underline-offset:4px}
+.kdf-who b[data-kdpp-user],.lb-name[data-kdpp-user],.cm-meta[data-kdpp-user]{text-decoration:underline dotted rgba(232,193,90,.55);text-underline-offset:3px}
+.kdpp-head{display:flex;align-items:center;gap:12px;margin:2px 0 10px}
+.kdpp-pic{width:56px;height:56px;flex:0 0 auto;border-radius:50%;object-fit:cover;border:2px solid #f6d776;background:radial-gradient(circle at 35% 30%,#2a3350,#070b18 72%);display:grid;place-items:center;font-size:28px;color:#f6d776;overflow:hidden}
+.kdpp-pic img{width:100%;height:100%;object-fit:cover;display:block}
+.kdpp-country{font-size:14px;font-weight:750;color:var(--ink)}
+.kdpp-addfriend{display:block;width:100%;min-height:44px;margin:10px 0 4px;border:0;border-radius:12px;background:linear-gradient(180deg,#f6d776,#d4a017);color:#241a02;font-weight:850;font-size:15px;cursor:pointer}
+.kdpp-addfriend:disabled{opacity:.55;cursor:default}
+.kdpp-sec{margin-top:14px;font-size:12px;font-weight:850;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-soft)}
+.kdpp-ach{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}
+.kdpp-ach span{border:1px solid rgba(201,162,39,.5);background:rgba(232,193,90,.12);border-radius:999px;padding:4px 10px;font-size:12.5px;font-weight:700}
+.kdpp-picker{margin-top:12px}
+.kdpp-picker .kdpp-row{display:flex;gap:8px;align-items:stretch}
+.kdpp-picker input{flex:1;min-width:0;min-height:44px}
+.kdpp-picker button{min-height:44px}
+.kdpp-note{font-size:12.5px;color:var(--ink-soft);margin-top:6px;line-height:1.45}
+@media (prefers-reduced-motion:reduce){.kdpp-addfriend{transition:none}}
+html.kd-calm .kdpp-addfriend{transition:none!important}
+</style>
+<style id="kd-header-fix">
+/* kd-header-fix: in-match header title clipped at 390px when the
+   online voice icons appear (9 icon buttons + back button crowd
+   the centred brand). Compact icons, title flexes with a clamp. */
+@media (max-width:560px){
+  body.playing header.top{gap:4px;padding-left:0;padding-right:0}
+  body.playing .homebtn{width:30px!important;height:30px!important;min-width:30px!important;flex:0 0 auto}
+  body.playing .brandlock{flex:1 1 auto;min-width:0;overflow:visible}
+  body.playing header.top h1{font-size:clamp(11px,3.3vw,15px)!important;letter-spacing:.02em;white-space:nowrap;text-align:center}
+  body.playing .gameicons{gap:2px!important;flex:0 1 auto;min-width:0}
+  body.playing .giconbtn{width:clamp(22px,6.1vw,28px)!important;height:clamp(22px,6.1vw,28px)!important;min-width:0;flex:0 1 auto;font-size:11px}
+  header.top .brandlock{min-width:0}
+  header.top h1{white-space:nowrap}
+}
+</style>
 </head>
 <style id="kd-playflow">
 /* ============================================================
@@ -29938,7 +29982,7 @@ body.kd-pure-on #kdrBtn{display:none!important}
      failure. The banner lives INSIDE #mainMenu, so it can never appear
      mid-match; a check that lands during a match simply waits on the menu.
      Presentation only — no game state is read or touched. */
-  var STAMP = 'v2026.12.10c';
+  var STAMP = 'v2026.12.10d';
   window.KD_BUILD_STAMP = STAMP;
   var lastCheck = 0, checking = false;
 
@@ -31365,7 +31409,7 @@ window.KD_VS = {
       if (u.protocol !== "https:" || u.username || u.password) return null;
       var host = u.hostname.toLowerCase();
       if (host !== "googleusercontent.com" &&
-          host.slice(-21) !== ".googleusercontent.com") return null;
+          host.slice(-22) !== ".googleusercontent.com") return null;
       return u.toString();
     } catch (e) { return null; }
   }
@@ -35203,6 +35247,599 @@ window.KD_UNLOCKS={
 })();
 </script>
 
+<script id="kd-identity-fix">
+(function(){
+'use strict';
+if (window.KD_IDENTITY) return;
+
+function str(v){ return v==null?'':String(v).trim(); }
+function account(){
+  try{ return (typeof ACCT!=='undefined'&&ACCT&&ACCT.account)?ACCT.account:null; }catch(e){ return null; }
+}
+function ownName(){
+  var a=account(); if(!a) return '';
+  return str(a.displayName)||str(a.username)||str(a.name);
+}
+function statePlayer(col){
+  try{
+    var s=(typeof SRV!=='undefined'&&SRV)?SRV.lastState:null;
+    return (s&&s.players)?s.players[col]:null;
+  }catch(e){ return null; }
+}
+function isSelf(col){
+  try{
+    if (G.mode==='ai') return col!==(G.aiColor||'b');
+    if (G.mode==='live'||G.mode==='link') return col===G.myColor;
+    if (G.mode==='local') return col==='w';
+  }catch(e){}
+  return false;
+}
+/* Name priority: account > match state > guest/custom name > fallback. */
+function identityName(col){
+  if (isSelf(col)){
+    var own=ownName(); if (own) return own;
+    var sp=statePlayer(col);
+    var sn=sp?(str(sp.displayName)||str(sp.username)||str(sp.name)):'';
+    if (sn&&sn!=='Player') return sn;
+    try{ if (typeof PROFILE_NAME!=='undefined'&&PROFILE_NAME) return str(PROFILE_NAME); }catch(e){}
+    return '';
+  }
+  var op=statePlayer(col);
+  if (op){
+    var on=str(op.displayName)||str(op.username)||str(op.name);
+    if (on&&on!=='Player') return on;
+  }
+  return '';
+}
+var FALLBACKS={'You':1,'Friend':1,'White':1,'Black':1,'Φίλος':1,'Λευκά':1,'Μαύρα':1,'':1};
+if (typeof playerName==='function'&&!playerName.__kdIdentity){
+  var oldPlayerName=playerName;
+  var wrappedPlayerName=function(col){
+    var orig='';
+    try{ orig=oldPlayerName(col); }catch(e){}
+    /* Preserve Computer / campaign persona / ranked-AI character /
+       custom local names: anything that is not a generic fallback,
+       except the self seat where the account name wins. */
+    if (orig&&!FALLBACKS[orig]&&!isSelf(col)) return orig;
+    if (orig&&!FALLBACKS[orig]&&isSelf(col)){
+      try{
+        if (G.mode==='local'&&str(G.names&&G.names[col])) return orig;
+      }catch(e){}
+      return identityName(col)||orig;
+    }
+    return identityName(col)||orig;
+  };
+  wrappedPlayerName.__kdIdentity=true;
+  playerName=wrappedPlayerName;
+}
+if (typeof bubbleNameFor==='function'&&!bubbleNameFor.__kdIdentity){
+  var oldBubble=bubbleNameFor;
+  var wrappedBubble=function(col){
+    return identityName(col)||oldBubble(col);
+  };
+  wrappedBubble.__kdIdentity=true;
+  bubbleNameFor=wrappedBubble;
+}
+
+/* Picture: correct host check (the kd-google-pic off-by-one). */
+function validPic(url){
+  if (typeof url!=='string'||!url||url.length>2048) return null;
+  if (url.indexOf('data:image/')===0)
+    return /^data:image\/(png|jpeg|gif|webp);base64,/.test(url)?url:null;
+  try{
+    var u=new URL(url);
+    if (u.protocol!=='https:'||u.username||u.password) return null;
+    var host=u.hostname.toLowerCase();
+    var ok=host==='googleusercontent.com'||host.slice(-22)==='.googleusercontent.com'
+      ||host==='fbcdn.net'||host.slice(-10)==='.fbcdn.net'
+      ||host==='lookaside.facebook.com';
+    return ok?u.toString():null;
+  }catch(e){ return null; }
+}
+function picFor(col){
+  var sp=statePlayer(col);
+  var fromState=sp?validPic(sp.avatarUrl):null;
+  if (isSelf(col)){
+    var a=account();
+    /* avatarUrl null on the account = hidden or none: respect it for
+       the self seat unless match state (server-public) carries one. */
+    return (a?validPic(a.avatarUrl):null)||fromState;
+  }
+  return fromState;
+}
+var failed={};
+function decorate(host,url){
+  if (!host) return;
+  var img=host.querySelector(':scope > img.kd-id-img');
+  var v=validPic(url);
+  if (!v||failed[v]){
+    if (img) img.remove();
+    host.classList.remove('kd-id-loaded');
+    return;
+  }
+  host.classList.add('kd-id-host');
+  if (img&&img.getAttribute('src')===v){
+    if (img.complete&&img.naturalWidth>0) host.classList.add('kd-id-loaded');
+    return;
+  }
+  if (img) img.remove();
+  img=document.createElement('img');
+  img.className='kd-id-img'; img.alt=''; img.setAttribute('aria-hidden','true');
+  img.referrerPolicy='no-referrer'; img.decoding='async';
+  img.addEventListener('load',function(){ host.classList.add('kd-id-loaded'); });
+  img.addEventListener('error',function(){
+    failed[v]=true; img.remove(); host.classList.remove('kd-id-loaded');
+  });
+  img.src=v;
+  host.appendChild(img);
+  if (img.complete&&img.naturalWidth>0) host.classList.add('kd-id-loaded');
+}
+var decorating=false;
+function refresh(){
+  if (decorating) return; decorating=true;
+  try{
+    ['barTop','barBottom'].forEach(function(id){
+      var bar=document.getElementById(id); if(!bar) return;
+      var dot=bar.querySelector('.pdot'); if(!dot) return;
+      var col=dot.classList.contains('b')?'b':'w';
+      decorate(dot,picFor(col));
+      var nm=bar.querySelector('.pname');
+      if (nm&&typeof playerName==='function'){
+        var want=playerName(col);
+        if (want&&nm.textContent!==want) nm.textContent=want;
+      }
+    });
+    /* Same off-by-one broke the menu chip / shop header: own picture. */
+    var a=account(), own=a?validPic(a.avatarUrl):null;
+    decorate(document.querySelector('.profilechip .pc-avatar'),own);
+    decorate(document.getElementById('shopAvatar'),own);
+  }catch(e){}finally{ decorating=false; }
+}
+var timer=null;
+function schedule(){ if(timer) return; timer=setTimeout(function(){timer=null;refresh();},40); }
+if (typeof renderBars==='function'&&!renderBars.__kdIdentity){
+  var oldRenderBars=renderBars;
+  var wrappedRenderBars=function(){
+    var r=oldRenderBars.apply(this,arguments);
+    try{ refresh(); }catch(e){}
+    return r;
+  };
+  wrappedRenderBars.__kdIdentity=true;
+  renderBars=wrappedRenderBars;
+}
+if (window.MutationObserver&&document.body){
+  new MutationObserver(function(){ if(!decorating) schedule(); })
+    .observe(document.body,{childList:true,subtree:true});
+}
+window.KD_IDENTITY={refresh:refresh,name:identityName,pic:picFor};
+refresh(); setTimeout(refresh,300); setTimeout(refresh,1200);
+})();
+</script>
+<script id="kd-player-profile">
+(function(){
+'use strict';
+if (window.KD_PLAYER_PROFILE) return;
+var EL = (document.documentElement.lang||'').toLowerCase().indexOf('el')===0;
+var T = EL ? {
+  flagLabel:'Σημαία χώρας', flagHint:'Εμφανίζεται δίπλα στο όνομά σου παντού. Άφησέ το κενό για καμία σημαία.',
+  search:'Αναζήτηση χώρας…', noFlag:'Καμία σημαία', saved:'Η σημαία αποθηκεύτηκε.', cleared:'Η σημαία αφαιρέθηκε.',
+  noAck:'Δεν υπήρξε απάντηση από τον διακομιστή — δοκίμασε ξανά.', badCountry:'Άγνωστη χώρα.',
+  addFriend:'➕ Προσθήκη φίλου', requestSent:'Το αίτημα στάλθηκε ✓', friends:'✓ Φίλοι', incoming:'Σου έστειλε αίτημα — δες τους Φίλους',
+  achievements:'Επιτεύγματα', campaign:'Εκστρατεία', stars:'αστέρια', cleared:'πίστες', done:'ολοκληρώθηκε',
+  h2h:'Μεταξύ σας', you:'Εσύ', draws:'ισοπαλίες', viewProfile:'Προβολή προφίλ του '
+} : {
+  flagLabel:'Country flag', flagHint:'Shown beside your name everywhere. Leave empty for no flag.',
+  search:'Search country…', noFlag:'No flag', saved:'Flag saved.', cleared:'Flag removed.',
+  noAck:'No answer from the server — try again.', badCountry:'Unknown country.',
+  addFriend:'➕ Add Friend', requestSent:'Request sent ✓', friends:'✓ Friends', incoming:'They sent you a request — see Friends',
+  achievements:'Achievements', campaign:'Campaign', stars:'stars', cleared:'rungs cleared', done:'completed',
+  h2h:'Head-to-head', you:'You', draws:'draws', viewProfile:'View profile of '
+};
+var CODES = 'AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS XK YE YT ZA ZM ZW'.split(' ');
+var CODESET = {}; CODES.forEach(function(c){ CODESET[c]=1; });
+function validCode(v){
+  if (typeof v!=='string') return null;
+  var c=v.trim().toUpperCase();
+  return CODESET[c]?c:null;
+}
+function flagEmoji(code){
+  var c=validCode(code); if(!c) return '';
+  return String.fromCodePoint(0x1F1E6+c.charCodeAt(0)-65, 0x1F1E6+c.charCodeAt(1)-65);
+}
+var displayNames=null;
+try{ displayNames=new Intl.DisplayNames([EL?'el':'en'],{type:'region'}); }catch(e){}
+function countryName(code){
+  var c=validCode(code); if(!c) return '';
+  try{ return displayNames?displayNames.of(c):c; }catch(e){ return c; }
+}
+function str(v){ return v==null?'':String(v).trim(); }
+function esc(s){ return str(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+/* username/displayName (lowercase) -> country code or null (known none) */
+var known = {};
+function learn(name, country){
+  var n=str(name).toLowerCase(); if(!n) return;
+  var c=validCode(country);
+  if (c || country===null) known[n]=c;
+}
+function learnCard(card){
+  if(!card||typeof card!=='object') return;
+  if ('country' in card){ learn(card.username,card.country); learn(card.displayName,card.country); learn(card.name,card.country); }
+}
+function countryOf(name){
+  var n=str(name).toLowerCase();
+  return Object.prototype.hasOwnProperty.call(known,n)?known[n]:undefined;
+}
+function account(){ try{ return (typeof ACCT!=='undefined'&&ACCT&&ACCT.account)?ACCT.account:null; }catch(e){ return null; } }
+function ownUsername(){ var a=account(); return a?str(a.username):''; }
+function statePlayers(){
+  try{ var s=(typeof SRV!=='undefined'&&SRV)?SRV.lastState:null; return (s&&s.players)?s.players:null; }catch(e){ return null; }
+}
+function learnFromState(){
+  var p=statePlayers(); if(!p) return;
+  ['w','b'].forEach(function(col){ if(p[col]) learnCard(p[col]); });
+  var a=account(); if(a) learnCard(a);
+}
+
+/* ---- capture country data from server messages ---- */
+function capture(msg){
+  if(!msg||typeof msg!=='object') return;
+  try{
+    if (msg.account) learnCard(msg.account);
+    if (msg.profile) learnCard(msg.profile);
+    if (Array.isArray(msg.entries)) msg.entries.forEach(learnCard);
+    if (msg.myRank) learnCard(msg.myRank);
+    if (msg.me) learnCard(msg.me);
+    ['friends','incoming','outgoing'].forEach(function(k){
+      if (Array.isArray(msg[k])) msg[k].forEach(learnCard);
+    });
+    if (msg.type==='state'&&msg.players){ learnCard(msg.players.w); learnCard(msg.players.b); }
+    if (msg.type==='countrySet'){
+      var a=account();
+      if (a){ a.country=validCode(msg.country); learn(a.username,a.country);
+        try{ if(typeof acctSaveDisplay==='function') acctSaveDisplay(); }catch(e){} }
+      pickerAck(true,msg.country);
+    }
+    if (msg.type==='error'&&msg.code==='BAD_COUNTRY') pickerAck(false);
+    if (msg.type==='friendsState') refreshProfileFriendBtn();
+  }catch(e){}
+}
+if (typeof srvOnMessage==='function'&&!srvOnMessage.__kdpp){
+  var oldSrv=srvOnMessage;
+  var wrappedSrv=function(msg){ capture(msg); return oldSrv.apply(this,arguments); };
+  wrappedSrv.__kdpp=true; srvOnMessage=wrappedSrv;
+}
+/* Global chat rides its own socket: read-only listener for flags. */
+if (window.WebSocket&&!window.__kdppWs){
+  window.__kdppWs=true;
+  var OrigWS=window.WebSocket;
+  var WrappedWS=function(url,protocols){
+    var ws=protocols!==undefined?new OrigWS(url,protocols):new OrigWS(url);
+    try{
+      ws.addEventListener('message',function(ev){
+        try{
+          if (typeof ev.data!=='string'||ev.data.length>65536) return;
+          var m=JSON.parse(ev.data);
+          if (!m) return;
+          if (m.type==='chat') learn(m.name,m.country);
+          if (m.type==='welcome'&&Array.isArray(m.history)) m.history.forEach(function(h){ learn(h.name,h.country); });
+          schedule();
+        }catch(e){}
+      });
+    }catch(e){}
+    return ws;
+  };
+  WrappedWS.prototype=OrigWS.prototype;
+  WrappedWS.CONNECTING=OrigWS.CONNECTING; WrappedWS.OPEN=OrigWS.OPEN;
+  WrappedWS.CLOSING=OrigWS.CLOSING; WrappedWS.CLOSED=OrigWS.CLOSED;
+  window.WebSocket=WrappedWS;
+}
+
+/* ---- open profile (existing drawer) ---- */
+function openProfile(username){
+  var u=str(username); if(!u) return;
+  if (typeof lbOpenProfile==='function') lbOpenProfile(u);
+}
+
+/* ---- decoration ---- */
+var decorating=false, timer=null;
+function schedule(){ if(timer) return; timer=setTimeout(function(){timer=null;decorate();},60); }
+function setFlag(el, code){
+  if(!el) return;
+  var want=flagEmoji(code);
+  var span=el.querySelector(':scope > .kdpp-flag');
+  if(!want){ if(span) span.remove(); return; }
+  if(span&&span.textContent===want) return;
+  if(!span){ span=document.createElement('span'); span.className='kdpp-flag'; span.setAttribute('aria-hidden','true');
+    var first=el.firstChild;
+    if(first&&first.nodeType===3){
+      var dot=first.textContent.indexOf(' · ');
+      if(dot>0) first.splitText(dot);
+      el.insertBefore(span,first.nextSibling);
+    } else el.appendChild(span); }
+  span.textContent=want;
+  span.title=countryName(code);
+}
+function markTappable(el, username){
+  if(!el) return;
+  var u=str(username);
+  if(!u){ el.removeAttribute('data-kdpp-user'); return; }
+  if(el.getAttribute('data-kdpp-user')!==u){
+    el.setAttribute('data-kdpp-user',u);
+    el.setAttribute('role','button'); el.setAttribute('tabindex','0');
+    el.setAttribute('aria-label',T.viewProfile+u);
+  }
+}
+function decorateBars(){
+  learnFromState();
+  var players=statePlayers();
+  ['barTop','barBottom'].forEach(function(id){
+    var bar=document.getElementById(id); if(!bar) return;
+    var dot=bar.querySelector('.pdot'), nm=bar.querySelector('.pname');
+    if(!dot||!nm) return;
+    var col=dot.classList.contains('b')?'b':'w';
+    var p=players?players[col]:null;
+    var username=p?str(p.username):'';
+    if(!username){
+      /* Vs Computer / local: only the signed-in self seat is tappable. */
+      try{
+        var isSelf=(typeof G!=='undefined')&&((G.mode==='ai'&&col!==(G.aiColor||'b'))||(G.mode==='local'&&col==='w'));
+        if(isSelf) username=ownUsername();
+      }catch(e){}
+    }
+    var code=username?countryOf(username):undefined;
+    if(code===undefined&&p) code=validCode(p.country);
+    /* Flag is a sibling: kd-identity-fix rewrites .pname textContent. */
+    var flag=bar.querySelector(':scope > .kdpp-flag');
+    var want=flagEmoji(code);
+    if(want){
+      if(!flag){ flag=document.createElement('span'); flag.className='kdpp-flag'; flag.setAttribute('aria-hidden','true'); nm.after(flag); }
+      if(flag.textContent!==want) flag.textContent=want;
+      flag.title=countryName(code);
+    } else if(flag) flag.remove();
+    markTappable(nm,username);
+  });
+}
+function decorateNames(selector, nameOf){
+  document.querySelectorAll(selector).forEach(function(el){
+    var name=nameOf(el); if(!name) return;
+    setFlag(el,countryOf(name));
+    markTappable(el,name);
+  });
+}
+function decorate(){
+  if(decorating) return; decorating=true;
+  try{
+    decorateBars();
+    decorateNames('.kdf-who b',function(el){ return str(el.childNodes[0]&&el.childNodes[0].textContent); });
+    decorateNames('.lb-name',function(el){ return str(el.childNodes[0]&&el.childNodes[0].textContent); });
+    decorateNames('#gchatList .cm-meta, #chatList .cm-meta',function(el){
+      return str(el.childNodes[0]&&el.childNodes[0].textContent).split(' · ')[0].replace(/:$/,'').trim();
+    });
+    /* VS screen: resolve account username from match state by name. */
+    var players=statePlayers();
+    document.querySelectorAll('.kd-vs-name').forEach(function(el){
+      var name=str(el.childNodes[0]&&el.childNodes[0].textContent);
+      var username='';
+      if(players)['w','b'].forEach(function(col){
+        var p=players[col];
+        if(p&&p.username&&(str(p.name)===name||str(p.username)===name)) username=str(p.username);
+      });
+      if(!username&&ownUsername()&&(name===ownUsername()||name===str(account()&&account().displayName))) username=ownUsername();
+      setFlag(el,username?countryOf(username):countryOf(name));
+      markTappable(el,username);
+    });
+    syncPicker();
+  }catch(e){}finally{ decorating=false; }
+}
+/* Tap handling: capture phase so VS skip / leaderboard row / chat
+   bubble handlers never also fire. Bars only — board untouched. */
+document.addEventListener('click',function(ev){
+  var el=ev.target&&ev.target.closest?ev.target.closest('[data-kdpp-user]'):null;
+  if(!el) return;
+  ev.preventDefault(); ev.stopPropagation();
+  openProfile(el.getAttribute('data-kdpp-user'));
+},true);
+document.addEventListener('keydown',function(ev){
+  if(ev.key!=='Enter'&&ev.key!==' ') return;
+  var el=ev.target&&ev.target.closest?ev.target.closest('[data-kdpp-user]'):null;
+  if(!el) return;
+  ev.preventDefault(); openProfile(el.getAttribute('data-kdpp-user'));
+},true);
+/* Match chat bubble: flag beside the speaker name. */
+if (typeof showChatBubble==='function'&&!showChatBubble.__kdpp){
+  var oldBubble=showChatBubble;
+  var wrappedBubble=function(name,text,col){
+    var r=oldBubble.apply(this,arguments);
+    try{
+      var players=statePlayers(), p=players?players[col]:null;
+      var code=p?validCode(p.country):countryOf(name);
+      var n=document.querySelector('#chatBubble .cb-name');
+      if(n&&flagEmoji(code)) n.textContent=name+' '+flagEmoji(code)+': ';
+    }catch(e){}
+    return r;
+  };
+  wrappedBubble.__kdpp=true; showChatBubble=wrappedBubble;
+}
+
+/* ---- profile sheet augmentation ---- */
+function friendStateFor(username){
+  try{
+    var st=(window.KDFriends&&KDFriends._state&&KDFriends._state())||null;
+    if(!st) return 'unknown';
+    var u=str(username).toLowerCase();
+    var has=function(list){ return Array.isArray(list)&&list.some(function(c){return str(c.username).toLowerCase()===u;}); };
+    if(has(st.friends)) return 'friends';
+    if(has(st.outgoing)) return 'outgoing';
+    if(has(st.incoming)) return 'incoming';
+    return 'none';
+  }catch(e){ return 'unknown'; }
+}
+function refreshProfileFriendBtn(){
+  var btn=document.getElementById('kdppAddFriend');
+  if(btn) paintFriendBtn(btn,btn.getAttribute('data-user'));
+}
+function paintFriendBtn(btn,username){
+  if(btn.getAttribute('data-sent')==='1'){ btn.disabled=true; btn.textContent=T.requestSent; return; }
+  var st=friendStateFor(username);
+  btn.disabled=st!=='none'&&st!=='unknown';
+  btn.textContent=st==='friends'?T.friends:st==='outgoing'?T.requestSent:st==='incoming'?T.incoming:T.addFriend;
+  btn.style.display=(st==='incoming')?'none':'';
+}
+function augmentProfile(){
+  var p=(typeof LB!=='undefined'&&LB)?LB.profile:null;
+  var body=document.getElementById('ppBody');
+  if(!p||!body||body.querySelector('.kdpp-head')) return;
+  learnCard(p);
+  var title=document.getElementById('ppTitle');
+  if(title) setFlag(title,validCode(p.country));
+  var head=document.createElement('div'); head.className='kdpp-head';
+  var pic=document.createElement('div'); pic.className='kdpp-pic';
+  var url=str(p.avatarUrl);
+  if(/^https:\/\//.test(url)){
+    var img=document.createElement('img'); img.alt=''; img.referrerPolicy='no-referrer';
+    img.addEventListener('error',function(){ pic.textContent='♛'; });
+    img.src=url; pic.appendChild(img);
+  } else pic.textContent='♛';
+  head.appendChild(pic);
+  var meta=document.createElement('div');
+  var cname=countryName(p.country);
+  meta.innerHTML='<div class="kdpp-country">'+(cname?esc(flagEmoji(p.country)+' '+cname):'')+'</div>'
+    +'<div class="pp-line">@'+esc(p.username||'')+'</div>';
+  head.appendChild(meta);
+  body.insertBefore(head,body.firstChild);
+  var own=ownUsername();
+  if(own&&str(p.username).toLowerCase()!==own.toLowerCase()){
+    var btn=document.createElement('button');
+    btn.type='button'; btn.className='kdpp-addfriend'; btn.id='kdppAddFriend';
+    btn.setAttribute('data-user',p.username);
+    paintFriendBtn(btn,p.username);
+    btn.addEventListener('click',function(){
+      btn.setAttribute('data-sent','1');
+      btn.disabled=true; btn.textContent=T.requestSent;
+      var send=function(){ return typeof srvSendRaw==='function'&&srvSendRaw({type:'friendRequest',username:p.username}); };
+      var fail=function(){ btn.removeAttribute('data-sent'); paintFriendBtn(btn,p.username); };
+      if(typeof srvConnect==='function') srvConnect(function(){ if(!send()) fail(); });
+      else if(!send()) fail();
+    });
+    head.after(btn);
+  }
+  var extra='';
+  if(p.campaign){
+    extra+='<div class="kdpp-sec">'+esc(T.campaign)+'</div><div class="pp-line">⭐ <b>'
+      +(p.campaign.stars||0)+'</b> '+esc(T.stars)+' · '+(p.campaign.cleared||0)+' '+esc(T.cleared)
+      +(p.campaign.done?' · ✓ '+esc(T.done):'')+'</div>';
+  }
+  if(Array.isArray(p.achievements)&&p.achievements.length){
+    var earned=p.achievements.filter(function(a){return a&&a.earned;});
+    extra+='<div class="kdpp-sec">'+esc(T.achievements)+' · '+earned.length+'/'+p.achievements.length+'</div>';
+    if(earned.length) extra+='<div class="kdpp-ach">'+earned.map(function(a){
+      return '<span title="'+esc(a.desc||'')+'">🏆 '+esc(a.name||'')+'</span>';
+    }).join('')+'</div>';
+  }
+  try{
+    var rec=(window.KD_RIVALRY&&KD_RIVALRY.get)?KD_RIVALRY.get(p.username):null;
+    if(rec&&(rec.w||rec.l||rec.d)){
+      extra+='<div class="kdpp-sec">'+esc(T.h2h)+'</div><div class="pp-line">'+esc(T.you)
+        +' <b>'+rec.w+' — '+rec.l+'</b> '+esc(p.username)
+        +(rec.d?' · '+rec.d+' '+esc(T.draws):'')+'</div>';
+    }
+  }catch(e){}
+  if(extra){
+    var div=document.createElement('div'); div.innerHTML=extra; body.appendChild(div);
+  }
+}
+if (typeof lbRenderProfile==='function'&&!lbRenderProfile.__kdpp){
+  var oldRenderProfile=lbRenderProfile;
+  var wrappedRenderProfile=function(){
+    var r=oldRenderProfile.apply(this,arguments);
+    try{ augmentProfile(); }catch(e){}
+    return r;
+  };
+  wrappedRenderProfile.__kdpp=true; lbRenderProfile=wrappedRenderProfile;
+}
+
+/* ---- country picker in Account ---- */
+var pickerPending=null, pickerTimer=null;
+function pickerAck(ok,country){
+  if(pickerTimer){ clearTimeout(pickerTimer); pickerTimer=null; }
+  pickerPending=null;
+  var note=document.getElementById('kdppPickerNote');
+  if(note) note.textContent=ok?(country?T.saved:T.cleared):T.badCountry;
+  schedule();
+}
+function sendCountry(code){
+  pickerPending=code;
+  var note=document.getElementById('kdppPickerNote');
+  if(note) note.textContent='…';
+  if(pickerTimer) clearTimeout(pickerTimer);
+  pickerTimer=setTimeout(function(){ pickerTimer=null; pickerPending=null;
+    var n=document.getElementById('kdppPickerNote'); if(n) n.textContent=T.noAck; },8000);
+  var send=function(){ return typeof srvSendRaw==='function'&&srvSendRaw({type:'setCountry',country:code}); };
+  if(typeof srvConnect==='function') srvConnect(function(){ if(!send()) pickerAck(false); });
+  else if(!send()) pickerAck(false);
+}
+function buildPicker(){
+  var host=document.getElementById('acctSignedIn');
+  if(!host||document.getElementById('kdppPicker')) return;
+  var wrap=document.createElement('div');
+  wrap.className='kdpp-picker'; wrap.id='kdppPicker';
+  var options=CODES.map(function(c){
+    return '<option value="'+esc(flagEmoji(c)+' '+countryName(c)+' ('+c+')')+'"></option>';
+  }).join('');
+  wrap.innerHTML='<div class="acct-lab">'+esc(T.flagLabel)+'</div>'
+    +'<div class="kdpp-row"><input class="acct-input" id="kdppCountryInput" list="kdppCountries" '
+    +'placeholder="'+esc(T.search)+'" autocomplete="off" aria-label="'+esc(T.flagLabel)+'">'
+    +'<datalist id="kdppCountries">'+options+'</datalist>'
+    +'<button class="acct-btn-ghost" type="button" id="kdppNoFlag">'+esc(T.noFlag)+'</button></div>'
+    +'<div class="kdpp-note" id="kdppPickerNote">'+esc(T.flagHint)+'</div>';
+  var card=host.querySelector('.acct-card');
+  if(card) card.after(wrap); else host.appendChild(wrap);
+  var input=document.getElementById('kdppCountryInput');
+  input.addEventListener('change',function(){
+    var v=str(input.value);
+    var m=v.match(/\(([A-Za-z]{2})\)\s*$/);
+    var code=m?validCode(m[1]):validCode(v);
+    if(!code){
+      var lower=v.toLowerCase();
+      for(var i=0;i<CODES.length;i++){
+        if(countryName(CODES[i]).toLowerCase()===lower){ code=CODES[i]; break; }
+      }
+    }
+    if(code) sendCountry(code);
+    else if(v){ var n=document.getElementById('kdppPickerNote'); if(n) n.textContent=T.badCountry; }
+  });
+  document.getElementById('kdppNoFlag').addEventListener('click',function(){
+    input.value=''; sendCountry(null);
+  });
+}
+function syncPicker(){
+  buildPicker();
+  var input=document.getElementById('kdppCountryInput');
+  if(!input||document.activeElement===input||pickerPending!==null) return;
+  var a=account(), code=a?validCode(a.country):null;
+  var want=code?flagEmoji(code)+' '+countryName(code)+' ('+code+')':'';
+  if(input.value!==want) input.value=want;
+}
+if (typeof acctRender==='function'&&!acctRender.__kdpp){
+  var oldAcctRender=acctRender;
+  var wrappedAcctRender=function(){
+    var r=oldAcctRender.apply(this,arguments);
+    try{ learnCard(account()); syncPicker(); schedule(); }catch(e){}
+    return r;
+  };
+  wrappedAcctRender.__kdpp=true; acctRender=wrappedAcctRender;
+}
+if (window.MutationObserver&&document.body){
+  new MutationObserver(function(){ if(!decorating) schedule(); })
+    .observe(document.body,{childList:true,subtree:true});
+}
+window.KD_PLAYER_PROFILE={open:openProfile,flag:flagEmoji,countryName:countryName,
+  decorate:decorate,learn:learn,setCountry:sendCountry,known:known};
+learnCard(account());
+decorate(); setTimeout(decorate,400); setTimeout(decorate,1500);
+})();
+</script>
 <script id="kd-terms">
 (function(){
   "use strict";
