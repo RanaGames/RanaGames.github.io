@@ -30237,5 +30237,45 @@ body.kd-pure-on #kdrBtn{display:none!important}
   window.KD_FSFIX = { isOn:isOn, sync:sync };
 })();
 </script>
+<script id="kd-aborted">
+(function () {
+  'use strict';
+  if (window.__kdAborted) return; window.__kdAborted = true;
+  var TITLE = 'Match aborted';
+  var BODY = 'Too few moves were played — rating unchanged.';
+  function fix() {
+    var box = document.getElementById('modalBox');
+    if (!box) return false;
+    var h = box.querySelector('h2');
+    if (h) h.textContent = TITLE;
+    var panel = document.getElementById('rankedResultPanel');
+    if (panel) {
+      panel.innerHTML = '<div class="pm-ranked-head"><span class="pm-ranked-title">Ranked</span></div>' +
+        '<div class="pm-ranked-rd">' + BODY + '</div>';
+    }
+    return !!(h && panel);
+  }
+  function watch() {
+    var tries = 0;
+    var iv = setInterval(function () {
+      tries++;
+      if (fix() || tries > 40) clearInterval(iv);
+    }, 150);
+  }
+  function hook() {
+    if (typeof srvOnMessage !== 'function') { setTimeout(hook, 300); return; }
+    var orig = srvOnMessage;
+    srvOnMessage = function (msg) {
+      var r = orig.apply(this, arguments);
+      try {
+        if (msg && msg.type === 'rankedResult' && msg.aborted) watch();
+      } catch (e) {}
+      return r;
+    };
+  }
+  hook();
+  window.KD_ABORTED = { fix: fix };
+})();
+</script>
 </body>
 </html>
