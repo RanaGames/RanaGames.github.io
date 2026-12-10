@@ -30,7 +30,7 @@
  */
 "use strict";
 
-var KD_SW_VERSION = "v1";
+var KD_SW_VERSION = "v2";
 var SHELL_CACHE = "kd-shell-" + KD_SW_VERSION;
 var ASSET_CACHE = "kd-assets-" + KD_SW_VERSION;
 var KEEP_CACHES = [SHELL_CACHE, ASSET_CACHE];
