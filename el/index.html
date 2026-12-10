@@ -3326,6 +3326,184 @@ body.kd-pure-on #kdi-turn{display:none!important}
 #kdOfflinePill.kd-show{opacity:1}
 @media (prefers-reduced-motion:reduce){#kdOfflinePill{transition:none}}
 </style>
+<style id="kd-fullscreen-fix-css">
+/* ============================================================
+   FULL-SCREEN FIX (2026-12-10, his report: "fix full screen
+   mode and keep the background on full screen also").
+
+   What was wrong (see DIAGNOSIS.md): the arena background is
+   painted on body.playing::before, which is OUTSIDE #boardStage,
+   so both full-screen paths replaced it with flat #04060d;
+   kd-fs3-css swapped the portrait/landscape board-size reserves
+   (portrait frame overflowed the screen edge, landscape board
+   collapsed to its 240px floor and the stage scrolled); the
+   exit pill inherited width:100% from the stage-children rule
+   and became a full-width bar; End Turn was display:none in
+   full-screen even when usable; the compact dice-dock styling
+   was gated :not(.board-fs-on) so the fallback path lost it;
+   inline board height pins squashed the board on native entry;
+   exit did not restore the pre-full-screen board size.
+
+   This layer keys off body.kd-fsfix-on, maintained by the
+   companion script for BOTH paths (native :fullscreen and the
+   body.board-fs-on fallback iPhone Safari uses), plus the raw
+   :fullscreen / .board-fs-on selectors so the background is
+   right even before the script's first sync.
+   ============================================================ */
+
+/* ---- arena background stays in full-screen ---- */
+body.kd-fsfix-on.playing #boardStage,
+body.board-fs-on.kd-fsfix-on #boardStage,
+body.kd-fsfix-on.playing #boardStage:fullscreen{
+  background:
+    linear-gradient(180deg,rgba(5,9,19,.63),rgba(5,9,19,.79) 70%,rgba(5,9,19,.85)),
+    var(--kdi18-scene,var(--kd-arena-art)) center/cover no-repeat #05070f !important;
+  color:#f3ecd7;
+}
+/* Focus atmosphere still means a quiet board — same choice as
+   normal play: artwork off, soft radial instead. */
+html[data-kdi-ambience="focus"] body.kd-fsfix-on.playing #boardStage,
+html[data-kdi-ambience="focus"] body.board-fs-on.kd-fsfix-on #boardStage,
+html[data-kdi-ambience="focus"] body.kd-fsfix-on.playing #boardStage:fullscreen{
+  background:radial-gradient(ellipse at 50% 30%,#1d2a3b,#060a12 75%) !important;
+}
+
+/* ---- portrait / tall: one centred column, board maximal ---- */
+body.kd-fsfix-on.playing #boardStage,
+body.board-fs-on.kd-fsfix-on #boardStage,
+body.kd-fsfix-on.playing #boardStage:fullscreen{
+  --kd-fs-col:min(calc(100vw - 16px),calc(100dvh - 336px));
+  display:flex !important;flex-direction:column;align-items:center;
+  justify-content:center;justify-content:safe center;
+  overflow-y:auto;overflow-x:hidden;
+  padding:calc(10px + env(safe-area-inset-top)) 8px calc(64px + env(safe-area-inset-bottom));
+  scrollbar-width:thin;
+}
+body.kd-fsfix-on.playing #boardStage>*,
+body.board-fs-on.kd-fsfix-on #boardStage>*,
+body.kd-fsfix-on.playing #boardStage:fullscreen>*{
+  flex:0 0 auto;width:var(--kd-fs-col);max-width:calc(100vw - 16px);
+  box-sizing:border-box;
+}
+body.kd-fsfix-on.playing #boardStage .boardframe,
+body.board-fs-on.kd-fsfix-on #boardStage .boardframe,
+body.kd-fsfix-on.playing #boardStage:fullscreen .boardframe{
+  width:var(--kd-fs-col) !important;min-width:0 !important;
+  height:auto !important;margin-inline:auto;
+}
+body.kd-fsfix-on.playing #boardStage #board,
+body.board-fs-on.kd-fsfix-on #boardStage #board,
+body.kd-fsfix-on.playing #boardStage:fullscreen #board{
+  height:auto !important;aspect-ratio:1/1;
+}
+
+/* compact dice dock in BOTH paths (was :not(.board-fs-on) only) */
+body.kd-fsfix-on.playing #boardStage .playbar,
+body.kd-fsfix-on.playing #boardStage:fullscreen .playbar{gap:8px;margin-top:6px;}
+body.kd-fsfix-on.playing #boardStage #boardDock,
+body.kd-fsfix-on.playing #boardStage:fullscreen #boardDock{
+  flex:1 1 62%;min-width:0;background:#101827;border:1px solid #344157;
+  border-radius:12px;box-shadow:none;padding:6px 8px;gap:3px;
+}
+body.kd-fsfix-on.playing #boardStage .dockdice,
+body.kd-fsfix-on.playing #boardStage:fullscreen .dockdice{gap:6px;}
+body.kd-fsfix-on.playing #boardStage .dockdice .diewrap.dockwrap,
+body.kd-fsfix-on.playing #boardStage:fullscreen .dockdice .diewrap.dockwrap{
+  padding:2px;max-width:53px;border:1px solid #344157;
+  background:#080f1d;border-radius:9px;box-shadow:none;
+}
+body.kd-fsfix-on.playing #boardStage .dockdie,
+body.kd-fsfix-on.playing #boardStage:fullscreen .dockdie{min-height:39px;max-height:48px;border-radius:8px;}
+body.kd-fsfix-on.playing #boardStage .dielabel,
+body.kd-fsfix-on.playing #boardStage:fullscreen .dielabel{font-size:9px;letter-spacing:0;min-height:11px;}
+body.kd-fsfix-on.playing #boardStage .docklabel,
+body.kd-fsfix-on.playing #boardStage:fullscreen .docklabel{
+  color:#d8e1ed;font:750 10px/1.3 system-ui,sans-serif;letter-spacing:.07em;
+}
+body.kd-fsfix-on.playing #boardStage #rollBtn,
+body.kd-fsfix-on.playing #boardStage:fullscreen #rollBtn{
+  flex:0 1 36%;min-width:0;min-height:52px;align-self:stretch;
+  padding:8px 5px;border-radius:12px;
+  font:850 14px/1.2 system-ui,sans-serif;letter-spacing:.02em;
+}
+
+/* distractions stay hidden, chat stays online-only (unchanged rules) */
+body.kd-fsfix-on.playing #boardStage .playstatus,
+body.kd-fsfix-on.playing #boardStage:fullscreen .playstatus{display:none !important;}
+body.kd-fsfix-on.playing:not(.no-stripchat) #boardStage .matchchat,
+body.kd-fsfix-on.playing:not(.no-stripchat) #boardStage:fullscreen .matchchat{display:flex !important;}
+body.kd-fsfix-on #kdi-turn{display:none !important;}
+
+/* End Turn must stay reachable in full-screen: the util row is
+   hidden except when kd-noutil marks it .kd-et (End Turn usable);
+   the other util buttons stay hidden by kd-noutil-css. */
+body.kd-fsfix-on.playing #boardStage #utilRow{display:none !important;}
+body.kd-fsfix-on.playing #boardStage #utilRow.kd-et,
+body.kd-fsfix-on.playing #boardStage:fullscreen #utilRow.kd-et{
+  display:flex !important;margin-top:6px;
+}
+body.kd-fsfix-on.playing #boardStage #utilRow.kd-et #endTurnBtn,
+body.kd-fsfix-on.playing #boardStage:fullscreen #utilRow.kd-et #endTurnBtn{
+  flex:1 1 auto;min-height:44px;
+}
+
+/* exit pill: a pill again, not a full-width bar */
+body.kd-fsfix-on.playing #boardFsExitFloat,
+body.board-fs-on.kd-fsfix-on #boardFsExitFloat,
+body.kd-fsfix-on.playing #boardStage:fullscreen #boardFsExitFloat{
+  display:block !important;position:fixed;top:auto;
+  bottom:calc(10px + env(safe-area-inset-bottom));right:12px;left:auto;
+  width:auto !important;max-width:calc(100vw - 24px);z-index:98;
+  border:1.5px solid #c9a227;background:rgba(10,15,30,.94);color:#f6d776;
+  font-size:12.5px;font-weight:800;padding:10px 14px;min-height:44px;
+  border-radius:999px;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.55);
+}
+
+/* ---- short landscape: board left at full height, controls right ---- */
+@media (orientation:landscape) and (max-height:560px){
+  body.kd-fsfix-on.playing #boardStage,
+  body.board-fs-on.kd-fsfix-on #boardStage,
+  body.kd-fsfix-on.playing #boardStage:fullscreen{
+    --kd-fs-side:min(320px,38vw);
+    display:grid !important;
+    grid-template-columns:minmax(0,1fr) var(--kd-fs-side);
+    grid-auto-rows:min-content;align-content:center;
+    column-gap:12px;row-gap:6px;
+    padding:calc(8px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right))
+            calc(8px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left));
+    overflow:hidden;
+  }
+  body.kd-fsfix-on.playing #boardStage>*,
+  body.board-fs-on.kd-fsfix-on #boardStage>*,
+  body.kd-fsfix-on.playing #boardStage:fullscreen>*{
+    grid-column:2;width:100%;max-width:none;min-width:0;
+  }
+  body.kd-fsfix-on.playing #boardStage .boardframe,
+  body.board-fs-on.kd-fsfix-on #boardStage .boardframe,
+  body.kd-fsfix-on.playing #boardStage:fullscreen .boardframe{
+    grid-column:1;grid-row:1 / span 12;align-self:center;justify-self:center;
+    width:min(calc(100dvh - 16px),calc(100vw - var(--kd-fs-side) - 44px)) !important;
+  }
+  body.kd-fsfix-on.playing #boardStage .playbar,
+  body.kd-fsfix-on.playing #boardStage:fullscreen .playbar{
+    flex-direction:column;gap:6px;margin-top:0;
+  }
+  body.kd-fsfix-on.playing #boardStage #boardDock,
+  body.kd-fsfix-on.playing #boardStage:fullscreen #boardDock{flex:0 0 auto;width:100%;}
+  body.kd-fsfix-on.playing #boardStage #rollBtn,
+  body.kd-fsfix-on.playing #boardStage:fullscreen #rollBtn{flex:0 0 auto;width:100%;min-height:48px;}
+  body.kd-fsfix-on.playing #boardStage .matchchat,
+  body.kd-fsfix-on.playing #boardStage:fullscreen .matchchat{min-height:0;}
+  /* conditional panels ride the right column, never the board */
+  body.kd-fsfix-on.playing #boardStage #alPanel,
+  body.kd-fsfix-on.playing #boardStage #compClocks,
+  body.kd-fsfix-on.playing #boardStage .sh-firstnote,
+  body.kd-fsfix-on.playing #boardStage .endturnhint,
+  body.kd-fsfix-on.playing #boardStage .trn-plaque{
+    max-height:34dvh;overflow-y:auto;
+  }
+}
+</style>
 </head>
 <style id="kd-playflow">
 /* ============================================================
@@ -29941,6 +30119,120 @@ body.kd-pure-on #kdrBtn{display:none!important}
   }
   if (document.readyState === "complete") register();
   else window.addEventListener("load", register);
+})();
+</script>
+<script id="kd-fullscreen-fix">
+/* Companion to kd-fullscreen-fix-css. The base full-screen script
+   only adds body.board-fs-active from its sync(), which native
+   entry can outrun (exit pill missing, board squashed by the
+   inline height pin fitBoardToScreen left behind). This layer
+   maintains body.kd-fsfix-on from every signal, clears the
+   inline size pins on entry so the board is square at its new
+   size, and restores the exact pre-full-screen size + board
+   lock on exit so the match layout comes back as it was. */
+(function(){
+  "use strict";
+  var stage = document.getElementById("boardStage");
+  if (!stage) return;
+  var saved = null;   /* pre-full-screen sizes, captured once per entry */
+  var wasOn = false;
+
+  function fsElement(){
+    return document.fullscreenElement || document.webkitFullscreenElement ||
+           document.msFullscreenElement || null;
+  }
+  function isOn(){
+    return fsElement() === stage || document.body.classList.contains("board-fs-on");
+  }
+  function frame(){ return stage.querySelector(".boardframe"); }
+  function board(){ return document.getElementById("board"); }
+
+  function capture(){
+    if (saved) return;
+    var f = frame(), b = board(), lock = null;
+    try{
+      if (typeof kdBoardLock !== "undefined" && kdBoardLock)
+        lock = { w:kdBoardLock.w, h:kdBoardLock.h, bh:kdBoardLock.bh,
+                 sw:kdBoardLock.sw, t:kdBoardLock.t };
+    }catch(e){}
+    saved = {
+      frameW: f ? f.style.width : "", frameH: f ? f.style.height : "",
+      boardH: b ? b.style.height : "", lock: lock,
+      vw: window.innerWidth, vh: window.innerHeight
+    };
+  }
+  function clearPins(){
+    var f = frame(), b = board();
+    if (f){ f.style.width = ""; f.style.height = ""; }
+    if (b) b.style.height = "";
+    stage.scrollTop = 0;
+  }
+  function restore(){
+    var s = saved; saved = null;
+    if (!s) return;
+    var sameShape = (window.innerWidth > window.innerHeight) === (s.vw > s.vh) &&
+                    Math.abs(window.innerWidth - s.vw) <= 2;
+    var f = frame(), b = board();
+    if (sameShape && (s.frameW || s.boardH)){
+      if (f){ f.style.width = s.frameW; f.style.height = s.frameH; }
+      if (b) b.style.height = s.boardH;
+      try{
+        if (s.lock && typeof kdBoardLock !== "undefined" && kdBoardLock){
+          kdBoardLock.w = s.lock.w; kdBoardLock.h = s.lock.h;
+          kdBoardLock.bh = s.lock.bh; kdBoardLock.sw = s.lock.sw;
+          /* keep the freeze branch authoritative so a stray refit
+             cannot re-size the board the moment we hand it back */
+          kdBoardLock.t = Math.min(s.lock.t || 0, Date.now() - 2000);
+        }
+      }catch(e){}
+      /* re-apply next frame in case a resize refit raced us */
+      requestAnimationFrame(function(){
+        if (isOn()) return;
+        if (f && s.frameW) f.style.width = s.frameW;
+        if (f && s.frameH) f.style.height = s.frameH;
+        if (b && s.boardH) b.style.height = s.boardH;
+      });
+    } else {
+      /* rotated while full-screen: let the normal fit own it */
+      try{
+        if (typeof kdBoardLock !== "undefined" && kdBoardLock){
+          kdBoardLock.w = ""; kdBoardLock.h = ""; kdBoardLock.bh = ""; kdBoardLock.t = 0;
+        }
+      }catch(e){}
+      clearPins();
+      try{ if (typeof fitBoardToScreen === "function") fitBoardToScreen(); }catch(e){}
+    }
+  }
+  function sync(){
+    var on = isOn();
+    document.body.classList.toggle("kd-fsfix-on", on);
+    if (on && !wasOn){ capture(); clearPins(); }
+    if (!on && wasOn) restore();
+    wasOn = on;
+  }
+  /* capture BEFORE the base toggle handler runs (capture phase),
+     while the pre-full-screen pins are still in place */
+  document.addEventListener("click", function(e){
+    var t = e.target;
+    if (t && t.closest && t.closest(".board-fs-toggle") && !isOn()) capture();
+    setTimeout(sync, 0); setTimeout(sync, 80); setTimeout(sync, 420);
+  }, true);
+  ["fullscreenchange","webkitfullscreenchange","MSFullscreenChange"].forEach(function(ev){
+    document.addEventListener(ev, function(){ sync(); setTimeout(sync, 60); });
+  });
+  document.addEventListener("keydown", function(e){
+    if (e.key === "Escape" || e.key === "Esc") setTimeout(sync, 60);
+  });
+  window.addEventListener("resize", function(){ if (isOn()) clearPins(); sync(); });
+  window.addEventListener("orientationchange", function(){
+    setTimeout(function(){ if (isOn()) clearPins(); sync(); }, 120);
+  });
+  if (window.MutationObserver){
+    new MutationObserver(sync).observe(document.body,
+      { attributes:true, attributeFilter:["class"] });
+  }
+  sync();
+  window.KD_FSFIX = { isOn:isOn, sync:sync };
 })();
 </script>
 </body>
