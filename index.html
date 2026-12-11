@@ -3980,6 +3980,26 @@ body.playing #boardStage .playerbar .pname{min-width:0;overflow:hidden;text-over
 /* Local 2P flip: keep chips upright like pieces */
 body.kd-flip180 #boardStage .playerbar .kdtray .kdchip{transform:rotate(180deg);}
 </style>
+<style id="kd-spotify-css">
+  .kd-spotify{margin:14px 0 4px;padding:12px;border:1px solid rgba(212,175,55,.45);border-radius:14px;background:rgba(0,0,0,.18);}
+  .kd-spotify-head{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:4px 2px;background:none;border:0;color:inherit;font:inherit;font-weight:700;font-size:15px;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+  .kd-spotify-head .kd-spotify-chev{margin-left:auto;opacity:.75;font-size:13px;transition:transform .18s ease;}
+  .kd-spotify.open .kd-spotify-chev{transform:rotate(180deg);}
+  .kd-spotify-body{display:none;}
+  .kd-spotify.open .kd-spotify-body{display:block;}
+  .kd-spotify-chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 10px;}
+  .kd-spotify-chip{min-height:40px;padding:8px 14px;border-radius:999px;border:1px solid rgba(212,175,55,.55);background:rgba(255,255,255,.06);color:inherit;font:inherit;font-size:14px;font-weight:600;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+  .kd-spotify-chip.on{background:#1db954;border-color:#1db954;color:#08130c;}
+  .kd-spotify-frame{width:100%;height:152px;border:0;border-radius:12px;display:block;background:#121212;}
+  .kd-spotify-paste{display:flex;gap:8px;margin-top:10px;}
+  .kd-spotify-paste input{flex:1 1 auto;min-width:0;min-height:44px;padding:9px 11px;border-radius:10px;border:1px solid rgba(212,175,55,.45);background:rgba(0,0,0,.28);color:inherit;font:inherit;font-size:14px;}
+  .kd-spotify-paste button{flex:0 0 auto;min-height:44px;padding:9px 14px;border-radius:10px;border:1px solid rgba(212,175,55,.55);background:rgba(255,255,255,.08);color:inherit;font:inherit;font-size:14px;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+  .kd-spotify-err{display:none;margin:8px 0 0;color:#ff9d9d;font-size:13px;}
+  .kd-spotify-err.on{display:block;}
+  .kd-spotify-note{margin:10px 0 0;font-size:12.5px;line-height:1.45;opacity:.82;}
+  @media (prefers-reduced-motion:reduce){.kd-spotify-head .kd-spotify-chev{transition:none;}}
+  html.kd-calm .kd-spotify-head .kd-spotify-chev{transition:none;}
+</style>
 </head>
 <style id="kd-playflow">
 /* ============================================================
@@ -30113,7 +30133,7 @@ body.kd-pure-on #kdrBtn{display:none!important}
      failure. The banner lives INSIDE #mainMenu, so it can never appear
      mid-match; a check that lands during a match simply waits on the menu.
      Presentation only — no game state is read or touched. */
-  var STAMP = 'v2026.12.10g';
+  var STAMP = 'v2026.12.11a';
   window.KD_BUILD_STAMP = STAMP;
   var lastCheck = 0, checking = false;
 
@@ -38538,6 +38558,276 @@ window.KD_AUDIO_FIX = {
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", arm);
   else arm();
   window.KD_RAIL_MOVE = {home: home};
+})();
+</script>
+<script id="kd-spotify">
+(function () {
+  'use strict';
+  if (window.__kdSpotify) return; window.__kdSpotify = true;
+
+  var EL = (document.documentElement.lang || 'en').indexOf('el') === 0;
+  var T = EL ? {
+    title: '🎧 Spotify',
+    expand: 'Άνοιγμα Spotify',
+    collapse: 'Κλείσιμο Spotify',
+    yours: 'Η δική σου',
+    pastePh: 'Επικόλλησε σύνδεσμο λίστας Spotify…',
+    load: 'Φόρτωση',
+    invalid: 'Αυτός δεν μοιάζει με σύνδεσμο λίστας Spotify.',
+    note: 'Πάτα play στο Spotify για να ακούσεις. Με Spotify Premium ακούς ολόκληρα τα τραγούδια· χωρίς Premium ακούς αποσπάσματα 30 δευτερολέπτων. Όσο παίζει το Spotify, το ραδιόφωνο του παιχνιδιού σταματά — διάλεξε έναν σταθμό για να επιστρέψεις.',
+    frameTitle: 'Spotify'
+  } : {
+    title: '🎧 Spotify',
+    expand: 'Expand Spotify',
+    collapse: 'Collapse Spotify',
+    yours: 'Yours',
+    pastePh: 'Paste a Spotify playlist link…',
+    load: 'Load',
+    invalid: "That doesn't look like a Spotify playlist link.",
+    note: 'Press play in Spotify to listen. With Spotify Premium you hear full tracks; without it, 30-second previews. While Spotify is playing the game radio pauses — pick a station to switch back.',
+    frameTitle: 'Spotify'
+  };
+
+  var PRESETS = [
+    { name: 'KingsHouse', id: '4AlRvAcNawSF3cd1m9Y0pe' },
+    { name: 'KingsRap', id: '5HtOL7xClRO9omlnZwOiD9' }
+  ];
+  var KEY = 'kd-spotify-playlist';
+  var ID_RE = /^[A-Za-z0-9]{22}$/;
+
+  function parsePlaylistId(text) {
+    if (typeof text !== 'string') return null;
+    var t = text.trim();
+    if (ID_RE.test(t)) return t;
+    var m = t.match(/open\.spotify\.com\/(?:intl-[a-z]{2}(?:-[a-z]{2})?\/)?playlist\/([A-Za-z0-9]{22})(?:[?#/]|$)/i) ||
+            t.match(/^spotify:playlist:([A-Za-z0-9]{22})$/i);
+    return m ? m[1] : null;
+  }
+
+  var current = PRESETS[0].id;
+  try {
+    var saved = localStorage.getItem(KEY);
+    if (saved && ID_RE.test(saved)) current = saved;
+  } catch (e) {}
+
+  var active = false;      /* Spotify owns audio right now */
+  var expanded = false;
+  var frame = null;
+  var section = null, body = null, chipsBox = null, errBox = null, headBtn = null;
+
+  function embedSrc(id) {
+    return 'https://open.spotify.com/embed/playlist/' + id +
+      '?utm_source=generator&theme=0';
+  }
+
+  function pauseGameAudio() {
+    try { if (typeof musicStop === 'function') musicStop(); } catch (e) {}
+    try {
+      if (typeof HOUSE !== 'undefined' && HOUSE.audio) HOUSE.audio.pause();
+    } catch (e) {}
+  }
+
+  /* While Spotify owns audio, the legacy radio/menu music must not
+     restart itself (pointerdown unlock, musicSync on view change…).
+     Picking a station clears the flag first (below), so the legacy
+     path resumes exactly as before. */
+  if (typeof musicPlay === 'function') {
+    var origMusicPlay = musicPlay;
+    musicPlay = function () {
+      if (active) { pauseGameAudio(); return; }
+      return origMusicPlay.apply(this, arguments);
+    };
+  }
+  if (typeof radioSetStation === 'function') {
+    var origSetStation = radioSetStation;
+    radioSetStation = function () {
+      active = false;
+      return origSetStation.apply(this, arguments);
+    };
+  }
+
+  function renderChips() {
+    if (!chipsBox) return;
+    chipsBox.innerHTML = '';
+    var isPreset = false;
+    PRESETS.forEach(function (p) {
+      if (p.id === current) isPreset = true;
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'kd-spotify-chip' + (p.id === current ? ' on' : '');
+      b.textContent = p.name;
+      b.setAttribute('data-kd-spotify-id', p.id);
+      b.addEventListener('click', function () { select(p.id); });
+      chipsBox.appendChild(b);
+    });
+    if (!isPreset) {
+      var y = document.createElement('button');
+      y.type = 'button';
+      y.className = 'kd-spotify-chip on';
+      y.textContent = T.yours;
+      y.setAttribute('data-kd-spotify-id', current);
+      y.addEventListener('click', function () { select(current); });
+      chipsBox.appendChild(y);
+    }
+  }
+
+  function ensureFrame() {
+    if (frame) return frame;
+    frame = document.createElement('iframe');
+    frame.className = 'kd-spotify-frame';
+    frame.title = T.frameTitle;
+    frame.setAttribute('allow',
+      'autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture');
+    frame.setAttribute('loading', 'lazy');
+    frame.setAttribute('frameborder', '0');
+    frame.src = embedSrc(current);
+    var slot = section.querySelector('.kd-spotify-slot');
+    slot.appendChild(frame);
+    return frame;
+  }
+
+  function select(id) {
+    if (!ID_RE.test(id)) return false;
+    current = id;
+    try { localStorage.setItem(KEY, id); } catch (e) {}
+    active = true;
+    pauseGameAudio();
+    if (errBox) errBox.classList.remove('on');
+    renderChips();
+    var f = ensureFrame();
+    var want = embedSrc(id);
+    if (f.src !== want) f.src = want;
+    return true;
+  }
+
+  function setExpanded(v) {
+    expanded = !!v;
+    if (!section) return;
+    section.classList.toggle('open', expanded);
+    headBtn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+    headBtn.setAttribute('aria-label', expanded ? T.collapse : T.expand);
+    if (expanded) {
+      /* First expand is the first Spotify request, and taking over
+         audio here matches the note: expand = listen to Spotify. */
+      active = true;
+      pauseGameAudio();
+      ensureFrame();
+    }
+  }
+
+  function build() {
+    var panel = document.getElementById('panelRadio');
+    if (!panel || document.getElementById('kdSpotify')) return false;
+    var list = document.getElementById('radioStationList');
+    var card = panel.querySelector('.sheetcard');
+    if (!card) return false;
+
+    section = document.createElement('div');
+    section.className = 'kd-spotify';
+    section.id = 'kdSpotify';
+
+    headBtn = document.createElement('button');
+    headBtn.type = 'button';
+    headBtn.className = 'kd-spotify-head';
+    headBtn.setAttribute('aria-expanded', 'false');
+    headBtn.setAttribute('aria-label', T.expand);
+    var title = document.createElement('span');
+    title.textContent = T.title;
+    var chev = document.createElement('span');
+    chev.className = 'kd-spotify-chev';
+    chev.setAttribute('aria-hidden', 'true');
+    chev.textContent = '▾';
+    headBtn.appendChild(title);
+    headBtn.appendChild(chev);
+    headBtn.addEventListener('click', function () { setExpanded(!expanded); });
+    section.appendChild(headBtn);
+
+    body = document.createElement('div');
+    body.className = 'kd-spotify-body';
+    chipsBox = document.createElement('div');
+    chipsBox.className = 'kd-spotify-chips';
+    body.appendChild(chipsBox);
+
+    var slot = document.createElement('div');
+    slot.className = 'kd-spotify-slot';
+    body.appendChild(slot);
+
+    var paste = document.createElement('div');
+    paste.className = 'kd-spotify-paste';
+    var input = document.createElement('input');
+    input.type = 'text';
+    input.inputMode = 'url';
+    input.autocomplete = 'off';
+    input.spellcheck = false;
+    input.placeholder = T.pastePh;
+    input.setAttribute('aria-label', T.pastePh);
+    var loadBtn = document.createElement('button');
+    loadBtn.type = 'button';
+    loadBtn.textContent = T.load;
+    function submitPaste() {
+      var id = parsePlaylistId(input.value);
+      if (!id) {
+        errBox.textContent = T.invalid;
+        errBox.classList.add('on');
+        if (typeof toast === 'function') toast(T.invalid);
+        return;
+      }
+      input.value = '';
+      select(id);
+    }
+    loadBtn.addEventListener('click', submitPaste);
+    input.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Enter') { ev.preventDefault(); submitPaste(); }
+    });
+    paste.appendChild(input);
+    paste.appendChild(loadBtn);
+    body.appendChild(paste);
+
+    errBox = document.createElement('p');
+    errBox.className = 'kd-spotify-err';
+    errBox.setAttribute('role', 'alert');
+    body.appendChild(errBox);
+
+    var note = document.createElement('p');
+    note.className = 'kd-spotify-note';
+    note.textContent = T.note;
+    body.appendChild(note);
+
+    section.appendChild(body);
+
+    if (list && list.parentNode) {
+      list.parentNode.insertBefore(section, list.nextSibling);
+    } else {
+      card.appendChild(section);
+    }
+    renderChips();
+    return true;
+  }
+
+  if (!build()) {
+    var tries = 0;
+    var iv = setInterval(function () {
+      if (build() || ++tries > 40) clearInterval(iv);
+    }, 250);
+  }
+
+  /* Best-effort play detection: tapping into the embed blurs the
+     top window with the iframe as activeElement. */
+  window.addEventListener('blur', function () {
+    if (frame && document.activeElement === frame) {
+      active = true;
+      pauseGameAudio();
+    }
+  });
+
+  window.KD_SPOTIFY = {
+    parse: parsePlaylistId,
+    select: select,
+    expand: function () { setExpanded(true); },
+    current: function () { return current; },
+    isActive: function () { return active; },
+    presets: PRESETS.slice()
+  };
 })();
 </script>
 <script id="kd-terms">
