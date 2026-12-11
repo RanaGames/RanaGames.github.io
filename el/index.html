@@ -4000,6 +4000,10 @@ body.kd-flip180 #boardStage .playerbar .kdtray .kdchip{transform:rotate(180deg);
   @media (prefers-reduced-motion:reduce){.kd-spotify-head .kd-spotify-chev{transition:none;}}
   html.kd-calm .kd-spotify-head .kd-spotify-chev{transition:none;}
 </style>
+<style id="kd-no-turncode-css">
+#modeLink,[data-menu-mode="link"],#linkBox,#setupLinkBox,.nx-codebox,
+#codeBtn,#codeOverlay,#timerNote,.kd-notc-hide{display:none!important}
+</style>
 </head>
 <style id="kd-playflow">
 /* ============================================================
@@ -30131,7 +30135,7 @@ body.kd-pure-on #kdrBtn{display:none!important}
      failure. The banner lives INSIDE #mainMenu, so it can never appear
      mid-match; a check that lands during a match simply waits on the menu.
      Presentation only — no game state is read or touched. */
-  var STAMP = 'v2026.12.11a';
+  var STAMP = 'v2026.12.11b';
   window.KD_BUILD_STAMP = STAMP;
   var lastCheck = 0, checking = false;
 
@@ -38826,6 +38830,244 @@ window.KD_AUDIO_FIX = {
     isActive: function () { return active; },
     presets: PRESETS.slice()
   };
+})();
+</script>
+<script id="kd-no-turncode">
+(function(){
+  "use strict";
+  if (window.KD_NO_TURNCODE) return;
+  window.KD_NO_TURNCODE = true;
+  var EL = (document.documentElement.lang || "").toLowerCase().indexOf("el") === 0;
+  var REMOVED = EL ? "Οι κωδικοί σειράς καταργήθηκαν — παίξε live με κωδικό δωματίου"
+                   : "Turn codes removed — play live with a room code instead";
+  function sayRemoved(){ try{ if (typeof toast === "function") toast(REMOVED); }catch(e){} }
+
+  /* ---------- wording scrub (rendered text + attrs) ---------- */
+  var PHRASE = /turn[- ]codes?|κωδικ\S*\s+(?:κίνησης|σειράς|γύρου|γύρων)/i;
+  var SUBS = [
+    /* EN specifics */
+    [/Live or with a friend code/g, "Live rooms with a friend"],
+    [/Live rooms & turn-code games/g, "Live rooms & invites"],
+    [/Live rooms play in real time; turn codes play at your own pace, by message\./g,
+     "Live rooms play in real time — create one or join with a room code."],
+    [/, and turn codes always work as a backup/g, ""],
+    [/In Live rooms and Friend turn codes, the setup travels/g, "In Live rooms, the setup travels"],
+    [/travels in turn codes and Live rooms/g, "travels in Live rooms"],
+    [/travels with turn codes and Live rooms/g, "travels with Live rooms"],
+    [/by turn code and in Live rooms/g, "and in Live rooms"],
+    [/Chat is Live-only — turn-code games have no live connection\./g, "Chat is Live-only."],
+    [/or use a server room \/ Play a Friend turn codes instead/g, "or use a server room instead"],
+    [/, or switch to Play a Friend and swap turn codes/g, ""],
+    [/Live connection dropped — turn-code mode still works/g, "Live connection dropped"],
+    [/, or by turn codes/g, ""],
+    [/Not live — Play a Friend by turn codes/g, "Offline — not in a live room"],
+    /* EL specifics (κωδικοί σειράς/κίνησης = turn codes; κωδικός δωματίου = room code, kept) */
+    [/Ζωντανά ή με κωδικό φίλου/g, "Ζωντανά δωμάτια με φίλο"],
+    [/Δωμάτια Live & παιχνίδια με κωδικούς σειράς/g, "Δωμάτια Live & προσκλήσεις"],
+    [/Τα δωμάτια Live παίζονται σε πραγματικό χρόνο· οι κωδικοί σειράς παίζονται με τον δικό σου ρυθμό, μέσω μηνυμάτων\./g,
+     "Τα δωμάτια Live παίζονται σε πραγματικό χρόνο — δημιούργησε ένα ή μπες με κωδικό δωματίου."],
+    [/, και οι κωδικοί κίνησης λειτουργούν πάντα ως εφεδρεία/g, ""],
+    [/Στα Live δωμάτια και στους κωδικούς κίνησης Φίλων, οι ρυθμίσεις ταξιδεύουν/g,
+     "Στα Live δωμάτια, οι ρυθμίσεις ταξιδεύουν"],
+    [/ταξιδεύει μέσα στους κωδικούς σειράς και στα δωμάτια Live/g, "ταξιδεύει μέσα στα δωμάτια Live"],
+    [/ταξιδεύει με τους κωδικούς σειράς και τα δωμάτια Live/g, "ταξιδεύει με τα δωμάτια Live"],
+    [/με κωδικούς κίνησης και σε Live δωμάτια/g, "και σε Live δωμάτια"],
+    [/Η συνομιλία είναι μόνο για Live — τα παιχνίδια με κωδικούς γύρων δεν έχουν ζωντανή σύνδεση\./g,
+     "Η συνομιλία είναι μόνο για Live."],
+    [/ή χρησιμοποίησε δωμάτιο διακομιστή \/ κωδικούς σειράς «Παίξε με Φίλο»/g,
+     "ή χρησιμοποίησε δωμάτιο διακομιστή"],
+    [/, ή να πας στο «Παίξε με Φίλο» και να ανταλλάξετε κωδικούς σειράς/g, ""],
+    [/Η ζωντανή σύνδεση έπεσε — ο τρόπος με κωδικούς σειράς δουλεύει ακόμα/g, "Η ζωντανή σύνδεση έπεσε"],
+    [/, ή με κωδικούς κίνησης/g, ""],
+    [/Όχι live — Παίξε με Φίλο με κωδικούς σειράς/g, "Εκτός σύνδεσης — όχι σε ζωντανό δωμάτιο"]
+  ];
+  function scrubText(t){
+    if (!t || !PHRASE.test(t)) return t;
+    if (t.indexOf("Turn codes removed") >= 0 || t.indexOf("καταργήθηκαν") >= 0) return t;
+    var out = t;
+    for (var i = 0; i < SUBS.length; i++) out = out.replace(SUBS[i][0], SUBS[i][1]);
+    if (PHRASE.test(out)){
+      /* generic fallback: drop any remaining sentence naming turn codes */
+      out = out.replace(/[^.!?…]*?(?:turn[- ]codes?|κωδικ\S*\s+(?:κίνησης|σειράς|γύρου|γύρων))[^.!?…]*[.!?…]\s*/gi, "");
+      if (PHRASE.test(out)) out = out.replace(new RegExp(PHRASE.source, "gi"), "");
+    }
+    return out.replace(/\s{2,}/g, " ").replace(/\s+([.,])/g, "$1");
+  }
+  var ATTRS = ["title", "placeholder", "aria-label"];
+  function scrubNode(node){
+    if (!node) return;
+    if (node.nodeType === 3){
+      var v = scrubText(node.nodeValue);
+      if (v !== node.nodeValue) node.nodeValue = v;
+      return;
+    }
+    if (node.nodeType !== 1) return;
+    var tag = node.tagName;
+    if (tag === "SCRIPT" || tag === "STYLE" || tag === "TEXTAREA" || tag === "INPUT") {
+      /* still scrub placeholder/title on inputs below */
+      if (tag === "SCRIPT" || tag === "STYLE") return;
+    }
+    for (var a = 0; a < ATTRS.length; a++){
+      var av = node.getAttribute && node.getAttribute(ATTRS[a]);
+      if (av && PHRASE.test(av)) node.setAttribute(ATTRS[a], scrubText(av));
+    }
+    var kids = node.childNodes;
+    for (var i = 0; i < kids.length; i++) scrubNode(kids[i]);
+  }
+  /* Element-level fixes where the phrase is split across inline tags. */
+  function elementFixes(){
+    try{
+      var lis = document.querySelectorAll("li");
+      for (var i = 0; i < lis.length; i++){
+        var tx = lis[i].textContent || "";
+        if (/Online — Play a Friend:|Online — Παίξε με Φίλο:/.test(tx) && PHRASE.test(tx)){
+          lis[i].classList.add("kd-notc-hide");
+        }
+      }
+      var bodies = document.querySelectorAll(".ls-body");
+      for (var j = 0; j < bodies.length; j++){
+        var h = bodies[j].innerHTML;
+        if (/<b>(Backup|Εφεδρικό):<\/b>/.test(h) && PHRASE.test(bodies[j].textContent || "")){
+          bodies[j].innerHTML = h.replace(/\s*<b>(Backup|Εφεδρικό):<\/b>[\s\S]*$/, "");
+        }
+      }
+      var ps = document.querySelectorAll(".p2pbox p");
+      for (var k = 0; k < ps.length; k++){
+        if (PHRASE.test(ps[k].textContent || "")){
+          ps[k].textContent = EL
+            ? "Παίξε ζωντανά μέσω ενός δωρεάν δημόσιου αναμεταδότη peer — οι κινήσεις και τα ζάρια συγχρονίζονται απευθείας μεταξύ των δύο περιηγητών σας, και οι δύο σκακιέρες δείχνουν την ίδια ρίψη. Το τσατ και το φωνητικό τσατ ζουν εδώ. Αν αποτύχει, δοκίμασε ένα δωμάτιο διακομιστή."
+            : "Play live over a free public peer relay — moves and dice sync directly between your two browsers, and both boards show the same roll. Chat and voice chat live here. If it fails, try a server room instead.";
+        }
+      }
+    }catch(e){}
+  }
+  /* Clear text inside hidden turn-code containers so no rendered
+     text (even hidden) still names the mode. */
+  function clearHidden(){
+    var sels = ["#modeLink", "#linkBox", "#setupLinkBox", ".nx-codebox",
+                "#codeBtn", "#codeOverlay", "#timerNote", '[data-menu-mode="link"]'];
+    for (var i = 0; i < sels.length; i++){
+      var els = document.querySelectorAll(sels[i]);
+      for (var j = 0; j < els.length; j++){
+        var el = els[j];
+        el.setAttribute("aria-hidden", "true");
+        el.removeAttribute("aria-label");
+        var walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+        var n; while ((n = walker.nextNode())) n.nodeValue = "";
+        var fields = el.querySelectorAll("input,textarea");
+        for (var f = 0; f < fields.length; f++){
+          fields[f].value = ""; fields[f].removeAttribute("placeholder");
+          fields[f].setAttribute("tabindex", "-1");
+        }
+        var btns = el.querySelectorAll("button");
+        for (var b = 0; b < btns.length; b++) btns[b].setAttribute("tabindex", "-1");
+        if (el.tagName === "BUTTON") el.setAttribute("tabindex", "-1");
+      }
+    }
+  }
+  function scrubAll(){ elementFixes(); scrubNode(document.body); clearHidden(); }
+
+  /* ---------- neutralise handlers / entry points ---------- */
+  var BLOCK = "#modeLink,[data-menu-mode=\"link\"],#codeBtn,#copyCodeBtn," +
+              "#shareCodeBtn,#loadCodeBtn,#clearCodeBtn,#setupLoadBtn,#nxCodeLoadBtn";
+  document.addEventListener("click", function(e){
+    var t = e.target && e.target.closest ? e.target.closest(BLOCK) : null;
+    if (t){ e.preventDefault(); e.stopPropagation(); sayRemoved(); }
+  }, true);
+
+  if (typeof loadCode === "function") loadCode = function(){ sayRemoved(); return false; };
+  if (typeof updateLinkCode === "function") updateLinkCode = function(){};
+  if (typeof openSetup === "function"){
+    var _openSetup = openSetup;
+    openSetup = function(mode){
+      if (mode === "link"){ mode = "live"; sayRemoved(); }
+      return _openSetup(mode);
+    };
+  }
+  if (typeof enterModeFromMenu === "function"){
+    var _enter = enterModeFromMenu;
+    enterModeFromMenu = function(mode){
+      if (mode === "link"){ mode = "live"; sayRemoved(); }
+      return _enter(mode);
+    };
+  }
+  if (typeof newGame === "function"){
+    var _newGame = newGame;
+    newGame = function(mode){
+      if (mode === "link"){ sayRemoved(); mode = "ai"; }
+      return _newGame(mode);
+    };
+  }
+  if (typeof syncModeUI === "function"){
+    var _syncModeUI = syncModeUI;
+    syncModeUI = function(){
+      try{ if (typeof G !== "undefined" && G.mode === "link") G.mode = "ai"; }catch(e){}
+      var r = _syncModeUI.apply(this, arguments);
+      try{
+        var cb = document.getElementById("codeBtn");
+        if (cb) cb.style.display = "none";
+        var lb = document.getElementById("linkBox");
+        if (lb) lb.classList.remove("on");
+        var slb = document.getElementById("setupLinkBox");
+        if (slb) slb.style.display = "none";
+      }catch(e){}
+      return r;
+    };
+  }
+
+  /* ---------- boot: old deep link / link-mode state ---------- */
+  var pendingNotice = false;
+  try{
+    var hash = location.hash || "";
+    var params = new URLSearchParams(location.search || "");
+    if (/code=/.test(hash) || params.has("code")){
+      pendingNotice = true;
+      params.delete("code");
+      var qs = params.toString();
+      if (window.history && history.replaceState)
+        history.replaceState(null, "", location.pathname + (qs ? "?" + qs : ""));
+    }
+  }catch(e){}
+  try{
+    if (typeof G !== "undefined" && G.mode === "link"){
+      pendingNotice = true;
+      G.linkLocked = false;
+      if (typeof newGame === "function") newGame("ai");
+      else { G.mode = "ai"; if (typeof syncModeUI === "function") syncModeUI(); }
+      document.body.classList.remove("playing", "show-setup");
+      document.body.classList.add("show-menu");
+    }
+  }catch(e){}
+  if (pendingNotice){
+    var tries = 0;
+    var iv = setInterval(function(){
+      tries++;
+      var titleUp = document.body.classList.contains("title-open");
+      if (!titleUp || tries > 75){
+        clearInterval(iv);
+        sayRemoved();
+      }
+    }, 400);
+  }
+
+  /* ---------- initial scrub + observer for dynamic text ---------- */
+  scrubAll();
+  try{
+    var mo = new MutationObserver(function(muts){
+      for (var i = 0; i < muts.length; i++){
+        var m = muts[i];
+        if (m.type === "characterData") scrubNode(m.target);
+        else if (m.type === "attributes"){
+          var v = m.target.getAttribute && m.target.getAttribute(m.attributeName);
+          if (v && PHRASE.test(v)) m.target.setAttribute(m.attributeName, scrubText(v));
+        } else if (m.type === "childList"){
+          for (var j = 0; j < m.addedNodes.length; j++) scrubNode(m.addedNodes[j]);
+        }
+      }
+    });
+    mo.observe(document.body, { subtree: true, childList: true, characterData: true,
+                                attributes: true, attributeFilter: ATTRS });
+  }catch(e){}
 })();
 </script>
 <script id="kd-terms">
