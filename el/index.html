@@ -4004,6 +4004,48 @@ body.kd-flip180 #boardStage .playerbar .kdtray .kdchip{transform:rotate(180deg);
 #modeLink,[data-menu-mode="link"],#linkBox,#setupLinkBox,.nx-codebox,
 #codeBtn,#codeOverlay,#timerNote,.kd-notc-hide{display:none!important}
 </style>
+<style id="kd-ytmini-css">
+  .kd-ytmini-sec{margin:14px 0 4px;padding:12px;border:1px solid rgba(212,175,55,.45);border-radius:14px;background:rgba(0,0,0,.18);}
+  .kd-ytmini-head{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:4px 2px;background:none;border:0;color:inherit;font:inherit;font-weight:700;font-size:15px;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+  .kd-ytmini-head .kd-ytmini-chev{margin-left:auto;opacity:.75;font-size:13px;transition:transform .18s ease;}
+  .kd-ytmini-sec.open .kd-ytmini-chev{transform:rotate(180deg);}
+  .kd-ytmini-body{display:none;}
+  .kd-ytmini-sec.open .kd-ytmini-body{display:block;}
+  .kd-ytmini-empty{margin:6px 0 0;font-size:13.5px;line-height:1.45;opacity:.85;}
+  .kd-ytmini-paste{display:flex;gap:8px;margin-top:10px;}
+  .kd-ytmini-paste input{flex:1 1 auto;min-width:0;min-height:44px;padding:9px 11px;border-radius:10px;border:1px solid rgba(212,175,55,.45);background:rgba(0,0,0,.28);color:inherit;font:inherit;font-size:14px;}
+  .kd-ytmini-paste button{flex:0 0 auto;min-height:44px;padding:9px 14px;border-radius:10px;border:1px solid rgba(212,175,55,.55);background:rgba(255,255,255,.08);color:inherit;font:inherit;font-size:14px;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+  .kd-ytmini-reopen{display:none;width:100%;min-height:44px;margin-top:10px;padding:9px 14px;border-radius:10px;border:1px solid rgba(255,0,51,.65);background:rgba(255,0,51,.14);color:inherit;font:inherit;font-size:14px;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+  .kd-ytmini-reopen.on{display:block;}
+  .kd-ytmini-err{display:none;margin:8px 0 0;color:#ff9d9d;font-size:13px;}
+  .kd-ytmini-err.on{display:block;}
+  .kd-ytmini-note{margin:10px 0 0;font-size:12.5px;line-height:1.45;opacity:.82;}
+  .kd-ytmini{position:fixed;left:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:60;width:160px;border-radius:12px;overflow:hidden;background:#0b0b0f;border:1px solid rgba(212,175,55,.55);box-shadow:0 8px 24px rgba(0,0,0,.6);display:none;}
+  .kd-ytmini.on{display:block;}
+  .kd-ytmini.big{width:min(320px,calc(100vw - 16px));}
+  .kd-ytmini-frame{display:block;width:100%;height:90px;border:0;background:#000;}
+  .kd-ytmini.big .kd-ytmini-frame{height:180px;}
+  .kd-ytmini-bar{display:flex;align-items:stretch;height:34px;background:rgba(16,16,22,.96);}
+  .kd-ytmini-bar button{flex:1 1 0;min-width:0;border:0;background:none;color:#f2ead2;font:inherit;font-size:15px;line-height:1;cursor:pointer;padding:0;-webkit-tap-highlight-color:transparent;}
+  .kd-ytmini-bar button:disabled{opacity:.28;cursor:default;}
+  .kd-ytmini-bar .kd-ytmini-close{color:#ff8f8f;font-weight:700;}
+  .kd-ytmini-pill{position:fixed;left:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:60;display:none;min-height:40px;padding:8px 14px;border-radius:999px;border:1px solid rgba(255,0,51,.65);background:rgba(12,12,18,.94);color:#f2ead2;font:inherit;font-size:13.5px;font-weight:700;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.55);-webkit-tap-highlight-color:transparent;}
+  .kd-ytmini-pill.on{display:block;}
+  @media (max-height:520px) and (min-width:600px){
+    /* landscape: board full-height left, dice tray bottom-centre,
+       ROLL bottom-right — sit in the empty space above ROLL */
+    .kd-ytmini{left:auto;right:8px;bottom:calc(96px + env(safe-area-inset-bottom));}
+    .kd-ytmini-pill{left:auto;right:8px;bottom:calc(96px + env(safe-area-inset-bottom));}
+  }
+  @media (max-height:520px){
+    .kd-ytmini{width:144px;}
+    .kd-ytmini-frame{height:81px;}
+    .kd-ytmini.big{width:min(256px,calc(100vw - 16px));}
+    .kd-ytmini.big .kd-ytmini-frame{height:144px;}
+  }
+  @media (prefers-reduced-motion:reduce){.kd-ytmini-head .kd-ytmini-chev{transition:none;}}
+  html.kd-calm .kd-ytmini-head .kd-ytmini-chev{transition:none;}
+</style>
 </head>
 <style id="kd-playflow">
 /* ============================================================
@@ -30135,7 +30177,7 @@ body.kd-pure-on #kdrBtn{display:none!important}
      failure. The banner lives INSIDE #mainMenu, so it can never appear
      mid-match; a check that lands during a match simply waits on the menu.
      Presentation only — no game state is read or touched. */
-  var STAMP = 'v2026.12.11b';
+  var STAMP = 'v2026.12.11c';
   window.KD_BUILD_STAMP = STAMP;
   var lastCheck = 0, checking = false;
 
@@ -39068,6 +39110,445 @@ window.KD_AUDIO_FIX = {
     mo.observe(document.body, { subtree: true, childList: true, characterData: true,
                                 attributes: true, attributeFilter: ATTRS });
   }catch(e){}
+})();
+</script>
+<script id="kd-ytmini">
+(function () {
+  'use strict';
+  if (window.__kdYtMini) return; window.__kdYtMini = true;
+
+  var EL = (document.documentElement.lang || 'en').indexOf('el') === 0;
+  var T = EL ? {
+    title: '▶️ YouTube',
+    expandSec: 'Άνοιγμα YouTube',
+    collapseSec: 'Κλείσιμο YouTube',
+    empty: 'Δεν έχει φορτωθεί τίποτα ακόμα. Επικόλλησε σύνδεσμο λίστας ή βίντεο YouTube και θα παίζει σε μικρό παραθυράκι στη γωνία ενώ παίζεις.',
+    pastePh: 'Επικόλλησε σύνδεσμο YouTube…',
+    load: 'Φόρτωση',
+    invalid: 'Αυτός δεν μοιάζει με σύνδεσμο YouTube.',
+    show: '▶ Εμφάνιση mini player',
+    hide: 'Απόκρυψη mini player',
+    pill: '▶ YouTube',
+    prev: 'Προηγούμενο',
+    next: 'Επόμενο',
+    play: 'Αναπαραγωγή',
+    pause: 'Παύση',
+    bigger: 'Μεγαλύτερο',
+    smaller: 'Μικρότερο',
+    close: 'Κλείσιμο YouTube player',
+    note: 'Το mini player μένει ορατό στη γωνία — πάτα ⤢ για μεγαλύτερο, ✕ για να το κρύψεις (η αναπαραγωγή σταματά). Όσο είναι ανοιχτό, το ραδιόφωνο του παιχνιδιού σταματά — διάλεξε έναν σταθμό για να επιστρέψεις.',
+    frameTitle: 'YouTube'
+  } : {
+    title: '▶️ YouTube',
+    expandSec: 'Expand YouTube',
+    collapseSec: 'Collapse YouTube',
+    empty: 'Nothing loaded yet. Paste a YouTube playlist or video link and it plays in a tiny corner player while you play.',
+    pastePh: 'Paste a YouTube link…',
+    load: 'Load',
+    invalid: "That doesn't look like a YouTube link.",
+    show: '▶ Show mini player',
+    hide: 'Hide mini player',
+    pill: '▶ YouTube',
+    prev: 'Previous',
+    next: 'Next',
+    play: 'Play',
+    pause: 'Pause',
+    bigger: 'Expand player',
+    smaller: 'Shrink player',
+    close: 'Close YouTube player',
+    note: 'The mini player stays visible in the corner — tap ⤢ to expand, ✕ to hide it (playback pauses). While it is open the game radio pauses — pick a station to switch back.',
+    frameTitle: 'YouTube'
+  };
+
+  var SRC_KEY = 'kd-ytmini-src';
+  var HIDDEN_KEY = 'kd-ytmini-hidden';
+  var VID_RE = /^[A-Za-z0-9_-]{11}$/;
+  var LIST_RE = /^[A-Za-z0-9_-]{10,64}$/;
+
+  /* Accepts watch / playlist / youtu.be / shorts / embed / live /
+     music.youtube.com links. Returns {v, list} (either may be
+     null, not both) or null for anything else. */
+  function parseYouTube(text) {
+    if (typeof text !== 'string') return null;
+    var t = text.trim();
+    if (!t) return null;
+    if (!/^https?:\/\//i.test(t)) t = 'https://' + t;
+    var u;
+    try { u = new URL(t); } catch (e) { return null; }
+    var host = u.hostname.toLowerCase().replace(/^(www\.|m\.)/, '');
+    var v = null, list = null;
+    var listParam = u.searchParams.get('list');
+    if (listParam && LIST_RE.test(listParam)) list = listParam;
+    if (host === 'youtu.be') {
+      var seg = u.pathname.split('/').filter(Boolean)[0] || '';
+      if (VID_RE.test(seg)) v = seg;
+    } else if (host === 'youtube.com' || host === 'music.youtube.com' ||
+               host === 'youtube-nocookie.com') {
+      var parts = u.pathname.split('/').filter(Boolean);
+      if (parts[0] === 'watch') {
+        var vp = u.searchParams.get('v');
+        if (vp && VID_RE.test(vp)) v = vp;
+      } else if ((parts[0] === 'shorts' || parts[0] === 'embed' ||
+                  parts[0] === 'live' || parts[0] === 'v') && parts[1] &&
+                 VID_RE.test(parts[1])) {
+        v = parts[1];
+      } else if (parts[0] !== 'playlist') {
+        return null;
+      }
+    } else {
+      return null;
+    }
+    if (!v && !list) return null;
+    return { v: v, list: list };
+  }
+
+  function embedSrc(src) {
+    var base = 'https://www.youtube-nocookie.com/embed/';
+    var path = src.v ? src.v : 'videoseries';
+    var q = ['enablejsapi=1', 'rel=0', 'playsinline=1'];
+    if (src.list) q.push('list=' + encodeURIComponent(src.list));
+    try {
+      if (/^https?:$/.test(location.protocol)) {
+        q.push('origin=' + encodeURIComponent(location.origin));
+      }
+    } catch (e) {}
+    return base + path + '?' + q.join('&');
+  }
+
+  var current = null;
+  var hiddenFlag = false;
+  try {
+    var saved = localStorage.getItem(SRC_KEY);
+    if (saved) {
+      var parsed = JSON.parse(saved);
+      if (parsed && ((parsed.v && VID_RE.test(parsed.v)) ||
+                     (parsed.list && LIST_RE.test(parsed.list)))) {
+        current = { v: parsed.v || null, list: parsed.list || null };
+      }
+    }
+    hiddenFlag = localStorage.getItem(HIDDEN_KEY) === '1';
+  } catch (e) {}
+
+  var active = false;      /* YouTube owns audio right now */
+  var isOpen = false;
+  var big = false;
+  var playing = false;
+  var lastCommand = null;
+  var section = null, headBtn = null, errBox = null, emptyBox = null,
+      reopenBtn = null, wrap = null, frame = null, pill = null,
+      playBtn = null, prevBtn = null, nextBtn = null, sizeBtn = null;
+
+  function pauseGameAudio() {
+    try { if (typeof musicStop === 'function') musicStop(); } catch (e) {}
+    try {
+      if (typeof HOUSE !== 'undefined' && HOUSE.audio) HOUSE.audio.pause();
+    } catch (e) {}
+  }
+
+  /* Same hand-off as kd-spotify: while YouTube owns audio the
+     legacy radio/menu music must not restart itself; picking a
+     station clears the flag first so legacy audio resumes. */
+  if (typeof musicPlay === 'function') {
+    var origMusicPlay = musicPlay;
+    musicPlay = function () {
+      if (active) { pauseGameAudio(); return; }
+      return origMusicPlay.apply(this, arguments);
+    };
+  }
+  if (typeof radioSetStation === 'function') {
+    var origSetStation = radioSetStation;
+    radioSetStation = function () {
+      active = false;
+      return origSetStation.apply(this, arguments);
+    };
+  }
+
+  function command(func) {
+    lastCommand = func;
+    if (!frame || !frame.contentWindow) return;
+    try {
+      frame.contentWindow.postMessage(
+        JSON.stringify({ event: 'command', func: func, args: [] }),
+        'https://www.youtube-nocookie.com');
+    } catch (e) {}
+  }
+
+  function syncButtons() {
+    if (playBtn) {
+      playBtn.textContent = playing ? '⏸' : '▶';
+      playBtn.setAttribute('aria-label', playing ? T.pause : T.play);
+    }
+    if (prevBtn) prevBtn.disabled = !(current && current.list);
+    if (nextBtn) nextBtn.disabled = !(current && current.list);
+    if (sizeBtn) {
+      sizeBtn.textContent = big ? '⤡' : '⤢';
+      sizeBtn.setAttribute('aria-label', big ? T.smaller : T.bigger);
+    }
+    if (reopenBtn) {
+      reopenBtn.classList.toggle('on', !!current);
+      reopenBtn.textContent = isOpen ? T.hide : T.show;
+    }
+    if (emptyBox) emptyBox.style.display = current ? 'none' : '';
+    if (pill) {
+      pill.classList.toggle('on', !!current && !isOpen && !hiddenFlag);
+    }
+  }
+
+  function ensurePlayer() {
+    if (wrap) return wrap;
+    wrap = document.createElement('div');
+    wrap.className = 'kd-ytmini';
+    wrap.id = 'kdYtMini';
+
+    frame = document.createElement('iframe');
+    frame.className = 'kd-ytmini-frame';
+    frame.title = T.frameTitle;
+    frame.setAttribute('allow',
+      'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share');
+    frame.setAttribute('allowfullscreen', '');
+    frame.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+    frame.addEventListener('load', function () {
+      /* Ask the embed to report state changes (play/pause icon). */
+      try {
+        frame.contentWindow.postMessage(
+          JSON.stringify({ event: 'listening', id: 'kd-ytmini' }),
+          'https://www.youtube-nocookie.com');
+      } catch (e) {}
+    });
+    wrap.appendChild(frame);
+
+    var bar = document.createElement('div');
+    bar.className = 'kd-ytmini-bar';
+    function mkBtn(label, aria, fn) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = label;
+      b.setAttribute('aria-label', aria);
+      b.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        fn();
+      });
+      bar.appendChild(b);
+      return b;
+    }
+    prevBtn = mkBtn('⏮', T.prev, function () { command('previousVideo'); });
+    playBtn = mkBtn('▶', T.play, function () {
+      if (playing) { command('pauseVideo'); playing = false; }
+      else { command('playVideo'); playing = true; }
+      syncButtons();
+    });
+    nextBtn = mkBtn('⏭', T.next, function () { command('nextVideo'); });
+    sizeBtn = mkBtn('⤢', T.bigger, function () { setBig(!big); });
+    var closeBtn = mkBtn('✕', T.close, function () { hidePlayer(); });
+    closeBtn.className = 'kd-ytmini-close';
+    bar.addEventListener('click', function () { setBig(!big); });
+    wrap.appendChild(bar);
+    document.body.appendChild(wrap);
+    return wrap;
+  }
+
+  function setBig(v) {
+    big = !!v;
+    if (wrap) wrap.classList.toggle('big', big);
+    syncButtons();
+  }
+
+  function openPlayer() {
+    if (!current) return false;
+    ensurePlayer();
+    var want = embedSrc(current);
+    if (frame.src !== want) { frame.src = want; playing = false; }
+    isOpen = true;
+    hiddenFlag = false;
+    try { localStorage.setItem(HIDDEN_KEY, '0'); } catch (e) {}
+    wrap.classList.add('on');
+    active = true;
+    pauseGameAudio();
+    syncButtons();
+    return true;
+  }
+
+  function hidePlayer() {
+    /* Visible-only playback: hiding pauses the video, it never
+       keeps playing unseen. Game radio does not auto-resume. */
+    if (frame) command('pauseVideo');
+    playing = false;
+    isOpen = false;
+    hiddenFlag = true;
+    try { localStorage.setItem(HIDDEN_KEY, '1'); } catch (e) {}
+    if (wrap) wrap.classList.remove('on');
+    syncButtons();
+  }
+
+  function load(src) {
+    current = src;
+    try { localStorage.setItem(SRC_KEY, JSON.stringify(src)); } catch (e) {}
+    if (errBox) errBox.classList.remove('on');
+    openPlayer();
+    try {
+      if (typeof closeSheet === 'function') closeSheet('panelRadio');
+    } catch (e) {}
+    return true;
+  }
+
+  function build() {
+    var panel = document.getElementById('panelRadio');
+    if (!panel || document.getElementById('kdYtMiniSec')) return false;
+    var card = panel.querySelector('.sheetcard');
+    if (!card) return false;
+
+    section = document.createElement('div');
+    section.className = 'kd-ytmini-sec';
+    section.id = 'kdYtMiniSec';
+
+    headBtn = document.createElement('button');
+    headBtn.type = 'button';
+    headBtn.className = 'kd-ytmini-head';
+    headBtn.setAttribute('aria-expanded', 'false');
+    headBtn.setAttribute('aria-label', T.expandSec);
+    var title = document.createElement('span');
+    title.textContent = T.title;
+    var chev = document.createElement('span');
+    chev.className = 'kd-ytmini-chev';
+    chev.setAttribute('aria-hidden', 'true');
+    chev.textContent = '▾';
+    headBtn.appendChild(title);
+    headBtn.appendChild(chev);
+    headBtn.addEventListener('click', function () {
+      var open = section.classList.toggle('open');
+      headBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      headBtn.setAttribute('aria-label', open ? T.collapseSec : T.expandSec);
+    });
+    section.appendChild(headBtn);
+
+    var body = document.createElement('div');
+    body.className = 'kd-ytmini-body';
+
+    emptyBox = document.createElement('p');
+    emptyBox.className = 'kd-ytmini-empty';
+    emptyBox.textContent = T.empty;
+    body.appendChild(emptyBox);
+
+    var paste = document.createElement('div');
+    paste.className = 'kd-ytmini-paste';
+    var input = document.createElement('input');
+    input.type = 'text';
+    input.inputMode = 'url';
+    input.autocomplete = 'off';
+    input.spellcheck = false;
+    input.placeholder = T.pastePh;
+    input.setAttribute('aria-label', T.pastePh);
+    var loadBtn = document.createElement('button');
+    loadBtn.type = 'button';
+    loadBtn.textContent = T.load;
+    function submitPaste() {
+      var src = parseYouTube(input.value);
+      if (!src) {
+        errBox.textContent = T.invalid;
+        errBox.classList.add('on');
+        if (typeof toast === 'function') toast(T.invalid);
+        return;
+      }
+      input.value = '';
+      load(src);
+    }
+    loadBtn.addEventListener('click', submitPaste);
+    input.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Enter') { ev.preventDefault(); submitPaste(); }
+    });
+    paste.appendChild(input);
+    paste.appendChild(loadBtn);
+    body.appendChild(paste);
+
+    reopenBtn = document.createElement('button');
+    reopenBtn.type = 'button';
+    reopenBtn.className = 'kd-ytmini-reopen';
+    reopenBtn.addEventListener('click', function () {
+      if (isOpen) hidePlayer();
+      else if (openPlayer()) {
+        try {
+          if (typeof closeSheet === 'function') closeSheet('panelRadio');
+        } catch (e) {}
+      }
+    });
+    body.appendChild(reopenBtn);
+
+    errBox = document.createElement('p');
+    errBox.className = 'kd-ytmini-err';
+    errBox.setAttribute('role', 'alert');
+    body.appendChild(errBox);
+
+    var note = document.createElement('p');
+    note.className = 'kd-ytmini-note';
+    note.textContent = T.note;
+    body.appendChild(note);
+
+    section.appendChild(body);
+
+    var spotify = document.getElementById('kdSpotify');
+    var list = document.getElementById('radioStationList');
+    if (spotify && spotify.parentNode) {
+      spotify.parentNode.insertBefore(section, spotify.nextSibling);
+    } else if (list && list.parentNode) {
+      list.parentNode.insertBefore(section, list.nextSibling);
+    } else {
+      card.appendChild(section);
+    }
+
+    /* Corner reopen pill: only when a source is saved, the player
+       is closed, and the owner did not explicitly hide it. No
+       iframe exists until it is tapped. */
+    pill = document.createElement('button');
+    pill.type = 'button';
+    pill.className = 'kd-ytmini-pill';
+    pill.id = 'kdYtMiniPill';
+    pill.textContent = T.pill;
+    pill.setAttribute('aria-label', T.show);
+    pill.addEventListener('click', function () { openPlayer(); });
+    document.body.appendChild(pill);
+
+    syncButtons();
+    return true;
+  }
+
+  if (!build()) {
+    var tries = 0;
+    var iv = setInterval(function () {
+      if (build() || ++tries > 40) clearInterval(iv);
+    }, 250);
+  }
+
+  /* Best-effort play detection + state sync from the embed. */
+  window.addEventListener('blur', function () {
+    if (frame && document.activeElement === frame) {
+      active = true;
+      pauseGameAudio();
+    }
+  });
+  window.addEventListener('message', function (ev) {
+    if (!frame || ev.source !== frame.contentWindow) return;
+    var data = ev.data;
+    if (typeof data === 'string') {
+      try { data = JSON.parse(data); } catch (e) { return; }
+    }
+    if (data && data.event === 'infoDelivery' && data.info &&
+        typeof data.info.playerState === 'number') {
+      playing = data.info.playerState === 1;
+      syncButtons();
+    }
+  });
+
+  window.KD_YTMINI = {
+    parse: parseYouTube,
+    load: load,
+    open: openPlayer,
+    hide: hidePlayer,
+    setBig: setBig,
+    current: function () { return current; },
+    isOpen: function () { return isOpen; },
+    isActive: function () { return active; },
+    lastCommand: function () { return lastCommand; }
+  };
 })();
 </script>
 <script id="kd-terms">
