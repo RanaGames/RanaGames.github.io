@@ -4017,15 +4017,31 @@ body.kd-flip180 #boardStage .playerbar .kdtray .kdchip{transform:rotate(180deg);
   .kd-ytmini-paste button{flex:0 0 auto;min-height:44px;padding:9px 14px;border-radius:10px;border:1px solid rgba(212,175,55,.55);background:rgba(255,255,255,.08);color:inherit;font:inherit;font-size:14px;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent;}
   .kd-ytmini-reopen{display:none;width:100%;min-height:44px;margin-top:10px;padding:9px 14px;border-radius:10px;border:1px solid rgba(255,0,51,.65);background:rgba(255,0,51,.14);color:inherit;font:inherit;font-size:14px;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent;}
   .kd-ytmini-reopen.on{display:block;}
+  .kd-ytmini-saved{display:none;margin-top:12px;}
+  .kd-ytmini-saved.on{display:block;}
+  .kd-ytmini-saved h4{margin:0 0 8px;font-size:13px;letter-spacing:.04em;text-transform:uppercase;opacity:.8;}
+  .kd-ytmini-saved-list{display:flex;flex-direction:column;gap:8px;}
+  .kd-ytmini-saved-item{display:flex;gap:8px;align-items:stretch;}
+  .kd-ytmini-saved-load{flex:1 1 auto;min-width:0;min-height:44px;padding:9px 12px;border-radius:999px;border:1px solid rgba(212,175,55,.55);background:rgba(255,255,255,.06);color:inherit;font:inherit;font-size:14px;font-weight:600;text-align:left;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;-webkit-tap-highlight-color:transparent;}
+  .kd-ytmini-saved-load.on{background:#ff0033;border-color:#ff0033;color:#fff;}
+  .kd-ytmini-saved-del{flex:0 0 44px;min-height:44px;border-radius:999px;border:1px solid rgba(255,143,143,.55);background:rgba(255,0,51,.08);color:#ff9d9d;font:inherit;font-size:15px;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+  .kd-ytmini-controls{display:none;gap:8px;margin-top:10px;}
+  .kd-ytmini-controls.on{display:flex;}
+  .kd-ytmini-controls button{flex:1 1 0;min-height:44px;padding:9px 6px;border-radius:10px;border:1px solid rgba(212,175,55,.55);background:rgba(255,255,255,.08);color:inherit;font:inherit;font-size:16px;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+  .kd-ytmini-controls button:disabled{opacity:.28;cursor:default;}
   .kd-ytmini-err{display:none;margin:8px 0 0;color:#ff9d9d;font-size:13px;}
   .kd-ytmini-err.on{display:block;}
   .kd-ytmini-note{margin:10px 0 0;font-size:12.5px;line-height:1.45;opacity:.82;}
-  .kd-ytmini{position:fixed;left:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:60;width:160px;border-radius:12px;overflow:hidden;background:#0b0b0f;border:1px solid rgba(212,175,55,.55);box-shadow:0 8px 24px rgba(0,0,0,.6);display:none;}
+  .kd-ytmini{position:fixed;left:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:60;width:120px;border-radius:12px;overflow:hidden;background:#0b0b0f;border:1px solid rgba(212,175,55,.55);box-shadow:0 8px 24px rgba(0,0,0,.6);display:none;}
   .kd-ytmini.on{display:block;}
-  .kd-ytmini.big{width:min(320px,calc(100vw - 16px));}
-  .kd-ytmini-frame{display:block;width:100%;height:90px;border:0;background:#000;}
-  .kd-ytmini.big .kd-ytmini-frame{height:180px;}
-  .kd-ytmini-bar{display:flex;align-items:stretch;height:34px;background:rgba(16,16,22,.96);}
+  .kd-ytmini.size-small{width:160px;}
+  .kd-ytmini.size-big{width:min(320px,calc(100vw - 16px));}
+  .kd-ytmini-frame{display:block;width:100%;height:68px;border:0;background:#000;}
+  .kd-ytmini.size-small .kd-ytmini-frame{height:90px;}
+  .kd-ytmini.size-big .kd-ytmini-frame{height:180px;}
+  .kd-ytmini-bar{display:flex;align-items:stretch;height:34px;background:rgba(16,16,22,.96);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;}
+  .kd-ytmini.dragging .kd-ytmini-bar{cursor:grabbing;}
+  .kd-ytmini-grip{flex:0 0 18px;display:flex;align-items:center;justify-content:center;color:rgba(242,234,210,.55);font-size:12px;letter-spacing:-2px;}
   .kd-ytmini-bar button{flex:1 1 0;min-width:0;border:0;background:none;color:#f2ead2;font:inherit;font-size:15px;line-height:1;cursor:pointer;padding:0;-webkit-tap-highlight-color:transparent;}
   .kd-ytmini-bar button:disabled{opacity:.28;cursor:default;}
   .kd-ytmini-bar .kd-ytmini-close{color:#ff8f8f;font-weight:700;}
@@ -4036,12 +4052,6 @@ body.kd-flip180 #boardStage .playerbar .kdtray .kdchip{transform:rotate(180deg);
        ROLL bottom-right — sit in the empty space above ROLL */
     .kd-ytmini{left:auto;right:8px;bottom:calc(96px + env(safe-area-inset-bottom));}
     .kd-ytmini-pill{left:auto;right:8px;bottom:calc(96px + env(safe-area-inset-bottom));}
-  }
-  @media (max-height:520px){
-    .kd-ytmini{width:144px;}
-    .kd-ytmini-frame{height:81px;}
-    .kd-ytmini.big{width:min(256px,calc(100vw - 16px));}
-    .kd-ytmini.big .kd-ytmini-frame{height:144px;}
   }
   @media (prefers-reduced-motion:reduce){.kd-ytmini-head .kd-ytmini-chev{transition:none;}}
   html.kd-calm .kd-ytmini-head .kd-ytmini-chev{transition:none;}
@@ -30177,7 +30187,7 @@ body.kd-pure-on #kdrBtn{display:none!important}
      failure. The banner lives INSIDE #mainMenu, so it can never appear
      mid-match; a check that lands during a match simply waits on the menu.
      Presentation only — no game state is read or touched. */
-  var STAMP = 'v2026.12.11c';
+  var STAMP = 'v2026.12.11d';
   window.KD_BUILD_STAMP = STAMP;
   var lastCheck = 0, checking = false;
 
@@ -39136,8 +39146,16 @@ window.KD_AUDIO_FIX = {
     bigger: 'Μεγαλύτερο',
     smaller: 'Μικρότερο',
     close: 'Κλείσιμο YouTube player',
-    note: 'Το mini player μένει ορατό στη γωνία — πάτα ⤢ για μεγαλύτερο, ✕ για να το κρύψεις (η αναπαραγωγή σταματά). Όσο είναι ανοιχτό, το ραδιόφωνο του παιχνιδιού σταματά — διάλεξε έναν σταθμό για να επιστρέψεις.',
-    frameTitle: 'YouTube'
+    note: 'Το mini player μένει ορατό — σύρε την μπάρα του για να το μετακινήσεις, πάτα ⤢ για αλλαγή μεγέθους (πολύ μικρό / μικρό / μεγάλο), ✕ για να το κρύψεις (η αναπαραγωγή σταματά). Οι σύνδεσμοι που επικολλάς αποθηκεύονται εδώ. Όσο είναι ανοιχτό, το ραδιόφωνο του παιχνιδιού σταματά — διάλεξε έναν σταθμό για να επιστρέψεις.',
+    frameTitle: 'YouTube',
+    saved: 'Αποθηκευμένοι σύνδεσμοι',
+    playlist: 'Λίστα',
+    video: 'Βίντεο',
+    deleteSaved: 'Διαγραφή αποθηκευμένου συνδέσμου',
+    drag: 'Σύρε για μετακίνηση',
+    sizeTiny: 'Μέγεθος: πολύ μικρό — πάτα για μικρό',
+    sizeSmall: 'Μέγεθος: μικρό — πάτα για μεγάλο',
+    sizeBig: 'Μέγεθος: μεγάλο — πάτα για πολύ μικρό'
   } : {
     title: '▶️ YouTube',
     expandSec: 'Expand YouTube',
@@ -39156,12 +39174,24 @@ window.KD_AUDIO_FIX = {
     bigger: 'Expand player',
     smaller: 'Shrink player',
     close: 'Close YouTube player',
-    note: 'The mini player stays visible in the corner — tap ⤢ to expand, ✕ to hide it (playback pauses). While it is open the game radio pauses — pick a station to switch back.',
-    frameTitle: 'YouTube'
+    note: 'The mini player stays visible — drag its bar to move it anywhere, tap ⤢ to cycle ultra-small / small / expanded, ✕ to hide it (playback pauses). Pasted links are saved here. While it is open the game radio pauses — pick a station to switch back.',
+    frameTitle: 'YouTube',
+    saved: 'Saved links',
+    playlist: 'Playlist',
+    video: 'Video',
+    deleteSaved: 'Delete saved link',
+    drag: 'Drag to move',
+    sizeTiny: 'Size: ultra-small — tap for small',
+    sizeSmall: 'Size: small — tap for expanded',
+    sizeBig: 'Size: expanded — tap for ultra-small'
   };
 
   var SRC_KEY = 'kd-ytmini-src';
   var HIDDEN_KEY = 'kd-ytmini-hidden';
+  var SAVED_KEY = 'kd-ytmini-saved';
+  var POS_KEY = 'kd-ytmini-pos';
+  var SIZE_KEY = 'kd-ytmini-size';
+  var SIZES = ['tiny', 'small', 'big'];
   var VID_RE = /^[A-Za-z0-9_-]{11}$/;
   var LIST_RE = /^[A-Za-z0-9_-]{10,64}$/;
 
@@ -39231,12 +39261,118 @@ window.KD_AUDIO_FIX = {
 
   var active = false;      /* YouTube owns audio right now */
   var isOpen = false;
-  var big = false;
   var playing = false;
   var lastCommand = null;
+  var pendingPlay = false;
+  var frameLoaded = false;
+  var sizeIdx = 0;         /* 0 tiny 120x68, 1 small 160x90, 2 big 320x180 */
+  var pos = null;          /* {x,y} left/top px, null = default corner */
+  try {
+    var sz = parseInt(localStorage.getItem(SIZE_KEY), 10);
+    if (sz >= 0 && sz <= 2) sizeIdx = sz;
+    var pp = JSON.parse(localStorage.getItem(POS_KEY) || 'null');
+    if (pp && isFinite(pp.x) && isFinite(pp.y)) pos = { x: pp.x, y: pp.y };
+  } catch (e) {}
   var section = null, headBtn = null, errBox = null, emptyBox = null,
       reopenBtn = null, wrap = null, frame = null, pill = null,
-      playBtn = null, prevBtn = null, nextBtn = null, sizeBtn = null;
+      playBtn = null, prevBtn = null, nextBtn = null, sizeBtn = null,
+      savedBox = null, savedList = null, controlsBox = null,
+      panelPrev = null, panelPlay = null, panelNext = null;
+
+  /* ---- saved links ---- */
+  function srcKey(src) {
+    return (src && src.v ? src.v : '') + '|' + (src && src.list ? src.list : '');
+  }
+  function validSrc(o) {
+    return !!(o && ((o.v && VID_RE.test(o.v)) || (o.list && LIST_RE.test(o.list))));
+  }
+  function labelFor(src) {
+    if (src.list) return '▶ ' + T.playlist + ' · ' + src.list.slice(0, 6) + '…';
+    return '▶ ' + T.video + ' · ' + (src.v || '').slice(0, 6) + '…';
+  }
+  var savedLinks = [];
+  (function loadSaved() {
+    var raw = null;
+    try { raw = localStorage.getItem(SAVED_KEY); } catch (e) {}
+    if (raw === null) {
+      /* v1 upgrade: the already-pasted current link becomes the
+         first saved link. Only when the key is absent entirely,
+         so deleting the current link later sticks. */
+      if (current) savedLinks = [{ v: current.v, list: current.list }];
+      return;
+    }
+    try {
+      var arr = JSON.parse(raw);
+      if (Array.isArray(arr)) {
+        var seen = {};
+        arr.forEach(function (o) {
+          if (!validSrc(o)) return;
+          var item = { v: o.v || null, list: o.list || null };
+          var k = srcKey(item);
+          if (!seen[k]) { seen[k] = 1; savedLinks.push(item); }
+        });
+        savedLinks = savedLinks.slice(0, 24);
+      }
+    } catch (e) {}
+  })();
+  function persistSaved() {
+    try { localStorage.setItem(SAVED_KEY, JSON.stringify(savedLinks)); } catch (e) {}
+  }
+  function addSaved(src, moveToFront) {
+    var k = srcKey(src);
+    var idx = -1;
+    for (var i = 0; i < savedLinks.length; i++) {
+      if (srcKey(savedLinks[i]) === k) { idx = i; break; }
+    }
+    if (idx >= 0) {
+      if (moveToFront && idx > 0) {
+        savedLinks.splice(idx, 1);
+        savedLinks.unshift({ v: src.v, list: src.list });
+      }
+    } else {
+      savedLinks.unshift({ v: src.v, list: src.list });
+      savedLinks = savedLinks.slice(0, 24);
+    }
+    persistSaved();
+    renderSaved();
+  }
+  function deleteSaved(src) {
+    var k = srcKey(src);
+    savedLinks = savedLinks.filter(function (o) { return srcKey(o) !== k; });
+    persistSaved();
+    renderSaved();
+    syncButtons();
+  }
+  function renderSaved() {
+    if (!savedBox || !savedList) return;
+    savedBox.classList.toggle('on', savedLinks.length > 0);
+    savedList.innerHTML = '';
+    savedLinks.forEach(function (item) {
+      var row = document.createElement('div');
+      row.className = 'kd-ytmini-saved-item';
+      var loadBtn = document.createElement('button');
+      loadBtn.type = 'button';
+      loadBtn.className = 'kd-ytmini-saved-load' +
+        (current && srcKey(current) === srcKey(item) ? ' on' : '');
+      loadBtn.textContent = labelFor(item);
+      loadBtn.setAttribute('aria-label', labelFor(item));
+      if (current && srcKey(current) === srcKey(item)) {
+        loadBtn.setAttribute('aria-current', 'true');
+      }
+      loadBtn.addEventListener('click', function () {
+        load({ v: item.v, list: item.list }, { fromSaved: true });
+      });
+      var delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'kd-ytmini-saved-del';
+      delBtn.textContent = '✕';
+      delBtn.setAttribute('aria-label', T.deleteSaved + ': ' + labelFor(item));
+      delBtn.addEventListener('click', function () { deleteSaved(item); });
+      row.appendChild(loadBtn);
+      row.appendChild(delBtn);
+      savedList.appendChild(row);
+    });
+  }
 
   function pauseGameAudio() {
     try { if (typeof musicStop === 'function') musicStop(); } catch (e) {}
@@ -39280,9 +39416,18 @@ window.KD_AUDIO_FIX = {
     }
     if (prevBtn) prevBtn.disabled = !(current && current.list);
     if (nextBtn) nextBtn.disabled = !(current && current.list);
+    if (controlsBox) controlsBox.classList.toggle('on', !!current);
+    if (panelPlay) {
+      panelPlay.textContent = playing ? '⏸' : '▶';
+      panelPlay.setAttribute('aria-label', playing ? T.pause : T.play);
+      panelPlay.disabled = !current;
+    }
+    if (panelPrev) panelPrev.disabled = !(isOpen && current && current.list);
+    if (panelNext) panelNext.disabled = !(isOpen && current && current.list);
     if (sizeBtn) {
-      sizeBtn.textContent = big ? '⤡' : '⤢';
-      sizeBtn.setAttribute('aria-label', big ? T.smaller : T.bigger);
+      sizeBtn.textContent = sizeIdx === 2 ? '⤡' : '⤢';
+      sizeBtn.setAttribute('aria-label',
+        sizeIdx === 0 ? T.sizeTiny : sizeIdx === 1 ? T.sizeSmall : T.sizeBig);
     }
     if (reopenBtn) {
       reopenBtn.classList.toggle('on', !!current);
@@ -39308,6 +39453,8 @@ window.KD_AUDIO_FIX = {
     frame.setAttribute('allowfullscreen', '');
     frame.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
     frame.addEventListener('load', function () {
+      frameLoaded = true;
+      if (pendingPlay) { pendingPlay = false; command('playVideo'); playing = true; syncButtons(); }
       /* Ask the embed to report state changes (play/pause icon). */
       try {
         frame.contentWindow.postMessage(
@@ -39331,37 +39478,144 @@ window.KD_AUDIO_FIX = {
       bar.appendChild(b);
       return b;
     }
+    var grip = document.createElement('span');
+    grip.className = 'kd-ytmini-grip';
+    grip.textContent = '⠿';
+    grip.setAttribute('aria-hidden', 'true');
+    grip.title = T.drag;
+    bar.appendChild(grip);
     prevBtn = mkBtn('⏮', T.prev, function () { command('previousVideo'); });
-    playBtn = mkBtn('▶', T.play, function () {
-      if (playing) { command('pauseVideo'); playing = false; }
-      else { command('playVideo'); playing = true; }
-      syncButtons();
-    });
+    playBtn = mkBtn('▶', T.play, function () { togglePlay(); });
     nextBtn = mkBtn('⏭', T.next, function () { command('nextVideo'); });
-    sizeBtn = mkBtn('⤢', T.bigger, function () { setBig(!big); });
+    sizeBtn = mkBtn('⤢', T.sizeTiny, function () { cycleSize(); });
     var closeBtn = mkBtn('✕', T.close, function () { hidePlayer(); });
     closeBtn.className = 'kd-ytmini-close';
-    bar.addEventListener('click', function () { setBig(!big); });
+    attachDrag(bar);
     wrap.appendChild(bar);
     document.body.appendChild(wrap);
     return wrap;
   }
 
-  function setBig(v) {
-    big = !!v;
-    if (wrap) wrap.classList.toggle('big', big);
+  function togglePlay() {
+    if (!current) return;
+    if (!isOpen) {
+      /* Panel play while hidden: show it first (visible-only
+         playback), then play once the embed is ready. */
+      pendingPlay = true;
+      openPlayer();
+      if (frameLoaded) { pendingPlay = false; command('playVideo'); playing = true; }
+      syncButtons();
+      return;
+    }
+    if (playing) { command('pauseVideo'); playing = false; }
+    else { command('playVideo'); playing = true; }
     syncButtons();
   }
+
+  function sizeDims() {
+    /* +36 = 34px bar + 2px border */
+    if (sizeIdx === 2) return { w: Math.min(320, window.innerWidth - 16), h: 180 + 36 };
+    if (sizeIdx === 1) return { w: 160, h: 90 + 36 };
+    return { w: 120, h: 68 + 36 };
+  }
+  function clampPos() {
+    if (!pos) return;
+    var d = sizeDims();
+    pos.x = Math.max(4, Math.min(pos.x, window.innerWidth - d.w - 4));
+    pos.y = Math.max(4, Math.min(pos.y, window.innerHeight - d.h - 4));
+  }
+  function applyPos() {
+    if (!wrap) return;
+    if (pos) {
+      clampPos();
+      wrap.style.left = pos.x + 'px';
+      wrap.style.top = pos.y + 'px';
+      wrap.style.right = 'auto';
+      wrap.style.bottom = 'auto';
+    } else {
+      wrap.style.left = ''; wrap.style.top = '';
+      wrap.style.right = ''; wrap.style.bottom = '';
+    }
+    if (pill && pos) {
+      pill.style.left = Math.max(4, Math.min(pos.x, window.innerWidth - 120)) + 'px';
+      pill.style.top = Math.max(4, Math.min(pos.y, window.innerHeight - 48)) + 'px';
+      pill.style.right = 'auto'; pill.style.bottom = 'auto';
+    }
+  }
+  function persistPos() {
+    try {
+      if (pos) localStorage.setItem(POS_KEY, JSON.stringify(pos));
+    } catch (e) {}
+  }
+  function applySize() {
+    if (wrap) {
+      wrap.classList.toggle('size-small', sizeIdx === 1);
+      wrap.classList.toggle('size-big', sizeIdx === 2);
+    }
+    clampPos();
+    applyPos();
+    syncButtons();
+  }
+  function setSize(i) {
+    sizeIdx = ((i % 3) + 3) % 3;
+    try { localStorage.setItem(SIZE_KEY, String(sizeIdx)); } catch (e) {}
+    applySize();
+  }
+  function cycleSize() { setSize(sizeIdx + 1); }
+  function setBig(v) { setSize(v ? 2 : 1); }
+
+  /* Drag by the control bar (touch + mouse via pointer events).
+     A 6px threshold keeps plain taps on the bar buttons working;
+     a real drag suppresses the click that follows it. */
+  var suppressClick = false;
+  function attachDrag(bar) {
+    var drag = null;
+    bar.addEventListener('pointerdown', function (ev) {
+      if (!wrap) return;
+      var r = wrap.getBoundingClientRect();
+      drag = { id: ev.pointerId, sx: ev.clientX, sy: ev.clientY,
+               ox: r.left, oy: r.top, moved: false };
+      try { bar.setPointerCapture(ev.pointerId); } catch (e) {}
+    });
+    bar.addEventListener('pointermove', function (ev) {
+      if (!drag || ev.pointerId !== drag.id) return;
+      var dx = ev.clientX - drag.sx, dy = ev.clientY - drag.sy;
+      if (!drag.moved && Math.abs(dx) + Math.abs(dy) < 6) return;
+      drag.moved = true;
+      wrap.classList.add('dragging');
+      pos = { x: drag.ox + dx, y: drag.oy + dy };
+      clampPos();
+      applyPos();
+      ev.preventDefault();
+    });
+    function endDrag(ev) {
+      if (!drag || ev.pointerId !== drag.id) return;
+      if (drag.moved) {
+        suppressClick = true;
+        setTimeout(function () { suppressClick = false; }, 350);
+        persistPos();
+      }
+      wrap.classList.remove('dragging');
+      drag = null;
+    }
+    bar.addEventListener('pointerup', endDrag);
+    bar.addEventListener('pointercancel', endDrag);
+    bar.addEventListener('click', function (ev) {
+      if (suppressClick) { ev.stopPropagation(); ev.preventDefault(); }
+    }, true);
+  }
+  window.addEventListener('resize', function () { clampPos(); applyPos(); });
 
   function openPlayer() {
     if (!current) return false;
     ensurePlayer();
     var want = embedSrc(current);
-    if (frame.src !== want) { frame.src = want; playing = false; }
+    if (frame.src !== want) { frame.src = want; playing = false; frameLoaded = false; }
     isOpen = true;
     hiddenFlag = false;
     try { localStorage.setItem(HIDDEN_KEY, '0'); } catch (e) {}
     wrap.classList.add('on');
+    applySize();
     active = true;
     pauseGameAudio();
     syncButtons();
@@ -39373,6 +39627,7 @@ window.KD_AUDIO_FIX = {
        keeps playing unseen. Game radio does not auto-resume. */
     if (frame) command('pauseVideo');
     playing = false;
+    pendingPlay = false;
     isOpen = false;
     hiddenFlag = true;
     try { localStorage.setItem(HIDDEN_KEY, '1'); } catch (e) {}
@@ -39380,9 +39635,10 @@ window.KD_AUDIO_FIX = {
     syncButtons();
   }
 
-  function load(src) {
+  function load(src, opts) {
     current = src;
     try { localStorage.setItem(SRC_KEY, JSON.stringify(src)); } catch (e) {}
+    addSaved(src, !(opts && opts.fromSaved));
     if (errBox) errBox.classList.remove('on');
     openPlayer();
     try {
@@ -39460,6 +39716,33 @@ window.KD_AUDIO_FIX = {
     paste.appendChild(loadBtn);
     body.appendChild(paste);
 
+    savedBox = document.createElement('div');
+    savedBox.className = 'kd-ytmini-saved';
+    var savedHead = document.createElement('h4');
+    savedHead.textContent = T.saved;
+    savedBox.appendChild(savedHead);
+    savedList = document.createElement('div');
+    savedList.className = 'kd-ytmini-saved-list';
+    savedBox.appendChild(savedList);
+    body.appendChild(savedBox);
+    renderSaved();
+
+    controlsBox = document.createElement('div');
+    controlsBox.className = 'kd-ytmini-controls';
+    function mkPanelBtn(label, aria, fn) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = label;
+      b.setAttribute('aria-label', aria);
+      b.addEventListener('click', fn);
+      controlsBox.appendChild(b);
+      return b;
+    }
+    panelPrev = mkPanelBtn('⏮', T.prev, function () { command('previousVideo'); });
+    panelPlay = mkPanelBtn('▶', T.play, function () { togglePlay(); });
+    panelNext = mkPanelBtn('⏭', T.next, function () { command('nextVideo'); });
+    body.appendChild(controlsBox);
+
     reopenBtn = document.createElement('button');
     reopenBtn.type = 'button';
     reopenBtn.className = 'kd-ytmini-reopen';
@@ -39506,6 +39789,7 @@ window.KD_AUDIO_FIX = {
     pill.setAttribute('aria-label', T.show);
     pill.addEventListener('click', function () { openPlayer(); });
     document.body.appendChild(pill);
+    applyPos();
 
     syncButtons();
     return true;
@@ -39544,6 +39828,15 @@ window.KD_AUDIO_FIX = {
     open: openPlayer,
     hide: hidePlayer,
     setBig: setBig,
+    setSize: setSize,
+    cycleSize: cycleSize,
+    size: function () { return SIZES[sizeIdx]; },
+    saved: function () {
+      return savedLinks.map(function (o) { return { v: o.v, list: o.list }; });
+    },
+    deleteSaved: deleteSaved,
+    position: function () { return pos ? { x: pos.x, y: pos.y } : null; },
+    togglePlay: togglePlay,
     current: function () { return current; },
     isOpen: function () { return isOpen; },
     isActive: function () { return active; },
