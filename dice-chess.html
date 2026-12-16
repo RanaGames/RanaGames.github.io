@@ -4150,6 +4150,32 @@ html.kd-calm #kdVoicePill{animation:none !important}
 #kdVsScreen .kd-vs-skip{transition:opacity .25s ease}
 body:not(.kd-vs-skippable) #kdVsScreen .kd-vs-skip{opacity:.35}
 </style>
+<style id="kd-home-back-css">
+/* back buttons a little lower: sticky screen-top + campaign top row */
+.infoscreen .screen-top{top:calc(env(safe-area-inset-top,0px) + 22px) !important;}
+.camp-top{padding-top:calc(env(safe-area-inset-top,0px) + 20px) !important;}
+/* CHAT pill: bottom-right, above bottom nav (~64px + safe area).
+   Beats the header-fix top-left pin on every menu screen. */
+body.show-menu:not(.playing) #gchatTab{
+  top:auto !important;left:auto !important;
+  right:12px !important;
+  bottom:calc(84px + env(safe-area-inset-bottom,0px)) !important;
+  transform:none !important;flex-direction:row !important;
+  gap:6px;padding:9px 14px !important;min-height:42px !important;
+  border:1.5px solid rgba(201,162,39,.9);border-radius:999px;
+  box-shadow:0 8px 22px rgba(0,0,0,.5);
+}
+body.show-menu:not(.playing) #gchatTab:active{transform:translateY(1px) !important;}
+body.show-menu:not(.playing) #gchatTab .gt-label{
+  writing-mode:horizontal-tb;font-size:12px;letter-spacing:.14em;
+}
+body.show-menu:not(.playing) #gchatTab .gt-ic{font-size:15px;}
+/* landscape: YouTube mini defaults bottom-right there — step left of it */
+@media (orientation:landscape) and (max-height:560px){
+  body.show-menu:not(.playing):has(.kd-ytmini.on) #gchatTab,
+  body.show-menu:not(.playing):has(.kd-ytmini-pill.on) #gchatTab{right:140px !important;}
+}
+</style>
 </head>
 <style id="kd-playflow">
 /* ============================================================
@@ -30283,7 +30309,7 @@ body.kd-pure-on #kdrBtn{display:none!important}
      failure. The banner lives INSIDE #mainMenu, so it can never appear
      mid-match; a check that lands during a match simply waits on the menu.
      Presentation only — no game state is read or touched. */
-  var STAMP = 'v2026.12.15a';
+  var STAMP = 'v2026.12.15b';
   window.KD_BUILD_STAMP = STAMP;
   var lastCheck = 0, checking = false;
 
@@ -40593,6 +40619,35 @@ window.KD_VS_HOLD = {
   MIN_HOLD_MS: MIN_HOLD_MS,
   SKIP_AFTER_MS: SKIP_AFTER_MS
 };
+})();
+</script>
+<script id="kd-home-back">
+(function(){
+  "use strict";
+  /* HOME: base handler only closed panels + info screens; campaign,
+     shop and nx screens stayed up, so HOME looked dead there.
+     Route to the main menu from every screen the bottom nav shows
+     on. Guarded out of matches (nav is hidden there anyway). */
+  var SCREEN_CLASSES = ["show-about","show-learn","show-online",
+    "show-offline","show-custom","show-setup","show-shop",
+    "show-tournaments","show-campaign","show-nxplay","show-nxfriends"];
+  document.addEventListener("click", function(e){
+    var btn = e.target && e.target.closest ?
+      e.target.closest('#bottomNav [data-nav="home"]') : null;
+    if (!btn) return;
+    if (document.body.classList.contains("playing")) return;
+    try { if (typeof closePanels === "function") closePanels(); } catch(err){}
+    try { if (typeof closeInfoScreens === "function") closeInfoScreens(); } catch(err){}
+    SCREEN_CLASSES.forEach(function(c){ document.body.classList.remove(c); });
+    document.querySelectorAll(".sheetdrawer.on").forEach(function(d){
+      d.classList.remove("on");
+    });
+    document.body.classList.add("show-menu");
+    document.querySelectorAll("#bottomNav [data-nav]").forEach(function(b){
+      b.classList.toggle("bn-active", b === btn);
+    });
+    window.scrollTo(0,0);
+  }, true);
 })();
 </script>
 <script id="kd-terms">
