@@ -4190,6 +4190,7 @@ html.reduce-motion body.playing #boardStage .playerbar .kdtray .kdchip{transitio
 }
 </style>
 <style id="kd-hill-check-css">/* kd-hill-check: rules only, no styling */</style>
+<style id="kd-no-selfcheck-css">/* kd-no-selfcheck: rules only, no styling */</style>
 </head>
 <style id="kd-playflow">
 /* ============================================================
@@ -30323,7 +30324,7 @@ body.kd-pure-on #kdrBtn{display:none!important}
      failure. The banner lives INSIDE #mainMenu, so it can never appear
      mid-match; a check that lands during a match simply waits on the menu.
      Presentation only — no game state is read or touched. */
-  var STAMP = 'v2026.12.16a';
+  var STAMP = 'v2026.12.16b';
   window.KD_BUILD_STAMP = STAMP;
   var lastCheck = 0, checking = false;
 
@@ -40831,6 +40832,215 @@ if (typeof applySwap === 'function' && typeof toast === 'function'){
     return origApplySwap(r1, c1, r2, c2);
   };
 }
+})();
+</script>
+<script id="kd-no-selfcheck">
+(function(){
+'use strict';
+if (window.__kdNoSelfCheck) return; window.__kdNoSelfCheck = true;
+
+/* King-safety in EVERY mode (owner 2026-12-16): a move is illegal if
+   it leaves your own king in check — pinned pieces stay pinned, the
+   king cannot walk into check, castling out of/through/into check is
+   illegal everywhere. Royal Guard/Pure keep their extra rules (king
+   never captured, shielded checker) on top.
+   Double Kings: inCheck() already tests EVERY own king, so neither
+   king may be left attacked. Kingless sides (Horde pawns, Zombie)
+   have no king to attack, so inCheck() is false and nothing changes
+   for them; the side WITH a king is protected as normal.
+   Capturing the enemy king stays legal (that is still how games are
+   won outside Guard/Pure) provided your own king is safe afterwards:
+   end your turn still in check and the king can be taken next turn —
+   the dice equivalent of checkmate, unchanged.
+   The replacement legalMoves/swapPairLegal are SELF-CONTAINED named
+   function declarations on purpose: the AI worker serializes them
+   into its Blob, so they may only reference the other serialized
+   helpers (pseudoMoves, hillEntryAllowed, cloneBoard, applyOnBoard,
+   inCheck, isAttacked, opp, isShieldCapture, isHillSquare, G). */
+
+legalMoves = function legalMoves(st, col, onlyType){
+  var ms = pseudoMoves(st, col, onlyType || null);
+  var variant = (typeof G!=="undefined" && G) ? G.variant : null;
+  var foe = opp(col);
+  return ms.filter(function(m){
+    if (variant==="guard" || variant==="pure"){
+      if (m.capture==="k") return false;           // king never captured in Guard/Pure
+      if (isShieldCapture(m, col)) return false;   // shielded checker: block or flee only
+    }
+    if (variant==="hill" && !hillEntryAllowed(st.board,col,m)) return false; // safe hill entry (unchanged)
+    if (m.castle){
+      if (isAttacked(st.board, m.fr, m.fc, foe)) return false;       // out of check
+      var transitC = m.castle==="K" ? m.fc+1 : m.fc-1;
+      if (isAttacked(st.board, m.fr, transitC, foe)) return false;   // through check
+      // "into check" is covered by the post-move test below.
+    }
+    var bd = cloneBoard(st.board);
+    applyOnBoard(bd, m);
+    return !inCheck(bd, col);   // never leave any own king in check, any mode
+  });
+};
+
+swapPairLegal = function swapPairLegal(pa, ra, ca, pb, rb, cb, bd){
+  bd = bd || G.st.board;
+  // Safe hill entry (Hill only, unchanged): not in check BEFORE
+  // swapping the king onto a hill square.
+  if (typeof G!=="undefined" && G && G.variant==="hill" &&
+      ((pa.t==="k" && isHillSquare(rb,cb)) || (pb.t==="k" && isHillSquare(ra,ca)))){
+    if (inCheck(bd,pa.c)) return false;
+  }
+  // King-safety (every mode): no swap may leave your own king in check.
+  var next=cloneBoard(bd);
+  next[ra][ca]=pb; next[rb][cb]=pa;
+  if (inCheck(next,pa.c)) return false;
+  if (pa.t==="p" && (rb===0 || rb===7)) return false;
+  if (pb.t==="p" && (ra===0 || ra===7)) return false;
+  return true;
+};
+
+/* Honest refusal toast for a blocked SWAP (every mode now). */
+var EL = (document.documentElement.lang || '').toLowerCase().indexOf('el') === 0;
+if (typeof applySwap === 'function' && typeof toast === 'function'){
+  var origApplySwap = applySwap;
+  applySwap = function(r1, c1, r2, c2){
+    try{
+      if (G && G.st && G.st.board){
+        var pa = G.st.board[r1] && G.st.board[r1][c1];
+        var pb = G.st.board[r2] && G.st.board[r2][c2];
+        if (pa && pb && pa.c === G.st.turn && pb.c === G.st.turn &&
+            !swapPairLegal(pa, r1, c1, pb, r2, c2)){
+          var hillEntry = G.variant==='hill' &&
+            ((pa.t==='k' && isHillSquare(r2,c2)) || (pb.t==='k' && isHillSquare(r1,c1)));
+          var pawnRank = (pa.t==='p' && (r2===0||r2===7)) || (pb.t==='p' && (r1===0||r1===7));
+          if (!hillEntry && !pawnRank){
+            toast(EL ? 'Η ανταλλαγή θα άφηνε τον Βασιλιά σου σε σαχ — διάλεξε άλλο ζευγάρι.'
+                     : 'That swap would leave your King in check — pick a different pair.');
+            return false;
+          }
+        }
+      }
+    }catch(e){}
+    return origApplySwap(r1, c1, r2, c2);
+  };
+}
+
+/* "Why can't I move" explanation, now relevant in every mode (the
+   kd-dangervision version only fires in Royal Guard). Same pattern:
+   capture-phase board tap, deferred toast so it lands after the
+   game's own generic message. Only when the tapped piece matches an
+   unused die, has pseudo-legal moves, but every one is filtered out
+   by king-safety. Guard/Pure keep the existing layer's message. */
+try{
+  var boardEl = document.getElementById('board');
+  if (boardEl && typeof toast === 'function'){
+    boardEl.addEventListener('click', function(e){
+      try{
+        if (!document.body.classList.contains('playing')) return;
+        if (typeof G === 'undefined' || !G || G.over) return;
+        if (G.variant === 'guard' || G.variant === 'pure') return;
+        if (G.phase !== 'await-move' || G.specialMode) return;
+        if (typeof TUT !== 'undefined' && TUT.active) return;
+        if (typeof isHumanTurn === 'function' && !isHumanTurn()) return;
+        var t = (e.target && e.target.closest) ? e.target.closest('.sq') : null;
+        if (!t) return;
+        var n = t.getAttribute('data-kd-square'); if (!n) return;
+        var c = 'abcdefgh'.indexOf(n.charAt(0));
+        var r = 8 - parseInt(n.slice(1), 10);
+        if (c < 0 || r < 0 || r > 7) return;
+        var col = G.st.turn, p = G.st.board[r][c];
+        if (!p || p.c !== col) return;
+        var match = false;
+        for (var i = 0; i < G.dice.length; i++){
+          if (!G.dice[i] || G.diceUsed[i]) continue;
+          if (DIE_FOR[G.dice[i]] === p.t || G.dice[i] === 'WILD' || G.dice[i] === 'EXTRA'){ match = true; break; }
+        }
+        if (!match) return;
+        var hasLegal = legalMoves(G.st, col, p.t).some(function(m){ return m.fr === r && m.fc === c; });
+        if (hasLegal) return;
+        var hasPseudo = pseudoMoves(G.st, col, p.t).some(function(m){ return m.fr === r && m.fc === c; });
+        if (!hasPseudo) return;
+        var msg = inCheck(G.st.board, col)
+          ? (EL ? 'Ο Βασιλιάς σου κινδυνεύει — αυτή η κίνηση δεν θα τον έσωζε.'
+                : 'Your King is in danger — that move wouldn’t save him.')
+          : (EL ? 'Αυτό το κομμάτι προστατεύει τον Βασιλιά σου — αν κινηθεί, θα μείνει σε σαχ.'
+                : 'That piece is shielding your King — moving it would leave him in check.');
+        setTimeout(function(){ toast(msg); }, 40);
+      }catch(err){}
+    }, true);
+  }
+}catch(e){}
+/* Pure Chess in Choose Your Battle (owner 2026-12-16: "make pure
+   chess an option user choose your battle" + "And casual").
+   Pure already existed buried in the Arcade category; promote it
+   into Classic (the default Choose Your Battle view, next to
+   Classic Dice Chess) and add a Pure Chess button to the CASUAL
+   section of the Play Online screen. Server rooms only support
+   Normal/Hill, so Pure online is not offered: the Casual button
+   routes to the Vs Computer picker with Pure selected and says so
+   honestly. Local two-player can pick Pure in Classic too. */
+try{
+  if (typeof NX_MODES !== 'undefined' && NX_MODES.classic && NX_MODES.arcade){
+    var pureMode = null;
+    NX_MODES.arcade = NX_MODES.arcade.filter(function(m){
+      if (m.id === 'pure'){ pureMode = m; return false; } return true;
+    });
+    if (!NX_MODES.classic.some(function(m){ return m.id === 'pure'; })){
+      pureMode = pureMode || { id:'pure', icon:'\u265F',
+        name: EL ? 'Καθαρό Σκάκι' : 'Pure Chess',
+        desc: EL ? 'Πραγματικό σκάκι · χωρίς ζάρια · το ματ κερδίζει'
+                 : 'Real chess · no dice · checkmate wins',
+        play:'variant', variant:'pure' };
+      NX_MODES.classic.splice(1, 0, pureMode);
+    }
+  }
+  /* Explain sheet: Pure victory text (base text says king capture). */
+  if (typeof nxExplainFor === 'function'){
+    var origExplain = nxExplainFor;
+    nxExplainFor = function(m){
+      if (m && m.play === 'variant' && m.variant === 'pure'){
+        return {
+          victory: EL ? 'Κέρδισε με ματ — ο Βασιλιάς του αντιπάλου σε σαχ χωρίς διαφυγή. Πατ = ισοπαλία.'
+                      : 'Win by checkmate — the enemy King in check with no escape. Stalemate is a draw.',
+          rules: (typeof VARIANT_NOTES !== 'undefined' && VARIANT_NOTES.pure) ? VARIANT_NOTES.pure
+            : (EL ? 'Πραγματικό σκάκι — χωρίς ζάρια. Μία κίνηση ανά σειρά, πλήρεις κλασικοί κανόνες.'
+                  : 'Real chess — no dice at all. One move per turn, full classic rules.')
+        };
+      }
+      return origExplain(m);
+    };
+  }
+  /* CASUAL section button (kdSections is built lazily on first
+     Play Online tap, so inject whenever it appears). */
+  function addCasualPure(){
+    var grid = document.querySelector('#kdSections .kd-sec-casual .kd-sec-grid');
+    if (!grid || document.getElementById('kdSecPure')) return;
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'kd-sec-btn'; b.id = 'kdSecPure';
+    b.innerHTML = '<span class="kd-sec-ic" aria-hidden="true">\u265F</span>' +
+      '<span class="kd-sec-main"><span class="kd-sec-name">' +
+      (EL ? 'Καθαρό Σκάκι' : 'Pure Chess') + '</span>' +
+      '<span class="kd-sec-desc">' +
+      (EL ? 'Πραγματικό σκάκι · χωρίς ζάρια · vs υπολογιστή / τοπικά'
+          : 'Real chess · no dice · Vs Computer / local') +
+      '</span></span><span class="kd-sec-chev" aria-hidden="true">›</span>';
+    b.addEventListener('click', function(){
+      try{
+        if (typeof NX !== 'undefined'){ NX.opponent = 'ai'; NX.category = 'classic'; NX.modeId = 'pure'; }
+        if (typeof setPendingVariant === 'function') setPendingVariant('pure');
+        if (typeof nxShowPlay === 'function') nxShowPlay(2);
+        if (typeof toast === 'function') toast(EL
+          ? 'Το Καθαρό Σκάκι παίζεται vs υπολογιστή ή τοπικά — διάλεξε αντίπαλο και πάτα Έναρξη.'
+          : 'Pure Chess plays Vs Computer or local — pick your opponent, then Start.');
+      }catch(e){}
+    });
+    var allModes = document.getElementById('kdSecAllModes');
+    if (allModes && allModes.parentNode === grid) grid.insertBefore(b, allModes);
+    else grid.appendChild(b);
+  }
+  addCasualPure();
+  var moPure = new MutationObserver(function(){ addCasualPure(); });
+  moPure.observe(document.body, { childList: true, subtree: true });
+}catch(e){}
+
 })();
 </script>
 <script id="kd-terms">
