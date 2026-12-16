@@ -4176,6 +4176,20 @@ body.show-menu:not(.playing) #gchatTab .gt-ic{font-size:15px;}
   body.show-menu:not(.playing):has(.kd-ytmini-pill.on) #gchatTab{right:140px !important;}
 }
 </style>
+<style id="kd-flip-slower-css">
+/* Smooth ~600ms rotation (was .55s snap-ish); tray chips ease too. */
+body.playing .wrap,
+body.playing .boardframe{transition:transform .6s cubic-bezier(.3,.7,.25,1) !important;}
+body.playing #boardStage .playerbar .kdtray .kdchip{transition:transform .6s cubic-bezier(.3,.7,.25,1) !important;}
+html.reduce-motion body.playing .wrap,
+html.reduce-motion body.playing .boardframe,
+html.reduce-motion body.playing #boardStage .playerbar .kdtray .kdchip{transition:none !important;}
+@media (prefers-reduced-motion: reduce){
+  body.playing .wrap,body.playing .boardframe,
+  body.playing #boardStage .playerbar .kdtray .kdchip{transition:none !important;}
+}
+</style>
+<style id="kd-hill-check-css">/* kd-hill-check: rules only, no styling */</style>
 </head>
 <style id="kd-playflow">
 /* ============================================================
@@ -30307,7 +30321,7 @@ body.kd-pure-on #kdrBtn{display:none!important}
      failure. The banner lives INSIDE #mainMenu, so it can never appear
      mid-match; a check that lands during a match simply waits on the menu.
      Presentation only — no game state is read or touched. */
-  var STAMP = 'v2026.12.15b';
+  var STAMP = 'v2026.12.16a';
   window.KD_BUILD_STAMP = STAMP;
   var lastCheck = 0, checking = false;
 
@@ -40646,6 +40660,175 @@ window.KD_VS_HOLD = {
     });
     window.scrollTo(0,0);
   }, true);
+})();
+</script>
+<script id="kd-flip-slower">
+(function(){
+  'use strict';
+  if (window.__kdFlipSlower) return;
+  window.__kdFlipSlower = true;
+  var DELAY_MS = 700;
+  var timer = null, pendingTarget = null;
+
+  function desiredFlip(){
+    try {
+      return !!(typeof G !== 'undefined' && G && G.mode === 'local' &&
+                !G.over && G.st && G.st.turn === 'b');
+    } catch(e){ return false; }
+  }
+  function inTutorial(){
+    return document.body.classList.contains('kd-tutmatch-on');
+  }
+  function reducedMotion(){
+    try {
+      return document.documentElement.classList.contains('reduce-motion') ||
+        (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+    } catch(e){ return false; }
+  }
+  function cancel(){
+    if (timer){ clearTimeout(timer); timer = null; }
+    pendingTarget = null;
+  }
+  function applyNow(flip){
+    cancel();
+    document.body.classList.toggle('kd-flip180', !!flip);
+  }
+
+  function wrap(){
+    if (typeof kdSyncLocalFlip !== 'function') return false;
+    var orig = kdSyncLocalFlip;
+    kdSyncLocalFlip = function(){
+      // Tutorial never flips: immediate, cancels any pending flip.
+      if (inTutorial()){ applyNow(false); return; }
+      var want = desiredFlip();
+      var have = document.body.classList.contains('kd-flip180');
+      var inLocalMatch = document.body.classList.contains('playing') &&
+        typeof G !== 'undefined' && G && G.mode === 'local' && !G.over;
+      // Outside a live local match (menu, new game setup, game over,
+      // online/AI): settle immediately, never leave a stale timer.
+      if (!inLocalMatch || reducedMotion()){ applyNow(want); return; }
+      if (want === have){ cancel(); return; }        // undo / turn back
+      if (timer && pendingTarget === want) return;    // already counting
+      cancel();
+      pendingTarget = want;
+      timer = setTimeout(function(){
+        timer = null;
+        var target = pendingTarget; pendingTarget = null;
+        // Re-validate at fire time: rapid moves, undo, exit, new game,
+        // tutorial or mode change all abort the stale flip.
+        if (inTutorial()){ applyNow(false); return; }
+        var stillLocal = document.body.classList.contains('playing') &&
+          typeof G !== 'undefined' && G && G.mode === 'local' && !G.over;
+        if (!stillLocal || desiredFlip() !== target){
+          applyNow(desiredFlip());
+          return;
+        }
+        document.body.classList.toggle('kd-flip180', !!target);
+      }, DELAY_MS);
+    };
+    return true;
+  }
+  if (!wrap()){
+    // kdSyncLocalFlip is defined in the base script before layers run,
+    // but stay safe if load order ever changes.
+    var tries = 0;
+    var iv = setInterval(function(){
+      if (wrap() || ++tries > 50) clearInterval(iv);
+    }, 100);
+  }
+})();
+</script>
+<script id="kd-hill-check">
+(function(){
+'use strict';
+if (window.__kdHillCheck) return; window.__kdHillCheck = true;
+
+/* King of the Hill king-safety (owner 2026-12-16): in Hill, a move is
+   illegal if it leaves your own king in check — classic king-safety,
+   same filter Royal Guard/Pure already use, now applied to Hill too.
+   The replacement legalMoves/swapPairLegal below are SELF-CONTAINED
+   named function declarations on purpose: the AI worker serializes
+   legalMoves.toString()/swapPairLegal.toString() into its Blob, so
+   they may only reference the other serialized helpers (pseudoMoves,
+   hillEntryAllowed, cloneBoard, applyOnBoard, inCheck, isAttacked,
+   opp, isShieldCapture, isHillSquare, G). A wrapper closing over the
+   originals would break inside the worker. */
+
+legalMoves = function legalMoves(st, col, onlyType){
+  var ms = pseudoMoves(st, col, onlyType || null);
+  if (typeof G!=="undefined" && G && G.variant==="hill"){
+    var foeH = opp(col);
+    return ms.filter(function(m){
+      if (!hillEntryAllowed(st.board,col,m)) return false;   // safe hill entry (unchanged)
+      if (m.castle){
+        if (isAttacked(st.board, m.fr, m.fc, foeH)) return false;       // out of check
+        var transitC = m.castle==="K" ? m.fc+1 : m.fc-1;
+        if (isAttacked(st.board, m.fr, transitC, foeH)) return false;   // through check
+      }
+      var bd = cloneBoard(st.board);
+      applyOnBoard(bd, m);
+      return !inCheck(bd, col);                               // never leave own king in check
+    });
+  }
+  if (typeof G==="undefined" || !G || (G.variant!=="guard" && G.variant!=="pure")) return ms;
+  var foe = opp(col);
+  return ms.filter(function(m){
+    if (m.capture==="k") return false;
+    if (isShieldCapture(m, col)) return false;
+    if (m.castle){
+      if (isAttacked(st.board, m.fr, m.fc, foe)) return false;
+      var transitC = m.castle==="K" ? m.fc+1 : m.fc-1;
+      if (isAttacked(st.board, m.fr, transitC, foe)) return false;
+    }
+    var bd = cloneBoard(st.board);
+    applyOnBoard(bd, m);
+    return !inCheck(bd, col);
+  });
+};
+
+swapPairLegal = function swapPairLegal(pa, ra, ca, pb, rb, cb, bd){
+  bd = bd || G.st.board;
+  if (typeof G!=="undefined" && G && G.variant==="hill"){
+    // SWAP may not leave your own king in check (any pair, not just
+    // king-onto-hill). Safe hill entry additionally requires not
+    // being in check BEFORE the swap — kept from the original.
+    if ((pa.t==="k" && isHillSquare(rb,cb)) || (pb.t==="k" && isHillSquare(ra,ca))){
+      if (inCheck(bd,pa.c)) return false;
+    }
+    var next=cloneBoard(bd);
+    next[ra][ca]=pb; next[rb][cb]=pa;
+    if (inCheck(next,pa.c)) return false;
+  }
+  if (pa.t==="p" && (rb===0 || rb===7)) return false;
+  if (pb.t==="p" && (ra===0 || ra===7)) return false;
+  return true;
+};
+
+/* Honest refusal toast for a blocked SWAP in Hill (the base message
+   only names hill-entry / pawn-rank). Greek in-layer. */
+var EL = (document.documentElement.lang || '').toLowerCase().indexOf('el') === 0;
+if (typeof applySwap === 'function' && typeof toast === 'function'){
+  var origApplySwap = applySwap;
+  applySwap = function(r1, c1, r2, c2){
+    try{
+      if (G && G.variant === 'hill' && G.st && G.st.board){
+        var pa = G.st.board[r1] && G.st.board[r1][c1];
+        var pb = G.st.board[r2] && G.st.board[r2][c2];
+        if (pa && pb && pa.c === G.st.turn && pb.c === G.st.turn &&
+            !swapPairLegal(pa, r1, c1, pb, r2, c2)){
+          var hillEntry = (pa.t==='k' && isHillSquare(r2,c2)) || (pb.t==='k' && isHillSquare(r1,c1));
+          var pawnRank = (pa.t==='p' && (r2===0||r2===7)) || (pb.t==='p' && (r1===0||r1===7));
+          if (!hillEntry && !pawnRank){
+            toast(EL ? 'Η ανταλλαγή θα άφηνε τον Βασιλιά σου σε σαχ — διάλεξε άλλο ζευγάρι.'
+                     : 'That swap would leave your King in check — pick a different pair.');
+            return false;
+          }
+        }
+      }
+    }catch(e){}
+    return origApplySwap(r1, c1, r2, c2);
+  };
+}
 })();
 </script>
 <script id="kd-terms">
