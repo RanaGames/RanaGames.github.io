@@ -4056,6 +4056,100 @@ body.kd-flip180 #boardStage .playerbar .kdtray .kdchip{transform:rotate(180deg);
   @media (prefers-reduced-motion:reduce){.kd-ytmini-head .kd-ytmini-chev{transition:none;}}
   html.kd-calm .kd-ytmini-head .kd-ytmini-chev{transition:none;}
 </style>
+<style id="kd-voice-ui-css">
+#kdVoicePill{display:none;align-items:center;gap:7px;min-height:44px;padding:9px 16px;border-radius:999px;
+  border:2px solid #8a6d1b;background:linear-gradient(180deg,#3a4768,#141c33);color:#f6e7b8;
+  font-size:15px;font-weight:800;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.5);touch-action:manipulation}
+#kdVoicePill.kd-on{display:inline-flex}
+#kdVoicePill .kd-vdot{width:10px;height:10px;border-radius:50%;background:#7d8590;flex:0 0 auto}
+#kdVoicePill.kd-live{border-color:#2ea043;background:linear-gradient(180deg,#14532d,#0b2e1a);color:#d3f8db}
+#kdVoicePill.kd-live .kd-vdot{background:#3fb950;box-shadow:0 0 8px #3fb950}
+#kdVoicePill.kd-muted{border-color:#b62324;background:linear-gradient(180deg,#4a1d1d,#2a0f0f);color:#ffd7d5}
+#kdVoicePill.kd-muted .kd-vdot{background:#f85149}
+#kdVoicePill.kd-asking,#kdVoicePill.kd-join{border-color:#f6d776;color:#ffe98a}
+#kdVoicePill.kd-join{animation:kdVoicePulse 1s ease-in-out infinite}
+#kdVoicePill.kd-speaking{box-shadow:0 0 0 3px rgba(63,185,80,.85),0 4px 14px rgba(0,0,0,.5)}
+#kdVoicePill.kd-cooldown{opacity:.55}
+#kdVoiceHang{display:none;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;
+  border:2px solid #b62324;background:#2a0f0f;color:#ffd7d5;font-size:17px;font-weight:800;cursor:pointer;touch-action:manipulation}
+#kdVoiceHang.kd-on{display:inline-flex}
+@keyframes kdVoicePulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+.playerbar.kd-foe-speaking{box-shadow:inset 0 0 0 2px #3fb950,0 0 12px rgba(63,185,80,.7)}
+body.kd-fsfix-on #kdVoicePill,body.board-fs-on #kdVoicePill{position:fixed;right:12px;bottom:92px;z-index:70}
+body.kd-fsfix-on #kdVoiceHang,body.board-fs-on #kdVoiceHang{position:fixed;right:12px;bottom:144px;z-index:70}
+body.spec-on #kdVoicePill,body.rpl-on #kdVoicePill,body.spec-on #kdVoiceHang,body.rpl-on #kdVoiceHang{display:none !important}
+#kdVoiceAsk{position:fixed;left:50%;transform:translateX(-50%);bottom:118px;z-index:80;display:none;
+  width:min(92vw,360px);background:#101830;border:2px solid #f6d776;border-radius:16px;padding:14px 16px;
+  color:#f6e7b8;box-shadow:0 12px 34px rgba(0,0,0,.65);text-align:center}
+#kdVoiceAsk.kd-on{display:block}
+#kdVoiceAsk .kd-ask-title{font-size:16px;font-weight:800;margin-bottom:4px}
+#kdVoiceAsk .kd-ask-sub{font-size:12.5px;opacity:.85;margin-bottom:12px}
+#kdVoiceAsk .kd-ask-row{display:flex;gap:10px}
+#kdVoiceAsk button{flex:1;min-height:48px;border-radius:12px;font-size:15px;font-weight:800;cursor:pointer;touch-action:manipulation}
+#kdVoiceAskAccept{border:2px solid #2ea043;background:#14532d;color:#d3f8db}
+#kdVoiceAskDecline{border:2px solid #8a6d1b;background:#1a2340;color:#f6e7b8}
+#kdVoiceExplain{position:fixed;inset:0;z-index:90;display:none;align-items:center;justify-content:center;background:rgba(4,6,13,.72)}
+#kdVoiceExplain.kd-on{display:flex}
+#kdVoiceExplain .kd-ex-card{width:min(92vw,360px);background:#101830;border:2px solid #f6d776;border-radius:16px;padding:18px;color:#f6e7b8;text-align:center}
+#kdVoiceExplain .kd-ex-title{font-size:18px;font-weight:800;margin-bottom:8px}
+#kdVoiceExplain p{font-size:14px;line-height:1.45;margin:0 0 14px}
+#kdVoiceExplain .kd-ask-row{display:flex;gap:10px}
+#kdVoiceExplain button{flex:1;min-height:48px;border-radius:12px;font-size:15px;font-weight:800;cursor:pointer;touch-action:manipulation}
+#kdVoiceExplainYes{border:2px solid #2ea043;background:#14532d;color:#d3f8db}
+#kdVoiceExplainNo{border:2px solid #8a6d1b;background:#1a2340;color:#f6e7b8}
+.kd-voice-lobby-note{margin:10px 0;padding:10px 12px;border:1.5px dashed #c9a227;border-radius:12px;
+  font-size:13.5px;font-weight:700;text-align:center;color:#f6e7b8;background:rgba(20,28,51,.6)}
+html.kd-calm #kdVoicePill{animation:none !important}
+@media (prefers-reduced-motion:reduce){#kdVoicePill{animation:none !important}}
+</style>
+<style id="kd-first10-css">
+#kdFirst10Menu{display:block;margin:14px auto 0;background:rgba(10,8,4,.55);border:0;border-radius:999px;color:#f5e6c4;font:inherit;font-size:15px;text-decoration:underline;cursor:pointer;padding:10px 16px}
+#kdFirst10Terms{max-width:320px;margin:10px auto 0;font-size:12px;line-height:1.5;color:#f5e6c4;background:rgba(10,8,4,.55);border-radius:10px;padding:6px 10px;text-align:center}
+#kdFirst10Terms a{color:inherit}
+#kdFirst10Chip{position:fixed;left:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:65;display:none;align-items:center;gap:8px;background:rgba(20,16,8,.92);color:#f5e6c4;border:1px solid rgba(245,230,196,.45);border-radius:999px;padding:8px 8px 8px 14px;font-size:14px;box-shadow:0 6px 24px rgba(0,0,0,.45)}
+#kdFirst10Chip.on{display:flex}
+#kdFirst10Chip button{background:none;border:0;color:inherit;font:inherit;cursor:pointer;padding:4px 6px}
+#kdFirst10Chip .kdf10-x{opacity:.7;font-size:13px}
+</style>
+<style id="kd-desktop-css">
+@media (min-width:1024px){
+  /* Menus: centred column, not stretched */
+  body:not(.playing) .wrap{max-width:780px;margin:0 auto}
+  body:not(.playing) header.top{max-width:780px;margin-left:auto;margin-right:auto}
+  .bottomnav{left:50%!important;right:auto!important;transform:translateX(-50%);width:min(780px,100vw);border-radius:16px 16px 0 0}
+  .sheetdrawer,.navpanel{max-width:620px;margin-left:auto;margin-right:auto}
+  /* Match: board left, side panel right */
+  body.playing .wrap{max-width:100vw;padding:8px 18px}
+  body.playing #boardStage{display:grid!important;
+    grid-template-columns:auto 380px;grid-template-rows:auto auto minmax(0,1fr) auto auto auto;
+    column-gap:22px;row-gap:8px;align-items:start;justify-content:center;
+    height:calc(100dvh - 64px);margin-top:2px}
+  body.playing #boardStage .boardframe{grid-column:1;grid-row:1/span 6;align-self:center;justify-self:center}
+  body.playing #barTop{grid-column:2;grid-row:1;width:100%}
+  body.playing #kdi-turn{grid-column:2;grid-row:2;justify-self:start}
+  body.playing #matchChatStrip{grid-column:2;grid-row:3;width:100%}
+  body.playing .playstatus{grid-column:2;grid-row:3;align-self:end;width:100%}
+  body.playing .playbar{grid-column:2;grid-row:4;width:100%;flex-direction:column;gap:10px}
+  body.playing .playbar .dicebox,body.playing .playbar .rollbtn{width:100%}
+  body.playing #barBottom{grid-column:2;grid-row:5;width:100%}
+  body.playing .endturnbtn,body.playing .utilrow,body.playing #compClocks,
+  body.playing #alPanel,body.playing #endTurnHint,body.playing #shFirstNote{grid-column:2;grid-row:6;width:100%}
+  body.playing .playerbar{min-height:52px;font-size:16px}
+  body.playing .playstatus{font-size:14px}
+  /* Hover states (mouse only) */
+  @media (hover:hover){
+    button{transition:filter .12s ease,transform .12s ease}
+    button:hover{filter:brightness(1.12)}
+    .sq:hover{box-shadow:inset 0 0 0 3px rgba(232,193,90,.75)}
+    .menucard:hover,.modecard:hover{transform:translateY(-2px)}
+  }
+}
+</style>
+<style id="kd-vs-hold-css">
+/* Skip hint dims until the hold becomes skippable (800ms). */
+#kdVsScreen .kd-vs-skip{transition:opacity .25s ease}
+body:not(.kd-vs-skippable) #kdVsScreen .kd-vs-skip{opacity:.35}
+</style>
 </head>
 <style id="kd-playflow">
 /* ============================================================
@@ -30189,7 +30283,7 @@ body.kd-pure-on #kdrBtn{display:none!important}
      failure. The banner lives INSIDE #mainMenu, so it can never appear
      mid-match; a check that lands during a match simply waits on the menu.
      Presentation only — no game state is read or touched. */
-  var STAMP = 'v2026.12.11d';
+  var STAMP = 'v2026.12.15a';
   window.KD_BUILD_STAMP = STAMP;
   var lastCheck = 0, checking = false;
 
@@ -31733,13 +31827,16 @@ window.KD_VS = {
   function clearHost(host){
     var img = host.querySelector(":scope > img.kdga-img");
     if (img) img.remove();
-    host.classList.remove("kdga-loaded");
+    if (host.classList.contains("kdga-loaded")) host.classList.remove("kdga-loaded");
   }
 
   function decorateHost(host, url, name){
     if (!host) return;
-    host.classList.add("kdga-host");
     var v = validUrl(url);
+    var sig = (v && !failed[v]) ? v : "";
+    if (host.__kdgaSig === sig && host.classList.contains("kdga-host")) return;
+    host.__kdgaSig = sig;
+    host.classList.add("kdga-host");
     if (!v || failed[v]) { clearHost(host); return; }
     var img = host.querySelector(":scope > img.kdga-img");
     if (img && img.getAttribute("src") === v) {
@@ -31759,6 +31856,7 @@ window.KD_VS = {
     });
     img.addEventListener("error", function(){
       failed[v] = true;      // silent emblem fallback, no retry loop
+      host.__kdgaSig = "";
       clearHost(host);
     });
     img.src = v;
@@ -32045,12 +32143,15 @@ window.KD_VS = {
     }
   }
 
+  var lastRefreshAt = 0;
   function scheduleRefresh(){
     if (refreshTimer) return;
+    var wait = Math.max(40, 250 - (Date.now() - lastRefreshAt));
     refreshTimer = setTimeout(function(){
       refreshTimer = null;
+      lastRefreshAt = Date.now();
       refresh();
-    }, 40);
+    }, wait);
   }
 
   function wrap(name, after){
@@ -32086,8 +32187,14 @@ window.KD_VS = {
   wrap("renderBars", function(){ refresh(); });
 
   if (window.MutationObserver && document.body) {
-    var observer = new MutationObserver(function(){
-      if (!decorating) scheduleRefresh();
+    var observer = new MutationObserver(function(records){
+      if (decorating) return;
+      var relevant = records.some(function(r){
+        var t = r.target;
+        if (t && t.closest && t.closest(".kdga-host,.kdga-avatar,.turntimer")) return false;
+        return true;
+      });
+      if (relevant) scheduleRefresh();
     });
     observer.observe(document.body, { childList: true, subtree: true });
   }
@@ -39844,6 +39951,648 @@ window.KD_AUDIO_FIX = {
     isActive: function () { return active; },
     lastCommand: function () { return lastCommand; }
   };
+})();
+</script>
+<script id="kd-voice-ui">
+(function(){
+"use strict";
+var EL = (document.documentElement.lang||"").toLowerCase().indexOf("el")===0;
+var T = EL ? {
+  voice:"Φωνητική συνομιλία", asking:"Ρωτάμε…", join:"🎤 Μπες στη φωνή", live:"LIVE — πάτα για σίγαση",
+  muted:"ΣΕ ΣΙΓΑΣΗ — πάτα για ήχο", connecting:"Σύνδεση…", hang:"Τερματισμός φωνητικής συνομιλίας",
+  wants:"θέλει φωνητική συνομιλία", askSub:"Το μικρόφωνό σου ανοίγει μόνο αν δεχτείς. Μπορείς να συνεχίσεις να παίζεις.",
+  accept:"Αποδοχή", decline:"Απόρριψη",
+  exTitle:"🎤 Φωνητική συνομιλία;", exBody:"Θα ρωτήσουμε τον αντίπαλό σου πρώτα. Το μικρόφωνό σου ανοίγει μόνο αν δεχτεί. Τίποτα δεν ηχογραφείται και μπορείς να κλείσεις ήχο ή να τερματίσεις οποιαδήποτε στιγμή. Ακουστικά συνιστώνται.",
+  exYes:"Ρώτα τον αντίπαλο", exNo:"Όχι τώρα",
+  declined:"Ο αντίπαλός σου δεν θέλει φωνητική συνομιλία τώρα.",
+  noAnswer:"Καμία απάντηση στη φωνητική συνομιλία — ίσως παίζει σε παλιά έκδοση.",
+  cooldown:"Περίμενε λίγο πριν ξαναρωτήσεις για φωνητική συνομιλία.",
+  cancelled:"Το αίτημα φωνητικής συνομιλίας ακυρώθηκε.",
+  block:"🚫 Αποκλεισμός / αναφορά αντιπάλου", blockNo:"Ο αποκλεισμός χρειάζεται αντίπαλο με λογαριασμό σε online αγώνα.", note:"Μόνο σε ζωντανούς online αγώνες. Ρωτάμε πρώτα τον αντίπαλό σου — το μικρόφωνό σου ανοίγει μόνο αν δεχτεί. Ήχος μόνο, απευθείας μεταξύ των τηλεφώνων σας· ο διακομιστής δεν τον ακούει ποτέ και τίποτα δεν ηχογραφείται. Συνιστώνται ακουστικά. Μπορείς να κλείσεις ήχο ή να τερματίσεις οποιαδήποτε στιγμή.", lobby:"🎤 Φωνητική συνομιλία διαθέσιμη σε αυτόν τον αγώνα — πάτα το κουμπί «Φωνητική συνομιλία» όταν ξεκινήσει το παιχνίδι."
+} : {
+  voice:"Voice chat", asking:"Asking…", join:"🎤 Join voice", live:"LIVE — tap to mute",
+  muted:"MUTED — tap to unmute", connecting:"Connecting…", hang:"End voice chat",
+  wants:"wants to voice chat", askSub:"Your mic only opens if you accept. You can keep playing either way.",
+  accept:"Accept", decline:"Decline",
+  exTitle:"🎤 Voice chat?", exBody:"We'll ask your opponent first. Your mic only opens if they accept. Nothing is recorded, and you can mute or hang up any time. Headphones recommended.",
+  exYes:"Ask opponent", exNo:"Not now",
+  declined:"Your opponent doesn't want voice chat right now.",
+  noAnswer:"No answer to the voice chat ask — they may be on an older copy of the game.",
+  cooldown:"Wait a bit before asking for voice chat again.",
+  cancelled:"Voice chat ask cancelled.",
+  block:"🚫 Block / report opponent", blockNo:"Blocking needs an opponent with an account in an online match.", note:"Live Online rooms only. We ask your opponent first — your mic only opens if they accept. Audio only, direct between your two phones; the game server never hears it and nothing is recorded. Headphones recommended. You can mute or hang up at any time.", lobby:"🎤 Voice chat is available in this match — tap the Voice chat button once the game starts."
+};
+var ASK_TIMEOUT=25000, POPUP_TIMEOUT=20000, COOLDOWN_MS=60000, NOANSWER_COOLDOWN=20000;
+var S={asking:false,askTimer:null,cooldownUntil:0,popupTimer:null,popupFrom:null,allowStart:false,hookedPeer:null,ac:null,localAn:null,remoteAn:null,localStream:null,remoteStream:null};
+function $(id){return document.getElementById(id);}
+function livePlaying(){
+  return typeof G!=="undefined" && G.mode==="live" && document.body.classList.contains("playing")
+    && !document.body.classList.contains("spec-on") && !document.body.classList.contains("rpl-on");
+}
+function myName(){ try{return playerName(G.myColor)||"Opponent";}catch(e){return "Opponent";} }
+function foeName(){ try{return playerName(opp(G.myColor))||"Opponent";}catch(e){return "Opponent";} }
+
+/* ---------- signalling ---------- */
+function sendSignal(ev){
+  var payload={kdvoice:ev,name:myName()};
+  try{
+    if (typeof voiceSrvRoomOn==="function" && voiceSrvRoomOn()){
+      if (typeof voiceEnsureSrvPeer==="function") voiceEnsureSrvPeer();
+      var peer=VOICE.srvPeer; if(!peer) return false;
+      var target=voiceSrvPeerId(opp(SRV.mySrvColor||G.myColor));
+      var conn=peer.connect(target,{metadata:{kdvoice:1},reliable:true});
+      if(!conn) return false;
+      conn.on("open",function(){ try{conn.send(payload);}catch(e){} setTimeout(function(){try{conn.close();}catch(e){}},1500); });
+      return true;
+    }
+    if (typeof liveSend==="function"){ liveSend({kind:"voice",ev:"kd"+ev,name:payload.name}); return true; }
+  }catch(e){}
+  return false;
+}
+function hookSrvPeer(){
+  try{
+    var peer=(typeof VOICE!=="undefined")?VOICE.srvPeer:null;
+    if(!peer||S.hookedPeer===peer) return;
+    S.hookedPeer=peer;
+    peer.on("connection",function(conn){
+      conn.on("data",function(d){ if(d&&d.kdvoice) onSignal(d.kdvoice,d.name); });
+    });
+  }catch(e){}
+}
+function onSignal(ev,name){
+  if(ev==="ask"){
+    if(!livePlaying()||VOICE.state!=="off"||S.asking){ sendSignal("decline"); return; }
+    showPopup(name||foeName());
+  } else if(ev==="accept"){
+    if(!S.asking) return;
+    clearAsk();
+    VOICE.wantJoin=true; VOICE.state="invite";
+    if(typeof updateVoiceUI==="function") updateVoiceUI();
+    sync();
+  } else if(ev==="decline"){
+    if(!S.asking) return;
+    clearAsk(); S.cooldownUntil=Date.now()+COOLDOWN_MS;
+    if(typeof toast==="function") toast(T.declined);
+    sync();
+  } else if(ev==="cancel"){
+    hidePopup();
+  }
+}
+if(typeof handleVoiceSignal==="function"){
+  var _hvs=handleVoiceSignal;
+  handleVoiceSignal=function(data){
+    if(data&&typeof data.ev==="string"&&data.ev.indexOf("kd")===0){ onSignal(data.ev.slice(2),data.name); return; }
+    return _hvs(data);
+  };
+}
+/* Panel Start must not bypass the ask flow. */
+if(typeof voiceStart==="function"){
+  var _vs=voiceStart;
+  voiceStart=function(){
+    if(!S.allowStart && typeof VOICE!=="undefined" && VOICE.state==="off" && livePlaying()){ askFlow(); return; }
+    S.allowStart=false;
+    return _vs();
+  };
+}
+
+/* ---------- ask flow ---------- */
+function clearAsk(){ S.asking=false; if(S.askTimer){clearTimeout(S.askTimer);S.askTimer=null;} }
+function askFlow(){
+  if(!livePlaying()) return;
+  if(Date.now()<S.cooldownUntil){ if(typeof toast==="function") toast(T.cooldown); sync(); return; }
+  var seen=false; try{seen=localStorage.getItem("kd-voice-explained-v1")==="1";}catch(e){}
+  if(!seen){ $("kdVoiceExplain").classList.add("kd-on"); return; }
+  doAsk();
+}
+function doAsk(){
+  if(S.asking||VOICE.state!=="off") return;
+  if(!sendSignal("ask")){ if(typeof toast==="function") toast(T.noAnswer); return; }
+  S.asking=true; sync();
+  S.askTimer=setTimeout(function(){
+    if(!S.asking) return;
+    clearAsk(); S.cooldownUntil=Date.now()+NOANSWER_COOLDOWN;
+    if(typeof toast==="function") toast(T.noAnswer);
+    sync();
+  },ASK_TIMEOUT);
+}
+function cancelAsk(){
+  if(!S.asking) return;
+  clearAsk(); sendSignal("cancel");
+  if(typeof toast==="function") toast(T.cancelled);
+  sync();
+}
+
+/* ---------- opponent popup ---------- */
+function showPopup(name){
+  S.popupFrom=name;
+  $("kdVoiceAskTitle").textContent="🎤 "+name+" "+T.wants;
+  $("kdVoiceAsk").classList.add("kd-on");
+  if(S.popupTimer) clearTimeout(S.popupTimer);
+  S.popupTimer=setTimeout(function(){ declinePopup(); },POPUP_TIMEOUT);
+}
+function hidePopup(){
+  $("kdVoiceAsk").classList.remove("kd-on");
+  if(S.popupTimer){clearTimeout(S.popupTimer);S.popupTimer=null;}
+  S.popupFrom=null;
+}
+function declinePopup(){ if(!$("kdVoiceAsk").classList.contains("kd-on")) return; hidePopup(); sendSignal("decline"); }
+function acceptPopup(){
+  hidePopup();
+  sendSignal("accept");
+  S.allowStart=true;
+  if(typeof voiceStart==="function") voiceStart(); /* mic opens in this tap gesture; we place the call */
+}
+
+/* ---------- DOM ---------- */
+var pill=document.createElement("button");
+pill.id="kdVoicePill"; pill.type="button";
+pill.innerHTML='<span class="kd-vdot" aria-hidden="true"></span><span id="kdVoicePillLabel"></span>';
+var hang=document.createElement("button");
+hang.id="kdVoiceHang"; hang.type="button"; hang.textContent="✕"; hang.title=T.hang; hang.setAttribute("aria-label",T.hang);
+var ask=document.createElement("div");
+ask.id="kdVoiceAsk"; ask.setAttribute("role","alertdialog"); ask.setAttribute("aria-label",T.voice);
+ask.innerHTML='<div class="kd-ask-title" id="kdVoiceAskTitle"></div><div class="kd-ask-sub">'+T.askSub+'</div>'
+  +'<div class="kd-ask-row"><button id="kdVoiceAskAccept" type="button">'+T.accept+'</button>'
+  +'<button id="kdVoiceAskDecline" type="button">'+T.decline+'</button></div>';
+var explain=document.createElement("div");
+explain.id="kdVoiceExplain";
+explain.innerHTML='<div class="kd-ex-card"><div class="kd-ex-title">'+T.exTitle+'</div><p>'+T.exBody+'</p>'
+  +'<div class="kd-ask-row"><button id="kdVoiceExplainYes" type="button">'+T.exYes+'</button>'
+  +'<button id="kdVoiceExplainNo" type="button">'+T.exNo+'</button></div></div>';
+function mount(){
+  var row=$("utilRow");
+  if(row&&!pill.parentNode){ row.insertBefore(pill,$("movesBtn")||null); row.insertBefore(hang,pill.nextSibling); }
+  if(!ask.parentNode) document.body.appendChild(ask);
+  if(!explain.parentNode) document.body.appendChild(explain);
+  ["srvWaitRoom","guestWaitCard"].forEach(function(id){
+    var host=$(id);
+    if(host&&!host.querySelector(".kd-voice-lobby-note")){
+      var note=document.createElement("div"); note.className="kd-voice-lobby-note"; note.textContent=T.lobby;
+      host.appendChild(note);
+    }
+  });
+  var panel=$("panelVoice");
+  if(panel&&!$("kdVoiceBlockBtn")){
+    var note=panel.querySelector(".panelnote"); if(note) note.textContent=T.note;
+    var bb=document.createElement("button");
+    bb.id="kdVoiceBlockBtn"; bb.type="button"; bb.className="utilbtn"; bb.textContent=T.block;
+    bb.style.cssText="width:100%;min-height:44px;margin-top:8px";
+    bb.addEventListener("click",function(){
+      var name=foeName();
+      if(name&&name!=="Opponent"&&typeof lbOpenProfile==="function"){ lbOpenProfile(name); }
+      else if(typeof toast==="function") toast(T.blockNo);
+    });
+    var card=panel.querySelector(".sheetcard"); if(card) card.appendChild(bb);
+  }
+  var acc=$("kdVoiceAskAccept"),dec=$("kdVoiceAskDecline"),yes=$("kdVoiceExplainYes"),no=$("kdVoiceExplainNo");
+  if(acc&&!acc._kd){acc._kd=1;acc.addEventListener("click",acceptPopup);}
+  if(dec&&!dec._kd){dec._kd=1;dec.addEventListener("click",declinePopup);}
+  if(yes&&!yes._kd){yes._kd=1;yes.addEventListener("click",function(){
+    explain.classList.remove("kd-on");
+    try{localStorage.setItem("kd-voice-explained-v1","1");}catch(e){}
+    doAsk();
+  });}
+  if(no&&!no._kd){no._kd=1;no.addEventListener("click",function(){explain.classList.remove("kd-on");});}
+}
+pill.addEventListener("click",function(){
+  if(typeof VOICE==="undefined") return;
+  if(S.asking){ cancelAsk(); return; }
+  if(VOICE.state==="off") askFlow();
+  else if(VOICE.state==="invite"){ if(typeof voiceJoin==="function") voiceJoin(); }
+  else if(VOICE.state==="live"||VOICE.state==="muted"){ var m=$("voiceMuteBtn"); if(m) m.click(); }
+  else if(VOICE.state==="connecting"){ if(typeof openSheet==="function") openSheet("panelVoice"); }
+});
+hang.addEventListener("click",function(){
+  if(S.asking){ cancelAsk(); return; }
+  var h=$("voiceHangBtn"); if(h) h.click();
+});
+
+/* ---------- speaking indicators ---------- */
+function analyserFor(stream,which){
+  try{
+    if(!stream) return null;
+    if(S[which+"Stream"]===stream&&S[which+"An"]) return S[which+"An"];
+    if(!S.ac) S.ac=new (window.AudioContext||window.webkitAudioContext)();
+    var src=S.ac.createMediaStreamSource(stream);
+    var an=S.ac.createAnalyser(); an.fftSize=512; src.connect(an);
+    S[which+"Stream"]=stream; S[which+"An"]=an;
+    return an;
+  }catch(e){ return null; }
+}
+function level(an){
+  if(!an) return 0;
+  var buf=new Uint8Array(an.fftSize); an.getByteTimeDomainData(buf);
+  var sum=0; for(var i=0;i<buf.length;i++){var v=(buf[i]-128)/128; sum+=v*v;}
+  return Math.sqrt(sum/buf.length);
+}
+function speakingTick(){
+  var local=0,remote=0;
+  try{
+    if(typeof VOICE!=="undefined"&&(VOICE.state==="live")){
+      local=level(analyserFor(VOICE.stream,"local"));
+      var rs=VOICE.remoteAudio?VOICE.remoteAudio.srcObject:null;
+      remote=level(analyserFor(rs,"remote"));
+    }
+  }catch(e){}
+  pill.classList.toggle("kd-speaking",local>0.04);
+  var foe=document.querySelector(".playerbar.bar-foe");
+  if(foe) foe.classList.toggle("kd-foe-speaking",remote>0.04);
+}
+
+/* ---------- sync ---------- */
+function sync(){
+  mount(); hookSrvPeer();
+  var show=livePlaying();
+  pill.classList.toggle("kd-on",show);
+  var st=(typeof VOICE!=="undefined")?VOICE.state:"off";
+  hang.classList.toggle("kd-on",show&&(S.asking||st==="live"||st==="muted"||st==="connecting"||st==="invite"));
+  pill.classList.toggle("kd-live",st==="live");
+  pill.classList.toggle("kd-muted",st==="muted");
+  pill.classList.toggle("kd-join",st==="invite");
+  pill.classList.toggle("kd-asking",S.asking||st==="connecting");
+  pill.classList.toggle("kd-cooldown",st==="off"&&!S.asking&&Date.now()<S.cooldownUntil);
+  var label=$("kdVoicePillLabel");
+  if(label) label.textContent = S.asking?("🎤 "+T.asking)
+    : st==="invite"?T.join
+    : st==="live"?("🎤 "+T.live)
+    : st==="muted"?("🔇 "+T.muted)
+    : st==="connecting"?("🎤 "+T.connecting)
+    : ("🎤 "+T.voice);
+  pill.setAttribute("aria-label",label?label.textContent:T.voice);
+  if(!show&&S.asking) clearAsk();
+  if(!show) hidePopup();
+}
+if(typeof updateVoiceUI==="function"){
+  var _uvu=updateVoiceUI;
+  updateVoiceUI=function(){ var r=_uvu(); sync(); return r; };
+}
+setInterval(function(){ sync(); speakingTick(); },300);
+mount(); sync();
+window.KD_VOICE_UI={ask:askFlow,cancel:cancelAsk,sync:sync,state:function(){return {asking:S.asking,cooldownUntil:S.cooldownUntil,popup:!!S.popupFrom};}};
+})();
+</script>
+<script id="kd-first10">
+(function(){
+  "use strict";
+  if(window.__kdFirst10)return;window.__kdFirst10=true;
+  var EL=(document.documentElement.lang||"").toLowerCase().indexOf("el")===0;
+  var T=EL?{
+    play:"▶ ΠΑΙΞΕ ΤΩΡΑ",
+    menu:"Δες πρώτα το μενού",
+    termsPre:"Παίζοντας συμφωνείς με τους ",
+    terms:"Όρους",
+    termsMid:" και την ",
+    privacy:"Πολιτική Απορρήτου",
+    chip:"Νέος; Μάθε παίζοντας",
+    chipGo:"Tutorial",
+    close:"Κλείσιμο"
+  }:{
+    play:"▶ PLAY NOW",
+    menu:"Explore the menu first",
+    termsPre:"By playing you agree to the ",
+    terms:"Terms",
+    termsMid:" and ",
+    privacy:"Privacy Policy",
+    chip:"New here? Learn by playing",
+    chipGo:"Tutorial",
+    close:"Close"
+  };
+  function lsGet(k){try{return localStorage.getItem(k);}catch(e){return null;}}
+  function lsSet(k,v){try{localStorage.setItem(k,v);}catch(e){}}
+
+  /* First-timer detection reuses the tutorial popup's own evidence
+     census when present, so the two layers can never disagree about
+     who is new. Invite arrivals keep their existing flow untouched. */
+  function inviteIntent(){
+    try{
+      var p=new URLSearchParams(location.search||"");
+      if(p.get("room")||p.get("invite")||p.get("host"))return true;
+    }catch(e){}
+    try{if(sessionStorage.getItem("kd-invite-intent"))return true;}catch(e){}
+    return !!(window.KD_INVITE&&window.KD_INVITE.pending);
+  }
+  function isFirstTimer(){
+    if(lsGet("kd-first10-done"))return false;
+    if(inviteIntent())return false;
+    try{
+      if(window.KD_TUTPOP){
+        if(KD_TUTPOP.seen())return false;
+        if(KD_TUTPOP.existingPlayer())return false;
+        return true;
+      }
+    }catch(e){}
+    return !lsGet("dicechess-name")&&!lsGet("dicechess-server-session")&&!lsGet("dicechess-stats");
+  }
+  if(!isFirstTimer())return;
+
+  /* Defer the tutorial offer: suppress its popup for this load; the
+     non-blocking chip below carries the same offer into the match. */
+  try{if(window.KD_TUTPOP)KD_TUTPOP.suppress();}catch(e){}
+
+  /* Guest name is automatic ("Guest Player" default already in the
+     game, editable later in setup/profile): keep the name popup off
+     for this session instead of gating the first game on it. */
+  var nameObs=null;
+  function keepNamePopupOff(){
+    var np=document.getElementById("namePopup");
+    if(!np)return;
+    if(np.classList.contains("on"))np.classList.remove("on");
+    if(window.MutationObserver&&!nameObs){
+      nameObs=new MutationObserver(function(){
+        if(np.classList.contains("on"))np.classList.remove("on");
+      });
+      nameObs.observe(np,{attributes:true,attributeFilter:["class"]});
+    }
+  }
+
+  var menuChoice=false, started=false;
+
+  function showChip(){
+    if(lsGet("kd-first10-chip-off"))return;
+    var chip=document.getElementById("kdFirst10Chip");
+    if(chip){chip.classList.add("on");return;}
+    chip=document.createElement("div");
+    chip.id="kdFirst10Chip";
+    chip.setAttribute("role","complementary");
+    var label=document.createElement("span");label.textContent=T.chip;
+    var go=document.createElement("button");go.type="button";go.textContent=T.chipGo;
+    go.addEventListener("click",function(){
+      lsSet("kd-first10-chip-off","1");
+      chip.classList.remove("on");
+      try{
+        if(window.KD_TUTMATCH&&typeof KD_TUTMATCH.start==="function")KD_TUTMATCH.start();
+        else if(window.KD_QUICKSTART&&typeof KD_QUICKSTART.open==="function")KD_QUICKSTART.open();
+      }catch(e){}
+    });
+    var x=document.createElement("button");x.type="button";x.className="kdf10-x";
+    x.textContent="✕";x.setAttribute("aria-label",T.close);
+    x.addEventListener("click",function(){
+      lsSet("kd-first10-chip-off","1");
+      chip.classList.remove("on");
+    });
+    chip.appendChild(label);chip.appendChild(go);chip.appendChild(x);
+    document.body.appendChild(chip);
+    chip.classList.add("on");
+  }
+
+  function startFirstGame(){
+    if(started)return;started=true;
+    lsSet("kd-first10-done","1");
+    try{
+      if(typeof openSetup==="function")openSetup("ai");
+      var med=document.querySelector('[data-aidiff="medium"]');
+      if(med&&!med.classList.contains("on"))med.click();
+      if(typeof startFromSetup==="function")startFromSetup();
+    }catch(e){}
+    keepNamePopupOff();
+    setTimeout(showChip,600);
+  }
+
+  function boot(){
+    keepNamePopupOff();
+    var playBtn=document.getElementById("tapToPlayBtn");
+    var splash=document.getElementById("titleScreen");
+    if(!playBtn||!splash){
+      /* No title gate (e.g. deep state): nothing to transform. */
+      return;
+    }
+    playBtn.textContent=T.play;
+    playBtn.classList.add("kd-first10-play");
+
+    var menuBtn=document.createElement("button");
+    menuBtn.id="kdFirst10Menu";menuBtn.type="button";menuBtn.textContent=T.menu;
+    menuBtn.addEventListener("click",function(){
+      menuChoice=true;
+      lsSet("kd-first10-done","1");
+      playBtn.click();
+      setTimeout(showChip,600);
+    });
+    playBtn.parentNode.insertBefore(menuBtn,playBtn.nextSibling);
+
+    /* Terms honoured inline on the same screen: guest play creates
+       no account, so browsewrap notice + links here; account
+       creation keeps its existing explicit checkbox gate. */
+    var terms=document.createElement("p");
+    terms.id="kdFirst10Terms";
+    terms.appendChild(document.createTextNode(T.termsPre));
+    var a1=document.createElement("a");
+    a1.textContent=T.terms;a1.href=EL?"/el/terms.html":"/terms.html";
+    a1.target="_blank";a1.rel="noopener";
+    terms.appendChild(a1);
+    terms.appendChild(document.createTextNode(T.termsMid));
+    var a2=document.createElement("a");
+    a2.textContent=T.privacy;a2.href="/privacy.html";
+    a2.target="_blank";a2.rel="noopener";
+    terms.appendChild(a2);
+    terms.appendChild(document.createTextNode("."));
+    menuBtn.parentNode.insertBefore(terms,menuBtn.nextSibling);
+
+    /* Original dismiss handler (audio unlock + splash fade) runs
+       first; we then go straight into the match — one tap total. */
+    playBtn.addEventListener("click",function(){
+      if(menuChoice)return;
+      setTimeout(startFirstGame,60);
+    });
+  }
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot);
+  else boot();
+
+  window.KD_FIRST10={start:startFirstGame,showChip:showChip};
+})();
+</script>
+<script id="kd-desktop">
+(function(){
+  "use strict";
+  var MQ = window.matchMedia("(min-width:1024px)");
+  function apply(){
+    if (!MQ.matches) return;
+    if (!document.body.classList.contains("playing")) return;
+    if (document.body.classList.contains("board-fs-on") || document.fullscreenElement) return;
+    var stage = document.getElementById("boardStage");
+    var frame = stage ? stage.querySelector(".boardframe") : null;
+    var board = document.getElementById("board");
+    if (!stage || !frame || !board) return;
+    var availH = stage.clientHeight - 8;
+    var availW = stage.clientWidth - 380 - 22 - 8;
+    var size = Math.floor(Math.min(availH, availW));
+    if (!(size > 300)) return;
+    var w = size + "px";
+    if (frame.style.width !== w) frame.style.width = w;
+    if (frame.style.height) frame.style.height = "";
+    if (board.style.height) board.style.height = "";
+    /* keep the board-freeze lock in step so fitBoardToScreen's
+       hard-freeze re-applies OUR width, not the phone-fit width */
+    try {
+      if (typeof kdBoardLock !== "undefined") {
+        kdBoardLock.w = w; kdBoardLock.h = ""; kdBoardLock.bh = "";
+        kdBoardLock.t = Date.now();
+      }
+    } catch (e) {}
+  }
+  if (typeof fitBoardToScreen === "function") {
+    var orig = fitBoardToScreen;
+    fitBoardToScreen = function(){ orig.apply(this, arguments); apply(); };
+  }
+  var rz = null;
+  window.addEventListener("resize", function(){
+    clearTimeout(rz);
+    rz = setTimeout(function(){
+      if (MQ.matches) { apply(); }
+      else if (typeof fitBoardToScreen === "function") {
+        try { kdBoardLock.w=""; kdBoardLock.t=0; } catch(e){}
+        fitBoardToScreen();
+      }
+    }, 120);
+  });
+  /* settle passes: match start churn (bars/chat/clocks appearing) */
+  setInterval(apply, 1000);
+  window.kdDesktopApply = apply;
+})();
+</script>
+<script id="kd-vs-hold">
+(function(){
+'use strict';
+/* Kings & Dice — VS PRE-START HOLD (kd-vs-hold, 2026-12-15).
+   Online/ranked VS screen holds ~2s minimum so both players actually
+   see opponent name/picture/flag/rating (ranked was capped at 850ms).
+   Tap skips only after 800ms. Local/AI screens keep existing timing.
+   Honest clock note: the hold is visual only. The server clock starts
+   when the server starts the match; this layer does not pause it.
+   The overlay blocks board input until reveal, and both clients get
+   the same minimum hold, but a player who taps to skip at 800ms can
+   act ~1.2s sooner than one who watches the full hold. In blitz/
+   bullet that is a real (small) trade-off the owner accepted by
+   asking for the hold; a server-side pre-start delay would remove it.
+   Additive: wraps KD_VS.show, capture-phase tap gate, and a
+   MutationObserver that re-shows the overlay if the base 850ms timer
+   hides it before the minimum hold elapses (microtask, pre-paint). */
+var MIN_HOLD_MS = 2000;
+var SKIP_AFTER_MS = 800;
+var shownAt = 0, holdUntil = 0, skipped = false, active = false;
+var hideTimer = null, skipTimer = null, observer = null;
+
+function overlay(){ return document.getElementById('kdVsScreen'); }
+function isOnline(data){
+  if (!data) return false;
+  return data.mode === 'live' || data.ranked === true;
+}
+function clearTimers(){
+  if (hideTimer !== null){ clearTimeout(hideTimer); hideTimer = null; }
+  if (skipTimer !== null){ clearTimeout(skipTimer); skipTimer = null; }
+}
+function endHold(){
+  active = false; skipped = false; clearTimers();
+  try{ document.body.classList.remove('kd-vs-skippable'); }catch(e){}
+}
+function forceShow(){
+  var root = overlay();
+  if (!root) return;
+  root.hidden = false;
+  root.classList.add('on');
+}
+function arm(){
+  var data = null;
+  try{ data = window.KD_VS && window.KD_VS.lastData; }catch(e){}
+  if (!isOnline(data)){ endHold(); return; }
+  shownAt = Date.now();
+  holdUntil = shownAt + MIN_HOLD_MS;
+  skipped = false; active = true;
+  clearTimers();
+  try{ document.body.classList.remove('kd-vs-skippable'); }catch(e){}
+  skipTimer = setTimeout(function(){
+    try{ document.body.classList.add('kd-vs-skippable'); }catch(e){}
+  }, SKIP_AFTER_MS);
+  hideTimer = setTimeout(function(){
+    var root = overlay();
+    endHold();
+    if (root && !root.hidden && window.KD_VS) window.KD_VS.hide();
+  }, MIN_HOLD_MS + 30);
+  watch();
+}
+function watch(){
+  var root = overlay();
+  if (!root || observer || !window.MutationObserver) return;
+  observer = new MutationObserver(function(){
+    var r = overlay();
+    if (!r) return;
+    if (!r.hidden){
+      /* Became visible: arm if this is an online/ranked start. The
+         base layer calls its internal show(), so visibility (not a
+         KD_VS.show wrap) is the reliable trigger. */
+      if (!active){
+        var data = null;
+        try{ data = window.KD_VS && window.KD_VS.lastData; }catch(e){}
+        if (isOnline(data)) arm();
+      }
+      return;
+    }
+    if (!active || skipped) return;
+    /* Left the match (menu return uses the internal hide): never
+       resurrect the overlay over the menu. */
+    if (!document.body.classList.contains('playing')){ endHold(); return; }
+    if (Date.now() < holdUntil) forceShow();
+  });
+  observer.observe(root, { attributes:true, attributeFilter:['hidden','class'] });
+}
+function findOverlay(){
+  if (overlay()){ watch(); return; }
+  if (!window.MutationObserver) return;
+  var bodyObs = new MutationObserver(function(){
+    if (overlay()){ bodyObs.disconnect(); watch(); }
+  });
+  bodyObs.observe(document.body, { childList:true });
+}
+/* Tap gate: before 800ms swallow taps on the overlay so the base
+   pointerdown-to-hide never fires; after 800ms let it through and
+   mark skipped so the observer does not resurrect the screen. */
+document.addEventListener('pointerdown', function(ev){
+  if (!active) return;
+  var root = overlay();
+  if (!root || root.hidden) return;
+  if (!root.contains(ev.target)) return;
+  if (Date.now() - shownAt < SKIP_AFTER_MS){
+    ev.stopPropagation();
+    ev.preventDefault();
+  } else {
+    skipped = true;
+    var wasActive = active;
+    endHold();
+    active = false;
+    if (!wasActive) return;
+  }
+}, true);
+
+function install(){
+  if (!window.KD_VS || typeof window.KD_VS.show !== 'function') return false;
+  if (window.KD_VS.__kdVsHold) return true;
+  var origShow = window.KD_VS.show;
+  window.KD_VS.show = function(){
+    var result = origShow.apply(this, arguments);
+    try{ if (result) arm(); else endHold(); }catch(e){}
+    return result;
+  };
+  var origHide = window.KD_VS.hide;
+  window.KD_VS.hide = function(){
+    /* Explicit hides (menu return etc.) always win over the hold. */
+    endHold();
+    return origHide.apply(this, arguments);
+  };
+  window.KD_VS.__kdVsHold = true;
+  return true;
+}
+findOverlay();
+if (!install()){
+  var tries = 0;
+  var iv = setInterval(function(){
+    if (install() || ++tries > 40) clearInterval(iv);
+  }, 100);
+}
+window.KD_VS_HOLD = {
+  get active(){ return active; },
+  get shownAt(){ return shownAt; },
+  MIN_HOLD_MS: MIN_HOLD_MS,
+  SKIP_AFTER_MS: SKIP_AFTER_MS
+};
 })();
 </script>
 <script id="kd-terms">
