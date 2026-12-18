@@ -4191,6 +4191,10 @@ html.reduce-motion body.playing #boardStage .playerbar .kdtray .kdchip{transitio
 </style>
 <style id="kd-hill-check-css">/* kd-hill-check: rules only, no styling */</style>
 <style id="kd-no-selfcheck-css">/* kd-no-selfcheck: rules only, no styling */</style>
+<style id="kd-hillpure-css">
+/* Hill Pure Chess: centre squares keep the Hill marking (renderBoard
+   runs with variant aliased to "hill" so .hill/.hillmark apply). */
+</style>
 </head>
 <style id="kd-playflow">
 /* ============================================================
@@ -30324,7 +30328,7 @@ body.kd-pure-on #kdrBtn{display:none!important}
      failure. The banner lives INSIDE #mainMenu, so it can never appear
      mid-match; a check that lands during a match simply waits on the menu.
      Presentation only — no game state is read or touched. */
-  var STAMP = 'v2026.12.16b';
+  var STAMP = 'v2026.12.18a';
   window.KD_BUILD_STAMP = STAMP;
   var lastCheck = 0, checking = false;
 
@@ -41041,6 +41045,259 @@ try{
   moPure.observe(document.body, { childList: true, subtree: true });
 }catch(e){}
 
+})();
+</script>
+<script id="kd-hillpure">
+/* ================================================================
+   HILL PURE CHESS — Pure Chess rules + King of the Hill win.
+   No dice, one move per turn, classic legality (no self-check,
+   checkmate/stalemate as Pure), PLUS: a King ending its move on
+   a centre square (d4/e4/d5/e5) wins immediately. Checkmate
+   also wins.
+   Implementation: variant "hillpure" aliases to "pure" inside
+   the Pure flow entry points (legalMoves, startTurn, onSquare,
+   movableSquares, timer, remote state) so every Pure rule is
+   reused untouched; doMove aliases to "hill" only for a King
+   move onto the centre so the existing hill-win branch fires.
+   renderBoard aliases to "hill" for centre-square marking and
+   re-adds the kd-pure-on dice-hiding class. AI is hill-aware:
+   takes the centre, races its King toward it, and avoids moves
+   that let the enemy King step onto the centre next turn.
+   Server rooms exclude it (srvSupported: Classic/Hill only);
+   Casual button routes to the picker like Pure's.
+   ================================================================ */
+(function(){
+  try{
+    var EL = (document.documentElement.lang||"").toLowerCase().indexOf("el")===0;
+    var NAME = EL ? "Καθαρό Σκάκι Λόφου" : "Hill Pure Chess";
+    var DESC = EL ? "Πραγματικό σκάκι · χωρίς ζάρια · ο Βασιλιάς στο κέντρο ή ματ κερδίζει"
+                  : "Real chess · no dice · King to centre or checkmate wins";
+    if (typeof VARIANT_LABELS!=="undefined"){
+      VARIANT_LABELS.hillpure = NAME;
+      if (typeof VARIANT_NOTES!=="undefined")
+        VARIANT_NOTES.hillpure = EL
+          ? "Καθαρό Σκάκι Λόφου: πραγματικό σκάκι χωρίς ζάρια, μία κίνηση ανά σειρά, πλήρεις κλασικοί κανόνες — και ο Βασιλιάς που φτάνει σε κεντρικό τετράγωνο (d4, e4, d5, e5) κερδίζει αμέσως. Το ματ κερδίζει επίσης· πατ = ισοπαλία."
+          : "Hill Pure Chess: real chess with no dice, one move per turn, full classic rules — and a King that reaches a centre square (d4, e4, d5, e5) wins immediately. Checkmate also wins; stalemate is a draw.";
+      if (typeof NX_MODES!=="undefined" && NX_MODES.classic &&
+          !NX_MODES.classic.some(function(m){return m.id==="hillpure";})){
+        var idx = NX_MODES.classic.findIndex(function(m){return m.id==="pure";});
+        NX_MODES.classic.splice(idx>=0?idx+1:NX_MODES.classic.length, 0,
+          {id:"hillpure",icon:"♚",name:NAME,desc:DESC,play:"variant",variant:"hillpure"});
+      }
+    }
+    if (typeof nxExplainFor === "function"){
+      var origExplain = nxExplainFor;
+      nxExplainFor = function(m){
+        if (m && m.play==="variant" && m.variant==="hillpure"){
+          return {
+            victory: EL ? "Κέρδισε φέρνοντας τον Βασιλιά σου σε κεντρικό τετράγωνο (d4, e4, d5, e5) ή με ματ. Πατ = ισοπαλία."
+                        : "Win by moving your King onto a centre square (d4, e4, d5, e5), or by checkmate. Stalemate is a draw.",
+            rules: (typeof VARIANT_NOTES!=="undefined" && VARIANT_NOTES.hillpure) ? VARIANT_NOTES.hillpure : DESC
+          };
+        }
+        return origExplain(m);
+      };
+    }
+    /* Setup tile after the Pure tile. */
+    function addTile(){
+      if (document.querySelector('[data-variant="hillpure"]')) return;
+      var anchor = document.querySelector('[data-variant="pure"]');
+      if (!anchor) return;
+      var b = document.createElement("button");
+      b.type = "button";
+      b.setAttribute("data-variant", "hillpure");
+      b.innerHTML = "<b>" + NAME + "</b><small>" + (EL
+        ? "Πραγματικό σκάκι — χωρίς ζάρια. Βασιλιάς στο κέντρο ή ματ."
+        : "Real chess — no dice. King to the centre, or checkmate.") + "</small>";
+      b.addEventListener("click", function(){
+        setPendingVariant("hillpure");
+        toast(pendingVariantLabel() + (EL ? " για τον επόμενο αγώνα" : " for the next match"));
+      });
+      anchor.parentNode.insertBefore(b, anchor.nextSibling);
+      if (typeof syncVariantUI==="function") syncVariantUI();
+    }
+    /* Casual online button after Pure's, same honest routing. */
+    function addCasual(){
+      var grid = document.querySelector('#kdSections .kd-sec-casual .kd-sec-grid');
+      if (!grid || document.getElementById('kdSecHillPure')) return;
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'kd-sec-btn'; b.id = 'kdSecHillPure';
+      b.innerHTML = '<span class="kd-sec-ic" aria-hidden="true">♚</span>' +
+        '<span class="kd-sec-main"><span class="kd-sec-name">' + NAME + '</span>' +
+        '<span class="kd-sec-desc">' + (EL
+          ? 'Πραγματικό σκάκι · χωρίς ζάρια · vs υπολογιστή / τοπικά'
+          : 'Real chess · no dice · Vs Computer / local') +
+        '</span></span><span class="kd-sec-chev" aria-hidden="true">›</span>';
+      b.addEventListener('click', function(){
+        try{
+          if (typeof NX !== 'undefined'){ NX.opponent = 'ai'; NX.category = 'classic'; NX.modeId = 'hillpure'; }
+          if (typeof setPendingVariant === 'function') setPendingVariant('hillpure');
+          if (typeof nxShowPlay === 'function') nxShowPlay(2);
+          if (typeof toast === 'function') toast(EL
+            ? 'Το Καθαρό Σκάκι Λόφου παίζεται vs υπολογιστή ή τοπικά — διάλεξε αντίπαλο και πάτα Έναρξη.'
+            : 'Hill Pure Chess plays Vs Computer or local — pick your opponent, then Start.');
+        }catch(e){}
+      });
+      var pureBtn = document.getElementById('kdSecPure');
+      if (pureBtn && pureBtn.parentNode === grid) grid.insertBefore(b, pureBtn.nextSibling);
+      else grid.appendChild(b);
+    }
+    function boot(){ addTile(); addCasual(); }
+    if (document.readyState==="loading") document.addEventListener("DOMContentLoaded", boot);
+    else boot();
+    try{
+      var mo = new MutationObserver(function(){ addTile(); addCasual(); });
+      mo.observe(document.body, { childList:true, subtree:true });
+    }catch(e){}
+
+    function hpOn(){ return typeof G!=="undefined" && G && G.variant==="hillpure"; }
+    var aliasDepth = 0;
+    function asPure(fn){
+      if (!hpOn()) return fn();
+      G.variant = "pure"; aliasDepth++;
+      try{ return fn(); }
+      finally{ aliasDepth--; if (G.variant==="pure") G.variant = "hillpure"; }
+    }
+
+    var origLegalMoves = legalMoves;
+    legalMoves = function(st, col, onlyType){
+      var self = this, args = arguments;
+      return asPure(function(){ return origLegalMoves.apply(self, args); });
+    };
+    var origMovable = movableSquares;
+    movableSquares = function(){
+      var self = this, args = arguments;
+      return asPure(function(){ return origMovable.apply(self, args); });
+    };
+    var origTt = ttTimerApplies;
+    ttTimerApplies = function(){
+      var self = this, args = arguments;
+      return asPure(function(){ return origTt.apply(self, args); });
+    };
+    var origStartTurn = startTurn;
+    startTurn = function(){
+      var self = this, args = arguments, wasHp = hpOn();
+      var r = asPure(function(){ return origStartTurn.apply(self, args); });
+      if (wasHp && !G.over){
+        var who = escHtml(playerName(G.st.turn));
+        if (G.mode==="live" && G.st.turn!==G.myColor)
+          setStatus("<b>" + who + "</b> " + (EL ? "παίζει στο Καθαρό Σκάκι Λόφου." : "to move in Hill Pure Chess."));
+        else if (inCheck(G.st.board, G.st.turn))
+          setStatus(EL ? "<b>" + who + " παίζει — σαχ!</b> Σώσε τον Βασιλιά σου."
+                       : "<b>" + who + " to move — check!</b> Your King is attacked; this move must save him.");
+        else
+          setStatus(EL ? "<b>" + who + " παίζει.</b> Μία κίνηση ανά σειρά — φέρε τον Βασιλιά στο κέντρο ή κάνε ματ."
+                       : "<b>" + who + " to move.</b> One move per turn — King to the centre, or checkmate.");
+        renderBoard();
+      }
+      return r;
+    };
+    var origOnSquare = onSquare;
+    onSquare = function(r, c){
+      var self = this, args = arguments;
+      return asPure(function(){ return origOnSquare.apply(self, args); });
+    };
+    var origRenderBoard = renderBoard;
+    renderBoard = function(){
+      if (!hpOn()) return origRenderBoard.apply(this, arguments);
+      G.variant = "hill";
+      var r;
+      try{ r = origRenderBoard.apply(this, arguments); }
+      finally{ if (G.variant==="hill") G.variant = "hillpure"; }
+      try{ document.body.classList.toggle("kd-pure-on", document.body.classList.contains("playing")); }catch(e){}
+      return r;
+    };
+    var origDoMove = doMove;
+    doMove = function(m){
+      var active = hpOn() || (aliasDepth>0 && typeof G!=="undefined" && G && G.variant==="pure");
+      if (active && m && m.piece==="k" && typeof isHillSquare==="function" && isHillSquare(m.tr, m.tc)){
+        var prev = G.variant;
+        G.variant = "hill";
+        try{ return origDoMove.apply(this, arguments); }
+        finally{ G.variant = "hillpure"; }
+      }
+      var self = this, args = arguments;
+      return asPure(function(){ return origDoMove.apply(self, args); });
+    };
+    var origApplyRemote = applyRemoteState;
+    applyRemoteState = function(s, senderColor){
+      var self = this, args = arguments;
+      return asPure(function(){ return origApplyRemote.apply(self, args); });
+    };
+
+    /* Hill-aware AI: immediate centre win, mate, King race to the
+       centre, and never hand the enemy King a centre step when an
+       alternative exists. Material via a compact eval. */
+    var VAL = { p:100, n:320, b:330, r:500, q:900, k:0 };
+    function evalBd(bd, col){
+      var s = 0;
+      for (var r=0;r<8;r++) for (var c=0;c<8;c++){
+        var p = bd[r][c]; if (!p) continue;
+        var v = VAL[p.t];
+        if (p.t==="k") v += (6 - hillDist(r,c)) * 18;
+        if (p.t==="n"||p.t==="b") v += (7 - Math.abs(2*r-7) - Math.abs(2*c-7)) * 4;
+        if (p.t==="p") v += ((p.c==="w" ? (6-r) : (r-1))) * 6;
+        s += (p.c===col ? v : -v);
+      }
+      return s;
+    }
+    function stateAfter(st, m){
+      var bd = cloneBoard(st.board);
+      applyOnBoard(bd, m);
+      var cast = JSON.parse(JSON.stringify(st.castling));
+      var piece = st.board[m.fr][m.fc];
+      if (piece.t==="k"){ if (piece.c==="w"){cast.wK=false;cast.wQ=false;} else {cast.bK=false;cast.bQ=false;} }
+      return { board:bd, turn:opp(st.turn), castling:cast,
+               ep: m.dbl ? { r:(m.fr+m.tr)/2, c:m.fc } : null, half:0 };
+    }
+    function pickHillPureAiMove(){
+      var col = G.st.turn, foe = opp(col);
+      var moves = legalMoves(G.st, col, null).filter(function(m){ return !m.promo || m.promo==="q"; });
+      if (!moves.length) return null;
+      var diff = G.aiDifficulty || "medium";
+      function score(m){
+        if (m.piece==="k" && isHillSquare(m.tr,m.tc)) return 200000;
+        var st2 = stateAfter(G.st, m);
+        var replies = legalMoves(st2, foe, null);
+        if (!replies.length) return inCheck(st2.board, foe) ? 100000 : 0;
+        var s = evalBd(st2.board, col);
+        if (inCheck(st2.board, foe)) s += 25;
+        if (diff!=="easy"){
+          var foeHill = replies.some(function(rm){ return rm.piece==="k" && isHillSquare(rm.tr,rm.tc); });
+          if (foeHill) s -= 50000;
+          if (m.piece!=="k" && isAttacked(st2.board, m.tr, m.tc, foe)){
+            var lost = VAL[m.promo || m.piece] - (m.capture ? VAL[m.capture] : 0);
+            if (lost > 0) s -= Math.round(lost/2);
+          }
+        }
+        return s;
+      }
+      if (diff==="easy" && Math.random() < 0.3)
+        return moves[Math.floor(Math.random()*moves.length)];
+      var sc = moves.map(function(m){ return { m:m, s:score(m) + (diff==="hard"?0:Math.random()*30) }; });
+      sc.sort(function(a,b){ return b.s-a.s; });
+      if (diff==="easy"){
+        var band = sc.filter(function(x){ return x.s >= sc[0].s - 150; });
+        return band[Math.floor(Math.random()*band.length)].m;
+      }
+      return sc[0].m;
+    }
+    var origAiTakeTurn = aiTakeTurn;
+    aiTakeTurn = function(){
+      if (!hpOn()) return origAiTakeTurn.apply(this, arguments);
+      if (G.over || G.mode!=="ai" || G.st.turn!==(G.aiColor||"b")) return;
+      G.history.push(snapshot());
+      later(function(){
+        if (G.over || !hpOn() || G.mode!=="ai" || G.st.turn!==(G.aiColor||"b")) return;
+        var m = pickHillPureAiMove();
+        if (!m) return;
+        G.selected = { r:m.fr, c:m.fc };
+        doMove(m);
+      }, 420);
+    };
+
+    window.KD_HILLPURE = { active: hpOn, pickAi: pickHillPureAiMove };
+  }catch(e){}
 })();
 </script>
 <script id="kd-terms">
