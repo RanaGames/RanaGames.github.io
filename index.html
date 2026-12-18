@@ -4494,8 +4494,8 @@ html.comp-reduce .board.shuffle-reveal .piece,html.comp-reduce .board.shuffle-re
     </div>
     <h1 class="ts-title">Kings <span>&amp; Dice</span></h1>
     <p class="ts-tag">Strategy Meets Chance</p>
-    <button class="ts-play" id="tapToPlayBtn" type="button">▶ Tap to Play</button>
-    <p class="ts-foot">🔊 Sound on recommended</p>
+    <button class="ts-play" id="tapToPlayBtn" type="button">Tap to play</button>
+    <p class="ts-foot">Sound on recommended</p>
   </div>
 </div>
 <div class="wrap">
@@ -6988,10 +6988,10 @@ function paintDie(el, face){
    that lands on top IS the roll result — the animation travels
    toward the predetermined result, never a visual re-roll. The
    final transform is rotateX(FX) rotateY(FY) where FX folds in a
-   constant -24° presentation tilt so the top face reads clearly. */
+   constant 13° presentation tilt so the top face reads clearly. */
 var BD_FACE_VAL = { front:1, back:6, right:2, left:5, top:3, bottom:4 };
 var BD_FACE_ORDER = ["front","back","right","left","top","bottom"];
-var BD_FINAL_ROT = { 1:[42,0], 6:[-138,0], 3:[-48,0], 4:[132,0], 2:[42,-90], 5:[42,90] };
+var BD_FINAL_ROT = { 1:[13,0], 6:[-167,0], 3:[-77,0], 4:[103,0], 2:[13,-90], 5:[13,90] };
 function buildBoardCube(el, face){
   if (!el) return null;
   var cube = el.querySelector(".bd-cube");
@@ -7006,10 +7006,11 @@ function buildBoardCube(el, face){
   BD_FACE_ORDER.forEach(function(pos){
     var f = document.createElement("div");
     f.className = "die bd-face bd-" + pos;
+    if (special ? pos==="top" : BD_FACE_VAL[pos]===Number(face)) f.classList.add("result-face");
     paintDie(f, special ? face : BD_FACE_VAL[pos]);
     cube.appendChild(f);
   });
-  var rot = special ? [-48, 0] : (BD_FINAL_ROT[face] || [-48, 0]);
+  var rot = special ? [-77, 0] : (BD_FINAL_ROT[face] || [-77, 0]);
   /* a small per-die yaw keeps a row of settled dice from looking
      cloned; yaw is applied before the tilt, so the top face — the
      result — is unchanged by it */
@@ -7189,7 +7190,7 @@ function renderDice(){
     var rolled = !!G.dice[0];
     document.getElementById("dockLabel").textContent = rolled
       ? (G.over ? "Dice — game over" : (playerName(G.st.turn)==="You" ? "Your dice" : playerName(G.st.turn) + "'s dice") + " · " + diceLeft() + " of " + G.dice.length + " left")
-      : "Dice — tap Roll";
+      : (G.over ? "Game over" : G.phase==="rolling" ? "Rolling…" : isHumanTurn() ? "Your dice" : "Opponent’s dice");
     var hint = document.getElementById("dockHint");
     if (!rolled) hint.textContent = "Hit Roll — your dice land here";
     else if (G.over) hint.textContent = "Game over";
@@ -7465,7 +7466,7 @@ function renderBoard(){
         var kd=document.createElement("span"); kd.className="kingdanger"; kd.textContent="!"; kd.setAttribute("aria-hidden","true"); sq.appendChild(kd);
       }
       if (G.swapFirst && G.swapFirst.r===r && G.swapFirst.c===c) sq.classList.add("sel");
-      sq.setAttribute("aria-label",sq.getAttribute("aria-label") + (p ? " — "+colourWord(p.c)+" "+NAME_FOR[p.t] : " — empty") + (t ? " — legal destination" : ""));
+      sq.setAttribute("aria-label",sq.getAttribute("aria-label") + (p ? " — "+colourWord(p.c)+" "+NAME_FOR[p.t] : " — empty") + (t ? (t.capture ? " — legal capture" : " — legal destination") : "") + (movable[r+","+c] ? " — can move" : "") + (dangerKings[r+","+c] ? " — under attack" : ""));
       sq.setAttribute("aria-selected",sq.classList.contains("sel") ? "true" : "false");
       (function(rr,cc){ sq.addEventListener("click", function(){ onSquare(rr,cc); }); })(r,c);
       boardEl.appendChild(sq);
@@ -8064,7 +8065,7 @@ function startTurn(){ kdSyncLocalFlip();
     setStatus("<b>Waiting for " + who + "</b> to roll and play their turn…");
   }
   else if (G.variant==="guard" && G.guardTurnInCheck) setStatus("<b>" + who + " to move — the ! is on their King.</b> Roll the 3 dice — only moves that make the King safe are legal, and any die that cannot help can be rerolled once.");
-  else setStatus("Roll the 3 dice, " + who + ".");
+  else setStatus(isHumanTurn() ? "Roll to see which pieces can move." : who + " is about to roll.");
   maybeTriggerFate();
   if (G.variant==="shrink" && !G.over && G.shrinkLevel<3 && G.roundCount%5===4){
     CALL_OVERRIDE = { glyph:"🔥", kind:"lost", title:"The edge burns after this round!", sub:"The outer ring turns to lava when this round ends. Any piece still standing on it — <b>including a King</b> — is removed. Move your pieces inward now." };
@@ -8216,7 +8217,7 @@ function genFaces(){
    pointer-events:none and absolutely positioned — it never reflows
    the board. */
 var ROLL_HOLD_MS = 500; /* 2026-11-29: half a second less on screen, at the user's request */
-var ROLL_HOLD_CAP_MS = 2750; /* 2026-11-29: cap cut by the same half second */
+var ROLL_HOLD_CAP_MS = 1000; /* Clear the board once the result is in the tray. */
 var ROLL_FADE_MS = 440;
 var _rollOverlay = { gen: 0, settled: false, acted: false, settledAt: 0, dismissing: false, holdTimer: null, capTimer: null, count: 0 };
 function _rollOverlayReduced(){
@@ -8301,7 +8302,7 @@ function animateDice(cb, predetermined, rollerCol){
   if (banner){
     var rollerName = "";
     try { rollerName = playerName(bannerCol); } catch(e) { rollerName = ""; }
-    banner.textContent = rollerName ? (rollerName + " is rolling…") : "Rolling the dice…";
+    banner.textContent = rollerName && rollerName!=="You" ? (rollerName + " is rolling…") : "Rolling the dice…";
   }
   var boardDice = faces.map(function(_, i){
     var el = document.getElementById("bdie"+i);
@@ -8403,7 +8404,7 @@ function animateDice(cb, predetermined, rollerCol){
      moment — and everything timed off it — where it has always
      been. One batched pass per tick, so it holds a steady frame
      rate on a phone. */
-  var ticks = 0, need = reduced ? 2 : 13;
+  var ticks = 0, need = reduced ? 2 : 13, rollStarted = performance.now();
   function diceTick(){
     if (rollGen !== _rollOverlay.gen) return; /* superseded by reset or a newer roll */
     for (var i=0;i<faces.length;i++){
@@ -8412,7 +8413,7 @@ function animateDice(cb, predetermined, rollerCol){
       /* dock dice hold still — they change only at the reveal */
     }
     sfxDiceTick(ticks / need);
-    if (++ticks >= need){
+    if (++ticks >= need || performance.now()-rollStarted >= (reduced ? 120 : 800)){
       panelDice.forEach(function(d){ if (d) d.classList.remove("rolling"); });
       dockDice.forEach(function(d){ if (d) d.classList.remove("rolling"); });
       for (var j=0;j<faces.length;j++){ renderDie(faces[j], j); paintDie(dockDice[j], faces[j]); }
@@ -8553,7 +8554,7 @@ function settleRolls(faces){
   G.diceUsed=faces.map(function(){ return false; }); G.activeDie=null; G.roll=null; G.rollMoves=[]; G.selected=null;
   G.aiPlan=null;
   G.phase="await-move";
-  setStatus("Tap a die to spend it, in any order you like.");
+  setStatus(!isHumanTurn() ? "Waiting for the opponent’s move." : faces.some(function(f,i){return dieIsWaiting(i);}) ? "Dashed dice may unlock after another move." : "Play your dice in any order.");
   renderBoard();
   broadcastState();
   if (G.variant==="guard" && G.guardTurnInCheck) guardAfterRoll();
@@ -8926,10 +8927,7 @@ function selectDie(i){
   G.activeDie=i; G.roll=G.dice[i]; G.rollMoves=moves; G.selected=null; G.specialMode=null; G.swapFirst=null;
   blip(520, 0.05);
   var orgs = originsList(moves);
-  setStatus("<b>You move a " + NAME_FOR[type] + "</b> (die " + (i+1) + ", rolled " + G.dice[i] + "). Tap a glowing " +
-    NAME_FOR[type].toLowerCase() + " — yours that can move: <b>" +
-    orgs.map(function(s){ return NAME_FOR[type] + " on " + s; }).join(", ") +
-    "</b>. Then tap where to move it. Tap a different die to switch.");
+  setStatus("<b>" + NAME_FOR[type] + "</b> · " + moves.length + (moves.length===1 ? " legal move" : " legal moves") + " · Tap another die to switch.");
   if (G.variant==="horde" && G.st.turn==="w"){
     setStatus("<b>Horde — every die moves a Pawn.</b> Die " + (i+1) + " rolled " + G.dice[i] + ". Tap a glowing pawn — promoted pieces move on their own die value. Squares that can move: <b>" + orgs.join(", ") + "</b>.");
   }
@@ -12453,7 +12451,7 @@ function houseFail(){
     HOUSE.noticeShown = true;
     toast(MUSIC.station==="centreforce"
       ? "Centreforce needs internet to play — check your connection."
-      : radioStationName(MUSIC.station) + " needs internet to play its track — check your connection.");
+      : radioStationName(MUSIC.station) + " radio unavailable.");
   }
   radioRenderUI();
 }
@@ -16333,7 +16331,7 @@ renderBoard = function(){
     if (pill){
       var nm = bar.querySelector(".pname");
       var name = nm ? nm.textContent.trim() : "";
-      if (name) pill.textContent = "▶ " + name.toUpperCase().slice(0,12) + " TURN";
+      if (name) pill.textContent = name==="You" ? "YOUR TURN" : "TO MOVE";
     }
   });
 };
@@ -26383,7 +26381,7 @@ else campInit();
     var b = document.getElementById("board");
     if (!b || b.__kdSqWatch) return;
     b.__kdSqWatch = 1;
-    if (typeof ResizeObserver === "function") new ResizeObserver(pin).observe(b);
+    if (typeof ResizeObserver === "function") new ResizeObserver(function(){requestAnimationFrame(pin);}).observe(b);
   }
   /* Poll while a match runs (2026-11-30, second fix): the observer
      only fires when the board's size CHANGES. A board that is already
@@ -27029,7 +27027,13 @@ html.reduce-motion .kdi13-intro-card{animation:none;}
     const playing=document.body.classList.contains('playing');info.hidden=!playing;
     if(!playing)return;
     const rolled=G.phase==='await-move';const human=isHumanTurn();let label;
-    if(G.over)label='Match finished';else if(G.phase==='rolling')label='Rolling dice…';else if(!human)label='Opponent’s turn';else if(G.phase==='await-roll')label='Your turn · roll to begin';else if(rolled){const left=diceLeft();label=left+' of '+G.dice.filter(Boolean).length+' dice remaining';if(G.activeDie!=null&&G.dice[G.activeDie])label+=' · '+dieLabel(G.dice[G.activeDie]);}else label='Turn in progress';
+    if(G.over)label='Match finished';else if(G.phase==='no-move')label='No legal moves';else if(G.phase==='rolling')label='Rolling dice…';else if(!human)label='Opponent’s turn';else if(G.phase==='await-roll')label='Your turn · roll to begin';else if(rolled){const left=diceLeft();label=left===0?'Turn complete':'Choose a die';
+    if(left && !G.specialMode && G.selected) label='Choose a destination · '+sqName(G.selected.r,G.selected.c).toUpperCase();
+    else if(left && G.activeDie!=null && G.dice[G.activeDie]){
+      const face=G.dice[G.activeDie];
+      label=isSpecialFace(face)?dieLabel(face):'Select a '+(G.variant==='horde'&&G.st.turn==='w'?'pawn':dieLabel(face).toLowerCase());
+    }else if(left && G.specialMode)label='Special move';
+    }else label='Turn in progress';
     if(G.mode==='local'&&!G.over&&human)label=label.replace(/^Your turn/,colourWord(G.st.turn)+' to play');
     const states=rolled?G.dice.map((face,i)=>!face?'empty':G.diceUsed[i]?'spent':G.activeDie===i?'active':($('ddie'+i)?.getAttribute('data-dstate')==='stuck'?'stuck':'ready')).filter(x=>x!=='empty'):[];
     const key=JSON.stringify([label,states]);if(key!==lastInfo){lastInfo=key;text.textContent=label;dots.replaceChildren(...states.map(state=>create('span','kdi-dot '+state)));}
@@ -30328,7 +30332,7 @@ body.kd-pure-on #kdrBtn{display:none!important}
      failure. The banner lives INSIDE #mainMenu, so it can never appear
      mid-match; a check that lands during a match simply waits on the menu.
      Presentation only — no game state is read or touched. */
-  var STAMP = 'v2026.12.18b';
+  var STAMP = 'v2026.12.18c';
   window.KD_BUILD_STAMP = STAMP;
   var lastCheck = 0, checking = false;
 
@@ -40292,8 +40296,8 @@ window.KD_VOICE_UI={ask:askFlow,cancel:cancelAsk,sync:sync,state:function(){retu
     chipGo:"Tutorial",
     close:"Κλείσιμο"
   }:{
-    play:"▶ PLAY NOW",
-    menu:"Explore the menu first",
+    play:"Play now",
+    menu:"Main menu",
     termsPre:"By playing you agree to the ",
     terms:"Terms",
     termsMid:" and ",
@@ -40376,7 +40380,7 @@ window.KD_VOICE_UI={ask:askFlow,cancel:cancelAsk,sync:sync,state:function(){retu
       chip.classList.remove("on");
     });
     chip.appendChild(label);chip.appendChild(go);chip.appendChild(x);
-    document.body.appendChild(chip);
+    document.querySelector("header.top .brandlock").appendChild(chip);
     chip.classList.add("on");
   }
 
@@ -41750,5 +41754,54 @@ try{
 })();
 </script>
 
+<style id="kd-match-polish">
+#titleScreen .ts-title{font-size:clamp(23px,7.8vw,46px)!important;letter-spacing:.015em;filter:drop-shadow(0 2px 5px #000)}
+#titleScreen .ts-tag{font-size:clamp(10px,2.8vw,13px);letter-spacing:.29em;color:#ffdf93}
+#titleScreen #tapToPlayBtn,#titleScreen #kdFirst10Menu{width:min(75vw,285px);border-radius:13px;font:750 16px/1.2 system-ui;letter-spacing:.06em;text-transform:uppercase;text-decoration:none}
+#titleScreen #tapToPlayBtn{background:linear-gradient(#ffebaf,#ebc36e 60%,#d6a445);border:1px solid #fff2bb;box-shadow:inset 0 -3px #ac772c,0 6px 22px #0009;min-height:56px}
+#titleScreen #kdFirst10Menu{background:#0b1324dc;color:#ffe9b7;border:1px solid #f0d59991;min-height:45px;font-size:13px;margin-top:11px}
+#titleScreen #kdFirst10Terms{background:#060c18bc;font-size:11px;padding:6px 9px}
+#titleScreen .ts-foot{margin-top:12px;font-size:11px}
+@media(max-height:510px){
+#titleScreen .ts-inner{padding:6px!important}
+#titleScreen .ts-title{font-size:26px!important}
+#titleScreen .ts-emblem,#titleScreen .ts-foot{display:none!important}
+#titleScreen #tapToPlayBtn{margin-top:16px;min-height:46px;padding:10px}
+}
+#mainMenu .g-opts>#kdQsBtn{grid-column:1/-1;flex-direction:row!important;align-items:center!important;gap:12px!important;min-height:56px!important}
+#mainMenu #kdQsBtn .g-main{flex:1;text-align:left}
+header.top .brandlock #kdFirst10Chip{pointer-events:auto;position:static;gap:0;padding:0 2px;background:#18263a;border:1px solid #aa8b54;border-radius:10px;color:#ffe2a3}
+header.top .brandlock #kdFirst10Chip span,header.top .brandlock:has(#kdFirst10Chip.on)>h1{display:none!important}
+header.top #kdFirst10Chip button{display:block;font:700 12px system-ui;min-height:32px;padding:0 8px}
+header.top #kdFirst10Chip .kdf10-x{min-width:30px;border-left:1px solid #bd9d6255}
+#boardRoll .bd-face:not(.result-face){filter:brightness(.59)!important}
+#boardRoll .bd-face.result-face{filter:brightness(1.04)!important}
+#boardRoll .bd-face{border-radius:12%!important}
+body.playing #boardStage #boardDock{background:linear-gradient(150deg,#1b2940,#0a111f)!important;border-color:#57647a!important}
+body.playing #boardStage #boardDock .dockwrap{gap:4px;background:transparent;border-color:transparent}
+#boardDock .dockdie[data-dstate="idle"]:not(.rolling){background:linear-gradient(145deg,#28374d,#152036)!important;border:1px solid #54647c!important;box-shadow:inset 0 -3px #080f1d!important;position:relative}
+#boardDock .dockdie[data-dstate="idle"]:not(.rolling)::after{content:"♛";position:absolute;inset:0;display:grid;place-items:center;font:24px Georgia;color:#abbcd4}
+#boardDock .diewrap .dielabel.on{font:800 10px/12px system-ui!important;white-space:nowrap;letter-spacing:0!important;padding:0 2px}
+#boardDock .diewrap.used .dielabel.on{opacity:1;text-decoration:none;color:#abb6c9}
+#boardDock .diewrap.used .dielabel::after,#boardDock .diewrap.waiting .dielabel::before{content:none!important}
+#boardDock .diewrap.used .die{opacity:.55!important}
+#boardDock .diewrap.used{position:relative}
+#boardDock .diewrap.used .die::after{content:none!important}
+#boardDock .diewrap.used::after{content:"✓";pointer-events:none;position:absolute;inset:2px 2px 16px;display:grid;place-items:center;font:800 21px system-ui;color:#c0d1e4;background:#0a1829a1;border-radius:8px}
+@media(max-height:710px) and (orientation:portrait){
+body.playing:not(.board-fs-on) #boardStage #boardDock{padding-block:3px}
+body.playing #boardStage .playstatus{padding-block:3px;margin-top:2px}
+}
+#boardDock .dockdie[data-dstate="selected"]{outline:2px solid #84e1ff!important;box-shadow:0 0 12px #67cdee88!important}
+#boardDock .dockdie[data-dstate="stuck"]{outline:1px dashed #efbe6a!important;opacity:.68}
+#boardDock .dockdie[data-dstate="available"]{box-shadow:0 2px 4px #0008,inset 0 -3px #bda879}
+body.playing #boardStage #rollBtn:enabled{background:linear-gradient(165deg,#fff0b9,#edc775 55%,#d3a249);box-shadow:inset 0 -3px #a67532,0 3px 10px #0004}
+body.playing #rollBtn:before{content:"⚂ ⚄ ⚁";font-size:18px;letter-spacing:0}
+body.playing #rollBtn:disabled:before{content:none}
+body.playing #board .sq.sel{box-shadow:inset 0 0 0 3px #72dcff,inset 0 0 18px #1684dcaa!important}
+body.playing #board .sq.target-quiet .hint:not(.capture):not(.castle){background:#095276;border-color:#bdedff}
+body.playing #board .sq:focus-visible,#boardDock .dockdie:focus-visible{outline:3px solid #9de6ff!important;outline-offset:-3px}
+@media(max-width:360px){#boardDock .diewrap .dielabel.on{font-size:8px!important}}
+</style>
 </body>
 </html>
