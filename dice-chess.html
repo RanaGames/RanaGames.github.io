@@ -4195,6 +4195,70 @@ html.reduce-motion body.playing #boardStage .playerbar .kdtray .kdchip{transitio
 /* Hill Pure Chess: centre squares keep the Hill marking (renderBoard
    runs with variant aliased to "hill" so .hill/.hillmark apply). */
 </style>
+<style id="kd-polish-7">
+/* Menu and match setup: additive presentation only. */
+#mainMenu .menu-opt,.nxscreen .nx-opp,.nxscreen .nx-cat,.nxscreen .nx-mode {transition:background-color .16s,border-color .16s,box-shadow .16s;}
+#mainMenu .menu-opt .mo-title,.nxscreen .nx-mode-name {letter-spacing:.015em;}
+#mainMenu .menu-opt .mo-desc,.nxscreen .nx-mode-desc {line-height:1.35;}
+.nxscreen .nx-cat.on,.nxscreen .nx-mode.on,.nxscreen .nx-opp.on {box-shadow:inset 0 0 0 1px #d8b66b,0 3px 12px #0003;}
+#mainMenu button:focus-visible,.nxscreen button:focus-visible,.nxscreen input:focus-visible {outline:2px solid #e8c77c;outline-offset:3px;}
+#nxPlay .nx-summary {border-radius:12px;box-shadow:0 4px 14px #0002;}
+#nxPlay .nx-sum-set {flex-wrap:wrap;gap:6px;}
+#nxStartBtn:not(:disabled) {box-shadow:0 4px 14px #0004;}
+@media (hover:hover) and (pointer:fine){.nxscreen .nx-mode:not(.soon):not(.on):hover,.nxscreen .nx-cat:not(.on):hover,.nxscreen .nx-opp:not(.on):hover {border-color:#bba16b;}}
+@media (prefers-reduced-motion:reduce){#mainMenu .menu-opt,.nxscreen .nx-opp,.nxscreen .nx-cat,.nxscreen .nx-mode {transition:none!important;}}
+</style>
+<style id="kd-polish-9">
+#kdQs{overflow:auto;overscroll-behavior:contain;}
+#kdQs .kdqs-card{box-sizing:border-box;max-height:100%;overflow:auto;overscroll-behavior:contain;padding-top:36px;}
+#kdQs button:focus-visible{outline:2px solid #f6d776;outline-offset:3px;}
+@media (max-height:480px) and (orientation:landscape){#kdQs{padding:8px;}#kdQs .kdqs-card{max-width:560px;padding:28px 16px 10px;}#kdQs .kdqs-visual{min-height:52px;margin:0;}#kdQs .kdqs-die{width:40px;height:40px;padding:5px;}#kdQs .kdqs-die i{width:7px;height:7px;}#kdQs .kdqs-title{font-size:18px;margin:4px 0;}#kdQs .kdqs-text{min-height:0;font-size:13px;}#kdQs .kdqs-dots{margin:7px 0;}#kdQs .kdqs-btn{padding:8px;}#kdQs .kdqs-map{grid-template-columns:repeat(3,1fr);gap:3px 10px;}#kdQs .kdqs-maprow{font-size:12px;}#kdQs .kdqs-big{font-size:36px;}}
+@media(prefers-reduced-motion:reduce){.kd-qs-btn.kd-qs-new{animation:none!important;}}
+</style>
+<style id="kd-polish-11">
+/* Profile and progression presentation only. */
+.pm-stats{gap:6px;flex-wrap:wrap}
+.pm-stats .stat{min-width:65px;border:1px solid rgba(145,155,175,.22);padding:10px 5px;border-radius:12px}
+.pm-stats .stat b,.recordgrid.profstats b{font-variant-numeric:tabular-nums;line-height:1.3}
+.pm-stats .stat span{line-height:1.4;overflow-wrap:anywhere}
+.pm-ranked{border-color:#b79a50;box-shadow:inset 0 1px 0 rgba(232,193,90,.12)}
+.pm-ranked-tag{color:var(--ink);letter-spacing:.055em}
+.pm-ranked-tier{color:var(--ink);line-height:1.4}
+.pm-ranked-note{overflow-wrap:anywhere}
+.rankprog{height:12px}
+.rank-reward-row{gap:12px;align-items:center;padding:10px 0}
+.rank-reward-row .st{flex-shrink:0}
+.achlist li{padding-block:10px}
+.achlist li.unlocked .ach-state{font-weight:900}
+@media(max-height:450px) and (orientation:landscape){.pm-stats .stat{padding:6px 4px}.pm-ranked{padding:8px 10px}.rank-reward-row{padding:6px 0}}
+@media(prefers-reduced-motion:reduce){.rankprog-fill{transition:none!important}}
+</style>
+<style id="kd-polish-12">
+#panelSettings .varianttoggle {gap:5px;padding:4px;flex-wrap:wrap;}
+#panelSettings .varianttoggle button {min-width:0;min-height:44px;line-height:1.3;overflow-wrap:anywhere;}
+#panelSettings .kdi40-pref button {border-radius:10px;line-height:1.35;padding:9px 12px;}
+#panelSettings .kdi15-arena-row {gap:8px;}
+#panelSettings .kdi15-arena-row button {border-radius:12px;padding:7px 5px;min-height:88px;}
+#panelSettings .kdi15-arena-row button[aria-pressed=true] {outline:2px solid #e6c98d;outline-offset:-2px;}
+#panelSettings .kdi15-swatch {border-radius:7px;}
+#panelSettings button:focus-visible {outline:2px solid #e6c98d;outline-offset:2px;}
+#panelSettings button:disabled {cursor:not-allowed;}
+@media (hover:hover) and (pointer:fine){#panelSettings .kdi15-arena-row button:not(:disabled):hover {border-color:#e6c98d;}}
+@media (max-width:360px){#panelSettings .kdi15-arena-row {grid-template-columns:repeat(2,minmax(0,1fr));}}
+@media (prefers-reduced-motion:reduce){#panelSettings button {transition:none!important;animation:none!important;}}
+</style>
+<style id="polish-pass-13">
+.srv-history-list .srv-hist-item{padding:12px;border-radius:10px;line-height:1.5;overflow-wrap:anywhere;border:1px solid #bda57144}
+.srv-history-list .sh-meta{margin-top:5px;font-size:12px;line-height:1.45;opacity:.85}
+.kdi10-record{overflow-wrap:anywhere;line-height:1.45}
+.kdi10-replayline{padding:8px 10px;border-radius:8px;background:#bda57114;line-height:1.5;overflow-wrap:anywhere}
+.kdi10-replaycontrols{flex-wrap:wrap;gap:6px}
+.kdi10-replaycontrols button{min-height:44px;flex:1 1 64px;white-space:normal}
+.kdi10-replaycontrols button:focus-visible{outline:2px solid #e9bd58;outline-offset:2px}
+.kdi10-replaydice span{min-width:32px;text-align:center;font-variant-numeric:tabular-nums}
+.kdi10-replaydice .spent{opacity:.7;border-style:dashed}
+@media(max-height:450px) and (orientation:landscape){.kdi10-replaycontrols button{min-height:36px}.kdi10-replayline{padding:5px 8px}.srv-history-list .srv-hist-item{padding:8px}}
+</style>
 </head>
 <style id="kd-playflow">
 /* ============================================================
@@ -5040,7 +5104,7 @@ html.comp-reduce .board.shuffle-reveal .piece,html.comp-reduce .board.shuffle-re
           <span class="variantchip matchchip" id="timerChip" style="display:none;">⏱ 60s per turn</span>
           <span class="variantchip" id="variantChip">♛ King of the Hill — safe King entry to d4 / d5 / e4 / e5 wins</span>
         </div>
-        <p id="statusMsg">Roll the dice to start your turn.</p>
+        <p id="statusMsg" role="status" aria-live="polite" aria-atomic="true">Roll the dice to start your turn.</p>
       </div>
       <div id="compClocks" aria-label="Match clocks"></div>
       <div class="sh-firstnote" id="shFirstNote" style="display:none;">
@@ -6356,7 +6420,7 @@ function pseudoMoves(st, col, onlyType){
         if (q && q.c!==col){
           if (rr===lastRow){ ["q","r","b","n"].forEach(function(pr){ add(r,c,rr,cc,{promo:pr}); }); }
           else add(r,c,rr,cc);
-        } else if (!q && st.ep && st.ep.r===rr && st.ep.c===cc){
+        } else if (!q && st.ep && st.ep.r===rr && st.ep.c===cc && bd[r][cc] && bd[r][cc].t==="p" && bd[r][cc].c!==col){
           add(r,c,rr,cc,{ep:true, capture:"p"});
         }
       }
@@ -6489,8 +6553,12 @@ function legalMoves(st, col, onlyType){
     if (isShieldCapture(m, col)) return false;         // a shielded checker can only be blocked or fled
     if (m.castle){
       if (isAttacked(st.board, m.fr, m.fc, foe)) return false;         // out of check
-      var transitC = m.castle==="K" ? m.fc+1 : m.fc-1;
-      if (isAttacked(st.board, m.fr, transitC, foe)) return false;     // through check
+      var step = Math.sign(m.tc - m.fc);
+      var transitBoard = cloneBoard(st.board);
+      transitBoard[m.fr][m.fc] = null;
+      for (var transitC = m.fc + step; step && transitC !== m.tc; transitC += step){
+        if (isAttacked(transitBoard, m.fr, transitC, foe)) return false;
+      }
       // "into check" is covered by the post-move test below.
     }
     var bd = cloneBoard(st.board);
@@ -7918,7 +7986,9 @@ function sfxDiceTick(p){
    the reduced-motion path stagger the set. */
 function sfxDieLand(idx, delaySec){
   var d = delaySec||0, step = idx||0;
-  sfxNoise(0.04, 0.052, d, 860 + step*150 + Math.random()*170);
+  sfxNoise(0.026, 0.055, d, 1750 + step*120 + Math.random()*170);
+  sfxNoise(0.055, 0.035, d + 0.003, 560);
+  sfxNoise(0.018, 0.018, d + 0.048, 1250);
   sfxTone(308 - step*24 + Math.random()*28, 0.09, "sine", 0.048, d + 0.006, 182);
 }
 /* Full-set settle (kept for the shop dice-skin preview fallback):
@@ -9008,6 +9078,7 @@ function afterDieSpent(noteText){
   checkDicePlayable();
 }
 function spendActiveDie(){
+  G.st.ep = null; G.pendingEp = null; // non-move action expires en passant
   hideToast(); // guidance for the die just spent must not linger into the next step
   noteFirstDieAction();
   if (G.activeDie!==null && G.activeDie!==undefined) G.diceUsed[G.activeDie]=true;
@@ -9240,6 +9311,8 @@ function askPromotion(cands){
     var b=document.createElement("button"); b.type="button"; b.textContent=GLYPH[m.promo];
     b.setAttribute("aria-label", NAME_FOR[m.promo]);
     b.addEventListener("click", function(){
+      if (G.pendingPromo !== cands) return;
+      G.pendingPromo = null;
       closeModal();
       doMove(m);
     });
@@ -9248,9 +9321,17 @@ function askPromotion(cands){
   box.appendChild(row);
   document.getElementById("overlay").classList.add("on");
 }
-function closeModal(){ document.getElementById("overlay").classList.remove("on"); }
+function closeModal(){ G.pendingPromo = null; document.getElementById("overlay").classList.remove("on"); }
 
 function doMove(m){
+  // Reject stale input before recording or mutating any match state.
+  if (G.over || !m || !G.st || !G.st.board) return;
+  var source = G.st.board[m.fr] && G.st.board[m.fr][m.fc];
+  if (!source || source.c !== G.st.turn) return;
+  if (G.variant !== "pure" && G.variant !== "hillpure") {
+    if (G.phase !== "await-move" || G.activeDie == null ||
+        G.dice[G.activeDie] == null || G.diceUsed[G.activeDie]) return;
+  }
   if (G.variant==="hill" && !hillEntryAllowed(G.st.board,G.st.turn,m)){
     toast("Hill entry blocked — your King must be safe before and after entering.");
     renderBoard(); return;
@@ -9402,6 +9483,9 @@ function showGameOver(title, msg){
   var box=document.getElementById("modalBox");
   box.innerHTML="";
   box.classList.toggle("victory", G.winner==="w" || G.winner==="b");
+  box.classList.add("kd-match-result");
+  var localResultColor = G.mode === "ai" ? opp(G.aiColor || "b") : G.mode === "live" ? G.myColor : null;
+  box.dataset.result = G.winner === "draw" ? "draw" : (localResultColor === "w" || localResultColor === "b") && G.winner !== localResultColor ? "loss" : "win";
   if (G.winner==="w" || G.winner==="b"){
     /* Win vs loss is judged against the LOCAL player's colour where
        the mode names one (Vs Computer, Live incl. server rooms);
@@ -10426,7 +10510,7 @@ function aiExecutePlannedStep(step){
   return true;
 }
 function aiTakeTurn(){
-  if (G.over || G.mode!=="ai" || G.st.turn!==(G.aiColor||"b")) return;
+  if (G.over || G.mode!=="ai" || G.st.turn!==(G.aiColor||"b") || G.phase==="rolling" || G.phase==="await-move") return;
   G.history.push(snapshot());
   G.phase="rolling";
   renderBoard();
@@ -10448,7 +10532,7 @@ function aiUseResurrect(idx, type){
       if (!bestSq) bestSq = { r:r, c:c };
     }
   }
-  if (!bestSq) return;
+  if (!bestSq) return false;
   CALL_OVERRIDE=null;
   G.activeDie=idx; G.roll=G.dice[idx]; G.rollMoves=[]; G.selected=null; G.specialMode="resurrect"; G.resurrectType=type; G.swapFirst=null;
   setStatus("<b>Computer</b> spends a WILD die…");
@@ -10462,6 +10546,7 @@ function aiUseResurrect(idx, type){
     spendActiveDie();
     afterDieSpent("Computer resurrected a " + NAME_FOR[type] + " on " + sqName(bestSq.r, bestSq.c) + ".");
   }, 720);
+  return true;
 }
 function aiUseShieldDie(idx, r, c){
   CALL_OVERRIDE=null;
@@ -10542,7 +10627,7 @@ function aiNextDie(){
       if (G.over || G.activeDie!==killIdx) return;
       G.selected = { r:killMove.fr, c:killMove.fc };
       renderBoard();
-      later(function(){ if (!G.over) doMove(killMove); }, 560);
+      later(function(){ if (!G.over && G.st.turn===AC && G.activeDie===killIdx && !G.diceUsed[killIdx]) doMove(killMove); }, 560);
     }, 780);
     return;
   }
@@ -10556,7 +10641,7 @@ function aiNextDie(){
     if (wildIdx>=0 && grave.length && VALUE[grave[0]]>=320){
       var weak = true;
       if (pick>=0){ var pbm = bestMoveFrom(pickMoves, AC); if (pbm && pbm.capture && VALUE[pbm.capture]>=300) weak = false; }
-      if (weak){ aiUseResurrect(wildIdx, grave[0]); return; }
+      if (weak && aiUseResurrect(wildIdx, grave[0])) return;
     }
   }
   // 2) King in danger + SHIELD in hand: shield the King
@@ -10570,7 +10655,7 @@ function aiNextDie(){
     later(function(){
       if (G.over || G.activeDie!==pick) return;
       var best = bestMoveFrom(G.rollMoves, AC);
-      if (!best) return;
+      if (!best){ G.activeDie=null; G.roll=null; G.rollMoves=[]; G.aiPlan=null; later(aiNextDie,0); return; }
       // Easy: deliberate imperfection — sometimes plays a random legal
       // move instead of the best one (never throws away a King kill),
       // which also means it sometimes ignores King safety.
@@ -11933,7 +12018,6 @@ document.getElementById("clearCodeBtn").addEventListener("click", function(){
 });
 document.getElementById("overlay").addEventListener("click", function(e){
   if (e.target===this && G.pendingPromo===null) closeModal();
-  if (e.target===this && !G.over) closeModal();
 });
 
 /* ---------- variant toggles (menu + setup) ---------- */
@@ -12409,7 +12493,13 @@ function housePlay(){
     a.volume = radioVolume();
     if (a.paused || switched){
       var pr = a.play();
-      if (pr && pr.catch) pr.catch(function(){ houseFail(); });
+      if (pr && pr.catch) pr.catch(function(err){
+        // A track switch or pause can interrupt a pending play request.
+        // Neither interruption nor autoplay denial means the station is broken.
+        if (err && (err.name === "AbortError" || err.name === "NotAllowedError")) return;
+        if (a.src !== want || !radioShouldPlay()) return;
+        houseFail();
+      });
     }
   }catch(e){ houseFail(); }
   radioRenderUI();
@@ -16177,7 +16267,15 @@ document.addEventListener("visibilitychange", function(){
 window.addEventListener("online", srvKickReconnect);
 function srvKickReconnect(){
   if (!SRV.wantOnline || SRV.intentionalClose || SRV.ws || SRV.welcomed) return;
-  if (SRV.active && SRV.phase==="playing") return; // the seat flow owns match reconnects
+  if (SRV.active && SRV.phase==="playing") {
+    // Resume promptly after mobile suspension or network recovery.
+    // Keep the existing seat deadline and authoritative rejoin flow.
+    if (SRV.status === "reconnecting" && Date.now() <= SRV.reconnectDeadline + 15000) {
+      if (SRV.reconnectTimer) { clearTimeout(SRV.reconnectTimer); SRV.reconnectTimer = null; }
+      srvScheduleReconnect();
+    }
+    return;
+  }
   if (SRV.autoTimer){ clearTimeout(SRV.autoTimer); SRV.autoTimer = null; }
   SRV.autoDelay = 5000;
   srvConnect();
@@ -20081,6 +20179,7 @@ function rplApplyEvent(S, ev){
     rplStripCastleForMove(S, piece, m);
     S.pendingEp = m.dbl ? { r:(m.fr+m.tr)/2, c:m.fc } : null;
     applyOnBoard(S.board, m);
+    S.ep = null;
     if (S.shields[piece.c] && S.shields[piece.c]===ev.from) S.shields[piece.c] = ev.to;
     S.lastMove = { fr:m.fr, fc:m.fc, tr:m.tr, tc:m.tc, at: 0, cap: m.capture ? 1 : 0, castle: m.castle || null };
     var after = { board: S.board, turn: before.turn, castling: S.castling, ep: S.ep };
@@ -20090,6 +20189,7 @@ function rplApplyEvent(S, ev){
   }
   else if (ev.t==="shield"){
     for (i=0;i<S.dice.length;i++) if (S.dice[i].id===ev.dieId){ S.dice[i].used = true; break; }
+    S.ep = null; S.pendingEp = null;
     S.shields[ev.color] = ev.square;
     var sq = srvSquareToRC(ev.square);
     var sp = sq ? S.board[sq.r][sq.c] : null;
@@ -20102,6 +20202,7 @@ function rplApplyEvent(S, ev){
     if (!a || !b) return;
     var pa = S.board[a.r][a.c], pb = S.board[b.r][b.c];
     if (!pa || !pb) return;
+    S.ep = null; S.pendingEp = null;
     S.board[a.r][a.c] = pb; S.board[b.r][b.c] = pa;
     [[pa, a], [pb, b]].forEach(function(x){
       var p = x[0], pos = x[1];
@@ -20822,26 +20923,26 @@ var NX_CATS = { classic:"Classic", competitive:"Competitive", arcade:"Arcade", c
 var NX_OPP_LABEL = { ai:"Vs Computer", local:"Local Two-Player", online:"Play Online", friends:"Play With Friends" };
 var NX_MODES = {
   classic: [
-    { id:"normal", icon:"♛", name:"Classic Dice Chess", desc:"Original dice chess", play:"variant", variant:"normal" }
+    { id:"normal", icon:"♛", name:"Classic Dice Chess", desc:"3 dice per turn · capture the King", play:"variant", variant:"normal" }
   ],
   competitive: [
     { id:"duel", icon:"⚔", name:"Royal Duel", desc:"Ranked · 10-min clocks", play:"comp", kind:"pool", pool:"duel" },
     { id:"blitz", icon:"⚡", name:"Blitz Royale", desc:"Ranked · 3-min clocks", play:"comp", kind:"pool", pool:"blitz" },
     { id:"bo3", icon:"♜", name:"Best of Three", desc:"Ranked series · first to 2", play:"comp", kind:"series" },
-    { id:"mirror", icon:"◐", name:"Mirror Dice", desc:"Ranked pair · same dice both ways", play:"comp", kind:"mirror" },
-    { id:"shuffle", icon:"♞", name:"Royal Shuffle", desc:"960 Starting Positions. Endless Possibilities.", play:"shuffle" },
-    { id:"gauntlet", icon:"🏆", name:"Royal Gauntlet", desc:"Tournaments", play:"gauntlet" },
-    { id:"alliance", icon:"🤝", name:"Royal Alliance", desc:"2v2 · shared army · casual", play:"alliance" }
+    { id:"mirror", icon:"◐", name:"Mirror Dice", desc:"Ranked · two games · mirrored dice", play:"comp", kind:"mirror" },
+    { id:"shuffle", icon:"♞", name:"Royal Shuffle", desc:"Chess960 · online casual or ranked", play:"shuffle" },
+    { id:"gauntlet", icon:"🏆", name:"Royal Gauntlet", desc:"Classic · single-elimination tournaments", play:"gauntlet" },
+    { id:"alliance", icon:"🤝", name:"Royal Alliance", desc:"2v2 · shared army · 15-min team clocks", play:"alliance" }
   ],
   arcade: [
     { id:"hill", icon:"♚", name:"King of the Hill", desc:"Take the hill squares", play:"variant", variant:"hill" },
-    { id:"chaos", icon:"✦", name:"Chaos", desc:"Specials at 50% + Fates", play:"variant", variant:"chaos" },
+    { id:"chaos", icon:"✦", name:"Chaos", desc:"50% special dice · Fates", play:"variant", variant:"chaos" },
     { id:"double", icon:"♜", name:"Double Kings", desc:"Capture BOTH Kings", play:"variant", variant:"double" },
     { id:"horde", icon:"♟", name:"Horde", desc:"24 pawns vs the army", play:"variant", variant:"horde" },
     { id:"random", icon:"⚄", name:"Random Royals", desc:"Shuffled back rank", play:"variant", variant:"random" },
     { id:"shrink", icon:"◎", name:"Shrinking Board", desc:"The edge burns away", play:"variant", variant:"shrink" },
     { id:"zombie", icon:"♠", name:"Zombie", desc:"Resurrect with a WILD die", play:"variant", variant:"zombie" },
-    { id:"guard", icon:"♔", name:"Royal Guard", desc:"Classic check rules", play:"variant", variant:"guard" }
+    { id:"guard", icon:"♔", name:"Royal Guard", desc:"King safety · checkmate · escape reroll", play:"variant", variant:"guard" }
   ],
   custom: [
     { id:"custom", icon:"♟", name:"Custom Rules", desc:"Your setup, your way", play:"custom" }
@@ -20863,6 +20964,7 @@ function nxExplainFor(m){
     if (v === "double") victory = "Win by capturing BOTH enemy Kings — each side starts with two, and taking the first doesn't end the game.";
     if (v === "horde") victory = "The Army wins by capturing every Horde piece; the Horde wins by capturing the Army's King.";
     var rules = (typeof VARIANT_NOTES !== "undefined" && VARIANT_NOTES[v]) ? VARIANT_NOTES[v] : "Normal dice chess: roll 3 dice each turn, each die moves one piece of its kind, in any order. A die whose piece can't move yet stays for the rest of the turn. Special Dice are always on.";
+    if (v === "normal") rules += " Each die has a 15% chance of becoming special under standard rules. Multiple matching dice can move the same piece again.";
     return { victory: victory, rules: rules };
   }
   if (m.id === "duel" || m.id === "blitz"){
@@ -28205,15 +28307,15 @@ body.playing .toast.on{opacity:1;transform:translateX(-50%) translateY(-50%);}
       text: 'Only pieces matching your dice can move this turn. Rolled a 2 and a 5? Your knights and your queen are in play.' },
     { title: 'Tap, tap, tap',
       visual: '<span class="kdqs-big">\u261E \u265E \u2726</span>',
-      text: 'Tap a die, tap the piece, tap a glowing square. Up to 3 moves a turn, in any order \u2014 the same piece can move again if another die matches it.' },
+      text: 'Tap a die, choose a matching piece, then a highlighted square. Spend one die per move. Matching dice can move the same piece again.' },
     { title: 'Capture the King to win',
       visual: '<span class="kdqs-big">\u2654 \u2694\uFE0F \u265A</span>',
-      text: 'No check, no checkmate, nothing holding you back \u2014 kings can even stand side by side. Take the enemy king and the game is yours.' },
+      text: 'Capture the enemy king to win. No move may leave your own king in check, in any mode.' },
     { title: 'Watch for special dice',
       visual: '<span class="kdqs-specials"><span class="kdqs-sp">\u2605 WILD</span><span class="kdqs-sp">\u26A1 EXTRA</span><span class="kdqs-sp">\u2694\uFE0F CAPTURE</span><span class="kdqs-sp">\uD83D\uDEE1\uFE0F SHIELD</span><span class="kdqs-sp">\uD83D\uDD04 SWAP</span></span>',
       text: 'Some dice land special. WILD moves any piece, EXTRA gives another move, SWAP swaps two of your own pieces. They appear in every mode.' }
   ];
-  var idx = 0, overlay = null;
+  var idx = 0, overlay = null, previousFocus = null;
   function build(){
     overlay = document.createElement('div');
     overlay.id = 'kdQs';
@@ -28224,8 +28326,8 @@ body.playing .toast.on{opacity:1;transform:translateX(-50%) translateY(-50%);}
       '<div class="kdqs-card">' +
         '<button type="button" class="kdqs-skip" id="kdQsSkip">Skip \u2715</button>' +
         '<div class="kdqs-visual" id="kdQsVisual"></div>' +
-        '<div class="kdqs-title" id="kdQsTitle"></div>' +
-        '<p class="kdqs-text" id="kdQsText"></p>' +
+        '<div class="kdqs-title" id="kdQsTitle" role="heading" aria-level="2"></div>' +
+        '<p class="kdqs-text" id="kdQsText" aria-live="polite"></p>' +
         '<div class="kdqs-dots" id="kdQsDots"></div>' +
         '<div class="kdqs-foot">' +
           '<button type="button" class="kdqs-btn" id="kdQsBack">Back</button>' +
@@ -28247,16 +28349,17 @@ body.playing .toast.on{opacity:1;transform:translateX(-50%) translateY(-50%);}
   function render(){
     var c = CARDS[idx];
     document.getElementById('kdQsVisual').innerHTML = c.visual;
-    document.getElementById('kdQsTitle').textContent = c.title;
+    document.getElementById('kdQsTitle').textContent = (idx + 1) + ' / ' + CARDS.length + ' · ' + c.title;
     document.getElementById('kdQsText').textContent = c.text;
     document.getElementById('kdQsDots').innerHTML = CARDS.map(function(_, i){ return '<i class="' + (i === idx ? 'on' : '') + '"></i>'; }).join('');
     document.getElementById('kdQsBack').style.visibility = idx === 0 ? 'hidden' : 'visible';
     document.getElementById('kdQsNext').textContent = idx === CARDS.length - 1 ? 'Play vs Computer \u25B6' : 'Next';
     document.getElementById('kdQsFull').hidden = idx !== CARDS.length - 1;
   }
-  function open(){ if (!overlay) build(); idx = 0; render(); overlay.classList.add('on'); }
+  function open(){ if (!overlay) build(); previousFocus = document.activeElement; idx = 0; render(); overlay.classList.add('on'); document.getElementById('kdQsNext').focus(); }
   function close(){
     if (overlay) overlay.classList.remove('on');
+    if (previousFocus && previousFocus.isConnected) previousFocus.focus();
     markSeen();
     var b = document.getElementById('kdQsBtn');
     if (b) b.classList.remove('kd-qs-new');
@@ -30332,7 +30435,7 @@ body.kd-pure-on #kdrBtn{display:none!important}
      failure. The banner lives INSIDE #mainMenu, so it can never appear
      mid-match; a check that lands during a match simply waits on the menu.
      Presentation only — no game state is read or touched. */
-  var STAMP = 'v2026.12.18c';
+  var STAMP = 'v2026.12.18d';
   window.KD_BUILD_STAMP = STAMP;
   var lastCheck = 0, checking = false;
 
@@ -36781,7 +36884,10 @@ aiPlanTurn = function aiPlanTurn(){
           var next=cloneBoard(st.board);applyOnBoard(next,m);
           var safety=aiKingCapturable(next,AC)?-1900:0;
           if(aiKingCapturable(next,opp(AC)))safety+=G.variant==="guard"?45:130;
-          if(m.piece!=="k" && isAttacked(next,m.tr,m.tc,opp(AC)))safety-=VALUE[m.promo||m.piece]*.30;
+          if(m.piece!=="k" && isAttacked(next,m.tr,m.tc,opp(AC))) {
+            var defended=isAttacked(next,m.tr,m.tc,AC);
+            safety-=VALUE[m.promo||m.piece]*(hard?(defended?.35:.85):(defended?.20:.45));
+          }
           if(G.variant==="hill"&&m.piece==="k")positional+=(hillDist(m.fr,m.fc)-hillDist(m.tr,m.tc))*100;
           return prio(m)+positional+safety;
         }
@@ -36857,7 +36963,7 @@ aiPlanTurn = function aiPlanTurn(){
     }
     if (!best){
       // no remaining die can do anything from here
-      return { score: cachedEval(st.board, st) + aiSeqTerminal(st.board, AC, lastMove) - remaining.length*18, steps: [] };
+      return { score: cachedEval(st.board, st) + aiSeqTerminal(st.board, AC, lastMove) + (startDice.length-remaining.length)*30 - remaining.length*18, steps: [] };
     }
     return best;
   }
@@ -40773,8 +40879,12 @@ legalMoves = function legalMoves(st, col, onlyType){
       if (!hillEntryAllowed(st.board,col,m)) return false;   // safe hill entry (unchanged)
       if (m.castle){
         if (isAttacked(st.board, m.fr, m.fc, foeH)) return false;       // out of check
-        var transitC = m.castle==="K" ? m.fc+1 : m.fc-1;
-        if (isAttacked(st.board, m.fr, transitC, foeH)) return false;   // through check
+        var step = Math.sign(m.tc - m.fc);
+      var transitBoard = cloneBoard(st.board);
+      transitBoard[m.fr][m.fc] = null;
+      for (var transitC = m.fc + step; step && transitC !== m.tc; transitC += step){
+        if (isAttacked(transitBoard, m.fr, transitC, foeH)) return false;
+      }
       }
       var bd = cloneBoard(st.board);
       applyOnBoard(bd, m);
@@ -40788,8 +40898,12 @@ legalMoves = function legalMoves(st, col, onlyType){
     if (isShieldCapture(m, col)) return false;
     if (m.castle){
       if (isAttacked(st.board, m.fr, m.fc, foe)) return false;
-      var transitC = m.castle==="K" ? m.fc+1 : m.fc-1;
-      if (isAttacked(st.board, m.fr, transitC, foe)) return false;
+      var step = Math.sign(m.tc - m.fc);
+      var transitBoard = cloneBoard(st.board);
+      transitBoard[m.fr][m.fc] = null;
+      for (var transitC = m.fc + step; step && transitC !== m.tc; transitC += step){
+        if (isAttacked(transitBoard, m.fr, transitC, foe)) return false;
+      }
     }
     var bd = cloneBoard(st.board);
     applyOnBoard(bd, m);
@@ -40878,8 +40992,12 @@ legalMoves = function legalMoves(st, col, onlyType){
     if (variant==="hill" && !hillEntryAllowed(st.board,col,m)) return false; // safe hill entry (unchanged)
     if (m.castle){
       if (isAttacked(st.board, m.fr, m.fc, foe)) return false;       // out of check
-      var transitC = m.castle==="K" ? m.fc+1 : m.fc-1;
-      if (isAttacked(st.board, m.fr, transitC, foe)) return false;   // through check
+      var step = Math.sign(m.tc - m.fc);
+      var transitBoard = cloneBoard(st.board);
+      transitBoard[m.fr][m.fc] = null;
+      for (var transitC = m.fc + step; step && transitC !== m.tc; transitC += step){
+        if (isAttacked(transitBoard, m.fr, transitC, foe)) return false;
+      }
       // "into check" is covered by the post-move test below.
     }
     var bd = cloneBoard(st.board);
@@ -41802,6 +41920,57 @@ body.playing #board .sq.sel{box-shadow:inset 0 0 0 3px #72dcff,inset 0 0 18px #1
 body.playing #board .sq.target-quiet .hint:not(.capture):not(.castle){background:#095276;border-color:#bdedff}
 body.playing #board .sq:focus-visible,#boardDock .dockdie:focus-visible{outline:3px solid #9de6ff!important;outline-offset:-3px}
 @media(max-width:360px){#boardDock .diewrap .dielabel.on{font-size:8px!important}}
+</style>
+
+<style id="kd-polish-pass2">
+body.playing .playstatus{border:1px solid #ffffff18;border-radius:10px;background:linear-gradient(145deg,#19263a,#101827);padding:6px 9px;color:#f1e9d7}
+body.playing .playstatus #statusMsg{color:#dce6f5;font-weight:550;line-height:1.35;overflow-wrap:anywhere}
+body.playing .playstatus .turnchip{border:1px solid #d5b66b66;background:#0b1323;color:#ffe4a3;font-weight:750}
+body.playing #rollBtn:enabled:active{transform:translateY(2px);box-shadow:inset 0 1px 4px #73511d!important}
+body.playing #board .capring{animation:kdImpactRing .38s ease-out both}
+@keyframes kdImpactRing{0%{transform:scale(.3);opacity:1;box-shadow:0 0 10px #ffdc86}100%{transform:scale(1.45);opacity:0;box-shadow:0 0 2px #ffdc86}}
+body.playing #boardDock .dockdie:focus-visible,body.playing #rollBtn:focus-visible{outline:3px solid #a5e8ff!important;outline-offset:2px}
+@media(prefers-reduced-motion:reduce){body.playing #board .capring{animation:none!important}body.playing #rollBtn{transition:none!important}}
+@media(max-height:480px) and (orientation:landscape){body.playing .playstatus{padding:3px 5px}body.playing .playstatus #statusMsg{font-size:11px;line-height:1.2}}
+</style>
+<style id="kd-polish-pass3">
+#boardRoll .bd-face.result-face{box-shadow:inset 0 0 0 1px #fff5, inset 0 -4px 8px #0002!important}
+#boardRoll .bd-shadow{filter:blur(4px)}
+#overlay.on #modalBox.kd-match-result:has(> .big){background:radial-gradient(ellipse at 50% 0%,#38415a,#111b2c 65%);border:1px solid #bca16a;border-radius:20px;padding:clamp(14px,4vw,28px);max-height:88dvh;overflow:auto;box-shadow:0 18px 60px #0009;text-align:center}
+#overlay.on #modalBox.kd-match-result > .big{color:#ffe3a0;text-shadow:0 3px 18px #d5a84d66;font-size:clamp(38px,10vw,66px);line-height:1.1}
+#overlay.on #modalBox.kd-match-result > h2{color:#fff0c9;letter-spacing:.025em;margin:8px 0}
+#overlay.on #modalBox.kd-match-result > p{color:#d5deed;line-height:1.45}
+#overlay.on #modalBox.kd-match-result > button{min-height:44px;border-radius:10px;margin:4px;max-width:100%}
+#overlay.on #modalBox.kd-match-result[data-result="loss"] > .big,#overlay.on #modalBox.kd-match-result[data-result="draw"] > .big{color:#c5d1e4;text-shadow:none}
+#overlay.on #modalBox.kd-match-result[data-result="loss"] > .burst{display:none}
+@media(max-height:480px){#overlay.on #modalBox.kd-match-result > .big{font-size:36px}#overlay.on #modalBox.kd-match-result > p{margin:6px 0}}
+</style>
+<style id="kd-polish-pass4">
+body.playing #board .sq{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+body.playing #board .sq.sel:not(.tut-target){box-shadow:inset 0 0 0 3px #75e4ff,inset 0 0 0 5px #123c58,inset 0 0 14px #167fa855!important}
+body.playing #board .sq.sel:not(.tut-target)::before{box-shadow:none}
+html:not([data-kdi40-contrast=on]) body.playing #board .sq.target-quiet .hint:not(.capture):not(.castle){width:25%!important;height:25%!important;min-width:10px;min-height:10px;box-sizing:border-box;background:#12637a!important;border:2px solid #e2faff;box-shadow:0 0 0 1px #12384c!important}
+html:not([data-kdi40-contrast=on]) body.playing #board .sq.target-cap .hint.capture{box-sizing:border-box;width:90%!important;height:90%!important;border:3px solid #ff806e!important;box-shadow:inset 0 0 0 1px #fff1d6,0 0 0 1px #67291d!important}
+body.playing #board .sq.target-cap:not(.sel){animation:none}
+body.playing #board .sq.last:not(.sel):not(.target-cap):not(.target-quiet)::after{opacity:.20}
+body.playing #board .sq .hint.castle{width:48%!important;height:48%!important;background:radial-gradient(circle,#fff0b2,#b58a30)!important;border:2px solid #fff0b2;box-sizing:border-box}
+@media (hover:hover) and (pointer:fine){body.playing #board .sq.movable:not(.sel):hover{outline:2px solid #ffe6a2;outline-offset:-3px}}
+</style>
+<style id="kd-polish-pass8">
+/* Avoid persistent compositor layers for idle dice and hidden overlays. */
+.dockdie:not(.rolling),.boardroll:not(.on),.toast:not(.on){will-change:auto}
+@media (pointer:coarse){
+#mainMenu .menu-opt,#mainMenu .menu-coins,#mainMenu .learnbtn,.menuscreen .menu-opt,.menuscreen .backbtn,.profilechip,.musicbtn{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background-color:rgba(7,11,24,.94)!important}
+body.playing .utilrow,body.playing #boardDock{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.overlay,.qp-overlay,.comp-overlay{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+}
+@media(prefers-reduced-motion:reduce){.toast,.boardroll{transition-duration:.01ms!important}}
+</style>
+<style id="kd-polish-14">
+.volrow input[type="range"] { accent-color:#d5b36b; min-height:28px; }
+.volrow input[type="range"]:focus-visible { outline:2px solid #d5b36b; outline-offset:3px; }
+.volrow .volval { font-variant-numeric:tabular-nums; min-width:4ch; text-align:right; }
+@media(pointer:coarse){.volrow input[type="range"]{min-height:36px;}}
 </style>
 </body>
 </html>
