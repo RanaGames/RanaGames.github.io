@@ -4584,7 +4584,7 @@ html.comp-reduce .board.shuffle-reveal .piece,html.comp-reduce .board.shuffle-re
     </div>
     <div class="ri-quick">
       <button class="nx-qp-btn" id="nxQpBtn" type="button">⚡ Quick Play</button>
-      <div class="nx-qp-sub" id="nxQpSub">Your last setup, one tap — Classic vs Computer to start</div>
+      <div class="nx-qp-sub" id="nxQpSub">Classic · vs Computer</div>
     </div>
     <div class="ri-heading">Choose your battle</div>
     <div class="menu-opts g-opts">
@@ -4603,7 +4603,7 @@ html.comp-reduce .board.shuffle-reveal .piece,html.comp-reduce .board.shuffle-re
       <div class="nx-presets" id="nxPresets"></div>
       <button class="nx-preset-save" id="nxPresetSave" type="button">＋ Save current setup as a preset</button>
       <button class="nx-repeat-btn" id="nxFriendsBtn" type="button">🤝 Play With Friends</button>
-      <button class="nx-repeat-btn" id="inviteMenuBtn" type="button">📩 Invite a Friend</button>
+      <button class="nx-repeat-btn" id="inviteMenuBtn" type="button">Invite a Friend</button><button id="kdLater" class="nx-repeat-btn" type="button">Invite for later</button>
     </div>
     <div class="radiobar" id="radioBar" aria-label="Game radio">
       <span class="radio-ic" aria-hidden="true">📻</span>
@@ -4686,7 +4686,7 @@ html.comp-reduce .board.shuffle-reveal .piece,html.comp-reduce .board.shuffle-re
       </div>
     </div>
     <div id="nxStep2" style="display:none;">
-      <h2 class="nx-title">Choose Your Battle</h2>
+      <h2 class="nx-title">Match setup</h2>
       <p class="nx-stepnote" id="nxOppLine">Vs Computer</p>
       <div class="nx-catgrid" id="nxCatGrid">
         <button class="nx-cat" type="button" data-nx-cat="classic"><span class="nx-cat-ic" aria-hidden="true">♛</span><span class="nx-cat-name">Classic</span><span class="nx-cat-sub">Original dice chess</span></button>
@@ -7831,6 +7831,26 @@ function renderStatus(){ kdTraySync(); kdSyncLocalFlip();
   var humanTurn = isHumanTurn();
   rb.disabled = !(G.phase==="await-roll" && humanTurn && !G.over);
   rb.textContent = G.phase==="await-roll" ? "Roll " + diceCountFor(turn) + " dice" : "Rolled";
+  rb.removeAttribute('data-readout');
+  if(rb.disabled&&!document.body.classList.contains('kd-pure-on')){
+    let main='',caption='';
+    if(G.over){main='Finished';}
+    else if(G.phase==='rolling'){main='Rolling…';}
+    else if(!humanTurn){main=colourWord(turn);caption='To move';}
+    else if(G.phase==='await-move' && G.selected && !G.specialMode){
+      const list=G.rollMoves.filter(m=>m.fr===G.selected.r&&m.fc===G.selected.c);
+      const n=new Set(list.map(m=>m.tr*8+m.tc)).size;
+      main=sqName(G.selected.r,G.selected.c).toUpperCase();caption=n+' destination'+(n===1?'':'s');
+    }else if(G.phase==='await-move' && G.activeDie!=null&&G.dice[G.activeDie]){
+      main=dieLabel(G.dice[G.activeDie]);caption='Selected';
+    }else if(G.phase==='await-move'){
+      const n=G.dice.filter((d,i)=>d&&!G.diceUsed[i]&&dieCanPlay(i)).length;
+      main=String(n);caption=n===1?'Playable die':'Playable dice';
+    }else{main='Turn ending';}
+    rb.dataset.readout='1';rb.textContent='';
+    const strong=document.createElement('strong');strong.textContent=main;rb.append(strong);
+    if(caption){const small=document.createElement('small');small.textContent=caption;rb.append(small);}
+  }
   document.getElementById("undoBtn").disabled = !G.history.length || G.phase==="rolling" || G.mode==="link" || G.mode==="live";
   var etb = document.getElementById("endTurnBtn");
   if (etb){
@@ -8811,7 +8831,9 @@ function ttPaint(){
     var on = show && el.getAttribute("data-tcol") === G.st.turn;
     el.classList.toggle("on", on);
     if (on){
-      el.textContent = "⏱ " + ttDisplayText();
+      el.textContent = ttDisplayText();
+      el.style.setProperty('--qtime',Math.max(0,Math.min(100,TT.remaining/(10*(G.timerSec||60))))+'%');
+      el.setAttribute('aria-label','Turn timer, '+ttDisplayText()+' left');
       el.classList.toggle("low", TT.remaining <= 10000);
       el.classList.toggle("paused", !TT.counting && G.phase === "await-move");
     }
@@ -9005,12 +9027,12 @@ function selectDie(i){
   G.activeDie=i; G.roll=G.dice[i]; G.rollMoves=moves; G.selected=null; G.specialMode=null; G.swapFirst=null;
   blip(520, 0.05);
   var orgs = originsList(moves);
-  setStatus("<b>" + NAME_FOR[type] + "</b> · " + moves.length + (moves.length===1 ? " legal move" : " legal moves") + " · Tap another die to switch.");
+  setStatus("<b>" + NAME_FOR[type] + "</b> · Tap another die to switch.");
   if (G.variant==="horde" && G.st.turn==="w"){
     setStatus("<b>Horde — every die moves a Pawn.</b> Die " + (i+1) + " rolled " + G.dice[i] + ". Tap a glowing pawn — promoted pieces move on their own die value. Squares that can move: <b>" + orgs.join(", ") + "</b>.");
   }
   renderBoard();
-  toast("Move a " + NAME_FOR[type].toUpperCase() + " — glowing on " + orgs.join(", "));
+  hideToast();
   broadcastState();
 }
 function selectWildAsMove(i){
@@ -12548,7 +12570,7 @@ function housePause(){
 function houseFail(){
   HOUSE.failed = true;
   housePause();
-  if (!HOUSE.noticeShown){
+  if (!HOUSE.noticeShown && document.querySelector("#panelRadio.on")){
     HOUSE.noticeShown = true;
     toast(MUSIC.station==="centreforce"
       ? "Centreforce needs internet to play — check your connection."
@@ -12589,9 +12611,9 @@ function radioLabel(){
 function radioRenderUI(){
   var name = radioLabel();
   var rn = document.getElementById("radioName");
-  if (rn) rn.textContent = MUSIC.station==="off" ? "Radio Off" : name;
+  if (rn) rn.textContent = MUSIC.station==="off" ? "Radio Off" : HOUSE.failed ? "Radio unavailable" : name;
   var dot = document.getElementById("radioDot");
-  if (dot) dot.classList.toggle("off", MUSIC.station==="off");
+  if (dot) dot.classList.toggle("off", MUSIC.station==="off" || HOUSE.failed);
   var mb = document.getElementById("musicBtn");
   if (mb){
     mb.textContent = MUSIC.station==="off" ? "🔇" : "🔊";
@@ -13842,7 +13864,7 @@ function srvRenderWaitRoom(){
   }
   var statusEl = document.getElementById("srvWaitStatus");
   var statusTxt = srvWaitStatusText();
-  if (statusEl) statusEl.textContent = statusTxt;
+  if (statusEl) statusEl.textContent = kdFriend?.role==='host' && kdFriend.code===SRV.roomCode && !srvMyReady() ? "Keep this tab open. Play starts when your friend joins." : statusTxt;
   var readyBtn = document.getElementById("srvReadyBtn");
   if (readyBtn){
     var meReady = srvMyReady();
@@ -13854,9 +13876,17 @@ function srvRenderWaitRoom(){
    never at this page's own address (inside the app shell that
    address is an internal gateway URL, not a shareable link). */
 var KD_PUBLIC_BASE = "https://ranagames.github.io/";
+// Send the installed web build, excluding account, replay and tracking parameters.
+function kdFriendURL(code){
+  var root=location.protocol==="https:" || location.hostname==="localhost" || location.hostname==="127.0.0.1" ? location.origin+location.pathname : KD_PUBLIC_BASE;
+  const u=new URL(root);
+  u.searchParams.set('room',code);
+  u.searchParams.set('join','1');
+  return u.href;
+}
 function srvInviteLink(){
   if (!SRV.roomCode) return "";
-  return KD_PUBLIC_BASE + "?room=" + encodeURIComponent(SRV.roomCode);
+  return kdFriendURL(SRV.roomCode);
 }
 function srvCopyText(text, doneMsg){
   function done(){ toast(doneMsg); srvNote(doneMsg); }
@@ -13888,7 +13918,23 @@ function srvShareInvite(){
     srvCopyText(link, "Invite link copied — send it to your friend. It carries the room code only, never the password.");
   }
 }
+var kdFriend=null;
+function kdArmFriend(code,role){
+  kdFriend={code,role,sent:false};
+}
+function kdAutoStart(s){
+  const f=kdFriend;
+  if(!f || !s || !SRV.active || !f.code || f.code!==SRV.roomCode || (s.code && s.code!==f.code))return;
+  if(s.phase!=='waiting'){kdFriend=null;return;}
+  if(!srvIsPrivateRoom()||s.private===false||s.ranked||s.stake>0||f.sent||!s.players)return;
+  const me=s.players[SRV.mySrvColor],other=s.players[opp(SRV.mySrvColor)];
+  if(!me||me.ready||!other||other.connected===false||document.hidden)return;
+  if(f.role==='host'&&!other.ready)return;
+  f.sent=srvSendRaw({type:'ready',ready:true});
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)kdAutoStart(SRV.lastState);});
 function srvToggleReady(){
+  kdFriend=null;
   if (!srvIsPrivateRoom() || SRV.phase!=="waiting") return;
   var next = !srvMyReady();
   if (srvSendRaw({ type:"ready", ready: next })){
@@ -13907,6 +13953,7 @@ function srvUpdateSettings(fields){
    clear notice. Keeps the socket handling in srvLeaveRoom/srvTeardown
    as the single teardown path. */
 function srvExitToLobby(notice){
+  kdFriend=null;
   if (typeof trnClearGame==="function") trnClearGame();
   closeModal();
   if (typeof SRV!=="undefined" && (SRV.active || SRV.ws)) goToMainMenu();
@@ -14188,6 +14235,9 @@ function srvAcceptPending(){
 /* ---------- server message handling ---------- */
 function srvOnMessage(msg){
   if (!msg || !msg.type) return;
+  if(msg.type==="error"&&kdFriend?.role==="host"&&!kdFriend.code && ["NEEDS_NAME","ALREADY_IN_ROOM","ALREADY_IN_GAME","RATE_LIMITED","INVALID_MODE"].includes(msg.code)){
+    kdFriend.problem=msg.message||"Could not create a private game. Cancel and try again.";
+  }
   switch (msg.type){
     case "welcome": {
       if (SRV.wakeTimer){ clearTimeout(SRV.wakeTimer); SRV.wakeTimer = null; }
@@ -14232,6 +14282,7 @@ function srvOnMessage(msg){
       break;
     }
     case "roomCreated": {
+      if(kdFriend?.role==='host' && !kdFriend.code)kdFriend.code=msg.code;
       SRV.active = true; SRV.roomCode = msg.code; SRV.mySrvColor = msg.color;
       SRV.phase = "waiting"; SRV.nextSeq = 1; SRV.enteredGame = false; SRV.overShownFor = null;
       SRV.privateIntent = true; SRV.isPrivate = true; SRV.host = msg.color;
@@ -15470,6 +15521,7 @@ function srvApplyState(s, silent){
   if (s.rematch) SRV.rematchVotes = s.rematch;
   if (s.phase==="waiting") SRV.rematchRequested = false;
   if (s.code) SRV.roomCode = s.code;
+  kdAutoStart(s);
   SRV.stake = s.stake || 0;
   SRV.pot = s.phase==="finished" ? 0 : (s.pot || 0);
   if (s.players){
@@ -15838,6 +15890,19 @@ function srvEnsureLiveMode(){
   if (G.mode!=="live"){ G.mode = "live"; }
   syncModeUI();
 }
+function kdStartFriend(){
+ if(SRV.active||SRV.pendingRejoin||SRV.status==='queued'||LIVE.status!=='off'){
+   toast('Finish or leave your current room before creating another.');return;
+ }
+ if(kdFriend?.role==='host'&&!kdFriend.code && SRV.status==='waking')return;
+ document.body.classList.remove("show-nxplay","show-nxfriends","kd-priv");
+ setPendingVariant("normal");
+ openSetup("live");document.body.classList.add("kd-srv");
+ document.getElementById('srvCreatePassword').value='';
+ kdArmFriend(null,'host');
+ kdShowHost();
+ srvCreate();
+}
 function srvCreate(){
   readNameInputs();
   if (!srvSupported()){ srvNote("Server rooms cover Normal & King of the Hill only — " + pendingVariantLabel() + " uses Friend (P2P) rooms below.", true); return; }
@@ -15860,6 +15925,7 @@ function srvCreate(){
   });
 }
 function srvJoin(){
+  const inviteAtJoin=window.KD_INVITE?.intent();
   readNameInputs();
   if (!srvSupported()){ srvNote("Server rooms cover Normal & King of the Hill only — " + pendingVariantLabel() + " uses Friend (P2P) rooms below. (Your friend's server room is Normal or Hill — switch the match type to join it.)", true); return; }
   var code = document.getElementById("srvCodeIn").value.trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
@@ -15868,6 +15934,7 @@ function srvJoin(){
   srvEnsureLiveMode();
   SRV.privateIntent = true;
   srvConnect(function(){
+    if(inviteAtJoin && (window.KD_INVITE.intent()!==inviteAtJoin||window.KD_INVITE.phase()!=="joining"))return;
     var joinMsg = { type:"joinRoom", code: code };
     var pwEl = document.getElementById("srvJoinPassword");
     var pw = pwEl ? pwEl.value.trim() : "";
@@ -16153,6 +16220,7 @@ function srvClearRoomFacts(){
   var jpw = document.getElementById("srvJoinPassword"); if (jpw) jpw.value = "";
 }
 function srvLeaveRoom(){
+  kdFriend=null;
   if (SRV.ws && SRV.welcomed) srvSendRaw({ type:"leaveRoom" });
   SRV.active = false; SRV.phase = null; SRV.roomCode = null; SRV.mySrvColor = null;
   SRV.lastState = null; SRV.pendingAction = null; SRV.enteredGame = false; SRV.overShownFor = null;
@@ -16167,6 +16235,7 @@ function srvLeaveRoom(){
   if (typeof voiceTeardownSrvPeer==="function") voiceTeardownSrvPeer();
 }
 function srvTeardown(){
+  kdFriend=null;SRV.readyQueue=[];
   if (SRV.active && SRV.roomCode && SRV.phase==="playing") SRV.pendingRejoin = { code: SRV.roomCode, color: SRV.mySrvColor || "w" };
   SRV.intentionalClose = true;
   if (SRV.reconnectTimer){ clearTimeout(SRV.reconnectTimer); SRV.reconnectTimer = null; }
@@ -21076,11 +21145,14 @@ function nxRenderPlay(){
   if (s2) s2.style.display = NX.step === 2 ? "" : "none";
   document.querySelectorAll("[data-nx-cat]").forEach(function(b){
     b.classList.toggle("on", b.getAttribute("data-nx-cat") === NX.category);
+    b.setAttribute("aria-pressed",String(b.classList.contains("on")));
   });
   var head = nxEl("nxModeHead");
-  if (head) head.textContent = NX_CATS[NX.category] || "";
+  if (head) head.textContent = "Choose a mode";
   var ol = nxEl("nxOppLine");
-  if (ol) ol.textContent = (NX_OPP_LABEL[NX.opponent] || "") + " — tap a mode for its rules, then Start.";
+  if(ol)ol.textContent=NX.category==="competitive"?"Online competition":NX_OPP_LABEL[NX.opponent]||"Choose a mode";
+  nxEl("nxPlay").dataset.opp=NX.opponent;
+  nxEl("nxPlay").dataset.category=NX.category;
   nxRenderModes();
   nxRenderSummary();
   nxStartBarSync();
@@ -21621,7 +21693,7 @@ function nxRenderPresets(){
   });
   var last = nxLsGet(NX_KEYS.last);
   var sub = nxEl("nxQpSub");
-  if (sub) sub.textContent = last ? "Last setup: " + nxCfgSummary(last) : "Your last setup, one tap — Classic vs Computer to start";
+  if (sub) sub.textContent = last ? "Last setup: " + nxCfgSummary(last) : "Classic · vs Computer";
   nxSyncRepeatBtn();
 }
 function nxSyncRepeatBtn(){
@@ -24170,6 +24242,7 @@ body.board-fs-active #boardFsExitFloat{display:block;position:fixed;top:auto;bot
   }
   function inviteLink(){
     var r = roomInfo();
+    if(r && r.kind==="srv") return kdFriendURL(r.code);
     if (r) return BASE + "?room=" + encodeURIComponent(r.code) + (r.kind === "p2p" ? "&t=p2p" : "") + "&invite=1";
     return BASE + "?invite=1";
   }
@@ -24221,8 +24294,9 @@ body.board-fs-active #boardFsExitFloat{display:block;position:fixed;top:auto;bot
   function openInvite(){ refreshInvite(); if (typeof openSheet === "function") openSheet("inviteSheet"); }
 
   /* ---------- sender wiring ---------- */
-  var menuBtn = $("inviteMenuBtn"); if (menuBtn) menuBtn.addEventListener("click", openInvite);
-  var frBtn = $("inviteFriendsBtn"); if (frBtn) frBtn.addEventListener("click", openInvite);
+  var menuBtn = $("inviteMenuBtn"); if(menuBtn)menuBtn.addEventListener("click",()=>roomInfo()?openInvite():kdStartFriend());
+  $("kdLater").addEventListener("click",openInvite);
+  var frBtn = $("inviteFriendsBtn"); if(frBtn)frBtn.addEventListener("click",()=>roomInfo()?openInvite():kdStartFriend());
   var moreBtn = $("srvMoreShareBtn"); if (moreBtn) moreBtn.addEventListener("click", openInvite);
   var p2pShare = $("p2pShareInviteBtn"); if (p2pShare) p2pShare.addEventListener("click", openInvite);
   var p2pCopy = $("p2pCopyInviteBtn"); if (p2pCopy) p2pCopy.addEventListener("click", function(){ copyText(inviteMessage(), "Invite copied — paste it into any text or WhatsApp chat."); });
@@ -24260,7 +24334,7 @@ body.board-fs-active #boardFsExitFloat{display:block;position:fixed;top:auto;bot
   var pending = null;
   if (params){
     var rp = params.get("room");
-    if (rp){
+    if (rp && params.get("join")!=="1"){
       var clean = String(rp).toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 10);
       if (clean) pending = { code: clean, kind: params.get("t") === "p2p" ? "p2p" : "srv" };
     } else if (params.get("invite")) pending = { code: null, kind: "game" };
@@ -24958,7 +25032,7 @@ body.board-fs-active #boardFsExitFloat{display:block;position:fixed;top:auto;bot
     if (!params) return;
     if (params.get("host") === "1") return; // host-return path owns this load
     var rp = params.get("room");
-    if (!rp) return;
+    if (!rp || params.get("join")==="1") return;
     var code = String(rp).toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 10);
     if (!code) return;
     if (findParked(code)) return; // my own parked invite opened on this device — not a guest visit
@@ -27557,9 +27631,17 @@ const panel=document.querySelector('#panelSettings .sheetcard');if(panel){const 
  function makeGroup(title,control){const g=make('div','kdi15-group');g.append(make('div','kdi15-label',title),control);return g;}
  function optionGroup(type,options){const row=make('div','kdi15-choice');row.setAttribute('role','group');row.setAttribute('aria-label',type==='timer'?'Turn timer':'Computer difficulty');options.forEach(([v,label])=>{const b=make('button','',label);b.type='button';b.dataset.kdi15Type=type;b.dataset.kdi15Value=String(v);b.onclick=()=>{const existing=document.querySelector('#nxSheet [data-nx-'+(type==='timer'?'timer':'aidiff')+'="'+v+'"]');if(existing)existing.click();};row.append(b);});return row;}
  let diffGroup;
- if(setup){const tools=make('div','kdi15-setup');diffGroup=makeGroup('Computer difficulty',optionGroup('difficulty',[['easy','Easy'],['medium','Medium'],['hard','Hard']]));tools.append(makeGroup('Arena finish · visual only',arenaGroup()));diffGroup=null;setup.append(tools);}
+ if(setup){const tools=make('div','kdi15-setup');diffGroup=makeGroup('Computer difficulty',optionGroup('difficulty',[['easy','Easy'],['medium','Medium'],['hard','Hard']]));const timer=makeGroup('Turn timer',optionGroup('timer',[['30','30s'],['60','60s'],['90','90s'],['0','Off']]));
+timer.id='qClock';diffGroup.id='qLevel';
+const arena=make('details','qArena');arena.append(make('summary','','Arena finish'),arenaGroup());
+tools.append(diffGroup,timer,arena);setup.append(tools);}
  if(settings){const block=make('div','setrow');block.append(make('span','setlabel','Arena finish'),arenaGroup(),make('p','panelnote','Choose a battlefield, frame and HUD accent. Chess piece artwork and square skins stay unchanged. Saved on this device.'));const first=settings.querySelector('.setrow');if(first)first.after(block);else settings.append(block);}
- function syncSetup(){if(diffGroup)diffGroup.hidden=NX.opponent!=='ai';if(diffGroup)diffGroup.style.display=NX.opponent==='ai'?'':'none';document.querySelectorAll('[data-kdi15-type]').forEach(b=>{const v=b.dataset.kdi15Type==='timer'?G.pendingTimerSec:G.pendingAiDifficulty;b.setAttribute('aria-pressed',String(String(v)===b.dataset.kdi15Value));});}
+ function syncSetup(){const mode=nxModeObj(),offline=NX.opponent==='ai'||NX.opponent==='local';
+ const canEdit=offline&&mode?.play==='variant',clock=$('qClock');
+ if(clock)clock.hidden=!canEdit||/^pure|hillpure/i.test(mode.id);
+ if(diffGroup)diffGroup.hidden=!canEdit||NX.opponent!=='ai';
+ if(setup){setup.classList.toggle('qInline',!!clock&&!clock.hidden);setup.dataset.opp=NX.opponent;}
+ document.querySelectorAll('[data-kdi15-type]').forEach(b=>{const v=b.dataset.kdi15Type==='timer'?G.pendingTimerSec:G.pendingAiDifficulty;b.setAttribute('aria-pressed',String(String(v)===b.dataset.kdi15Value));});}
  if(typeof nxRenderSummary==='function'){const old=nxRenderSummary;nxRenderSummary=function(){const result=old.apply(this,arguments);syncSetup();return result;};syncSetup();}syncArena();
 })();
 
@@ -30507,7 +30589,7 @@ body.kd-pure-on #kdrBtn{display:none!important}
      failure. The banner lives INSIDE #mainMenu, so it can never appear
      mid-match; a check that lands during a match simply waits on the menu.
      Presentation only — no game state is read or touched. */
-  var STAMP = 'v2026.12.18f';
+  var STAMP = 'v2026.12.19a';
   window.KD_BUILD_STAMP = STAMP;
   var lastCheck = 0, checking = false;
 
@@ -35104,6 +35186,7 @@ window.KD_UNLOCKS={
     return null;
   }
   function clearIntent(){
+    if(phase!=="done" && kdFriend?.role==="guest")kdFriend=null;
     intent = null;
     try{ localStorage.removeItem(LS_KEY); }catch(e){}
   }
@@ -35410,6 +35493,7 @@ window.KD_UNLOCKS={
     joinLiveRoom();
   }
   function joinLiveRoom(){
+    const roomPassword=$("kdiRoomPw")?.value||"";
     joining = true; joinStartedAt = Date.now();
     renderBusy(esc(T.joining));
     dismissSplash();
@@ -35434,9 +35518,12 @@ window.KD_UNLOCKS={
       // hidden box to add the class itself. Add it explicitly.
       document.body.classList.add("kd-srv");
       var si = $("srvCodeIn"); if (si) si.value = intent.code;
-      var pwEl = $("kdiRoomPw"), joinPw = $("srvJoinPassword");
-      if (joinPw) joinPw.value = pwEl ? pwEl.value : (joinPw.value || "");
-      setTimeout(function(){ try{ srvJoin(); }catch(e){} }, 60);
+      var joinPw = $("srvJoinPassword");
+      if (joinPw) joinPw.value = roomPassword;
+      const request=intent;
+      setTimeout(function(){ if(intent!==request || !joining)return;
+        try{srvJoin();}catch(e){renderJoinError(T.joinFailed);}
+      }, 60);
     }catch(e){ renderJoinError(T.joinFailed); }
   }
   function acceptParked(name){
@@ -35477,6 +35564,9 @@ window.KD_UNLOCKS={
       }).catch(function(){});
   }
   function joinedOk(){
+    if(kdFriend?.role==='guest' && kdFriend.code===SRV.roomCode){
+      try{const u=new URL(location.href);u.searchParams.delete('room');u.searchParams.delete('join');history.replaceState(null,'',u.href);}catch(e){}
+    }
     phase = "done"; joining = false;
     clearIntent(); hide(); dismissSplash();
     document.body.classList.add("kd-invite-joined");
@@ -35517,6 +35607,9 @@ window.KD_UNLOCKS={
       if (intent.kind !== "p2p" && typeof SRV !== "undefined" &&
           SRV.active && SRV.roomCode === intent.code){ joinedOk(); return; }
     }catch(e){}
+    if(joining && intent.kind==="srv" && (Date.now()-joinStartedAt>80000 || (Date.now()-joinStartedAt>2500 && SRV.status==="failed"))){
+       stopPoll(); renderJoinError("Couldn’t connect. Check your connection and retry.");return;
+    }
     if (joining && intent.kind === "p2p"){
       try{
         if (typeof LIVE !== "undefined" && LIVE.status === "failed"){ joining = false; renderJoinError(T.joinFailed); return; }
@@ -35555,12 +35648,13 @@ window.KD_UNLOCKS={
         if (intent && joining && msg && msg.type === "error"){
           if (msg.code === "ROOM_NOT_FOUND"){ joining = false; renderDead("notfound"); }
           else if (msg.code === "ROOM_FULL"){ joining = false; renderDead("full"); }
-          else if (msg.code === "WRONG_PASSWORD"){ renderPassword(true); }
+          else if (msg.code === "WRONG_PASSWORD"){renderPassword(!!$("srvJoinPassword")?.value);}
           else if (msg.code === "ALREADY_IN_GAME" || msg.code === "ALREADY_IN_ROOM"){
             if (msg.code === "ALREADY_IN_ROOM") joinedOk();
             else { joining = false; renderConfirmLeave(proceedJoin); }
           }
           else if (msg.code === "PLAYER_BLOCKED"){ joining = false; renderJoinError(T.blocked); }
+          else if(msg.code!=="NEEDS_NAME"){renderJoinError(T.joinFailed);}
           else if (msg.code === "NEEDS_NAME"){ joining = false; renderBusy(esc(T.finishName)); startPoll(); }
         }
         if (intent && msg && msg.type === "authError" && intent.authPending){
@@ -35669,6 +35763,24 @@ window.KD_UNLOCKS={
         joinedOk(); return;
       }
     }catch(e){}
+    const direct=intent && intent.code && params.get('join')==='1' && params.get('room')===intent.code && intent.kind==='srv' && !socialReturn;
+    if(direct && !intent.authPending && !intent.acceptedParked){
+      // Let the room server decide existence, capacity and passwords in one request.
+      info={roomLive:true};
+      const run=()=>{
+        if(!intent||intent.code!==room)return;
+        if(SRV.pendingRejoin || SRV.active || inOtherMatch() || needsName()){probe();return;}
+        if(!signedIn() && !PROFILE_NAME)savePlayerName(generatedName());
+        kdArmFriend(room,'guest');
+        proceedJoin();
+      };
+      renderBusy(esc(T.joining));
+      if(document.visibilityState==='hidden'){
+        const visible=()=>{if(!document.hidden){document.removeEventListener('visibilitychange',visible);run();}};
+        document.addEventListener('visibilitychange',visible);
+      }else setTimeout(run,0);
+      return;
+    }
     probe();
   }
   window.KD_INVITE = {
@@ -42082,10 +42194,242 @@ b.onclick=()=>{let x=read();if(!x||window.KD_RESUME?.load()||window.SRV?.active)
 const out=document.createElement('div');out.setAttribute('role','status');out.style.cssText='color:#f4d598;font-size:13px;line-height:1.5;margin:6px 0;flex-basis:100%';b.parentElement.before(out);
 function refresh(){const t=Number(G.pendingTimerSec)||0;out.textContent=srvSupported()?[srvServerMode()==='hill'?'King of the Hill':'Normal',t?Math.floor(t/60)+':'+String(t%60).padStart(2,'0'):'Untimed','Host: White','Special dice on',p.value.trim()?'Password set':'No password'].join(' · '):'Use Friend (P2P) for '+pendingVariantLabel();}
 for(const e of ['click','input','change'])document.addEventListener(e,()=>requestAnimationFrame(refresh),true);window.addEventListener('pageshow',refresh);refresh();})();
-</script><script>(()=>{const q=id=>document.getElementById(id),a=q('crest34'),b=q('banner34'),n=q('profileName'),k='kd-local-crest34';function paint(){b.style.setProperty('--accent',['#ffdb85','#70e4cb','#d4baff'][a.selectedIndex]);q('name34').textContent=n.value.trim()||'Guest Player'}try{a.value=localStorage.getItem(k)||'Crown';if(a.selectedIndex<0)a.selectedIndex=0}catch{}a.onchange=()=>{paint();try{localStorage.setItem(k,a.value)}catch{}};n.addEventListener('input',paint);new MutationObserver(paint).observe(q('panelProfile'),{attributes:true});paint()})();</script><style>#mainMenu .menu-opts>.kd36off,#mainMenu .g-trirow #shopBtn{display:none!important}#mainMenu .menu-opts>.g-trirow:not(.kd36off){grid-template-columns:1fr 1fr!important}#kdHub36 button[aria-pressed=true]{background:#ffdf96;color:#132039}#kdHub36{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;width:min(100%,460px);margin:6px auto;flex:none}#kdHub36 button{background:#132039;color:#ffe3a2;border:1px solid #98794a;border-radius:9px;min-height:44px;font:bold 13px system-ui;padding:2px}#kdHub36 button:focus-visible{outline:2px solid #ffe298;outline-offset:1px}@media(hover:hover){#kdHub36 button:not([aria-pressed=true]):hover{background:#303853}}#kdHub36{grid-template-columns:repeat(3,minmax(0,1fr))}#kdHub36 button{min-width:0;overflow-wrap:anywhere;touch-action:manipulation}@media(max-width:360px){#kdHub36 button{font-size:12px}}</style><script>(()=>{const m=document.querySelector('#mainMenu .menu-opts');if(!m)return;const n=document.createElement('nav');n.id='kdHub36';n.setAttribute('aria-label','Game destinations');m.before(n);const row=m.querySelector('.g-trirow');if(!row)return;
-const daily=document.createElement('button');daily.type='button';daily.className='gbtn g-blue';daily.textContent='Daily Puzzle';daily.onclick=()=>window.KD_DAILY.open();
-if(window.KD_DAILY?.open&&!m.querySelector("#kdd-open"))m.insertBefore(daily,row);
-function show(section){for(const el of m.children){const visible=el===row?section==='Arcade':el===daily||['learnBtn','kdd-open','kdQsBtn','kdi25-open','kdi10-open'].includes(el.id)?section==='Challenges':(el.matches('.gbtn.g-blue,#kdf-open,#kd-discord-open')||el.hasAttribute('data-menu-mode'))?section==='Play':true;el.classList.toggle('kd36off',!visible)}for(const el of n.children)if(el.hasAttribute('aria-pressed'))el.setAttribute('aria-pressed',String(el.textContent===section))}
-for(const [label,target] of Object.entries({Play:null,Compete:'[data-nav="leaderboard"]',Arcade:null,Challenges:null,Collection:'#shopBtn',Profile:'[data-nav="profile"]'})){const btn=document.createElement('button');btn.type='button';btn.textContent=label;if(!target)btn.setAttribute('aria-pressed','false');btn.onclick=()=>target?document.querySelector(target)?.click():show(label);n.append(btn)}show('Play')})();
-</script><style>#mainMenu{overflow-y:auto;scroll-padding-block:12px}@media(max-height:480px) and (orientation:landscape){#kdHub36{width:100%;grid-template-columns:repeat(auto-fit,minmax(88px,1fr))}}</style></body>
-</html>
+</script><script>(()=>{const q=id=>document.getElementById(id),a=q('crest34'),b=q('banner34'),n=q('profileName'),k='kd-local-crest34';function paint(){b.style.setProperty('--accent',['#ffdb85','#70e4cb','#d4baff'][a.selectedIndex]);q('name34').textContent=n.value.trim()||'Guest Player'}try{a.value=localStorage.getItem(k)||'Crown';if(a.selectedIndex<0)a.selectedIndex=0}catch{}a.onchange=()=>{paint();try{localStorage.setItem(k,a.value)}catch{}};n.addEventListener('input',paint);new MutationObserver(paint).observe(q('panelProfile'),{attributes:true});paint()})();</script><style>
+#mainMenu[data-page] .hallMode b.g-title{font:700 15px/1.2 system-ui!important;letter-spacing:0!important;text-transform:none!important}#mainMenu[data-page] .hallMode .g-sub,#mainMenu[data-page] #campMenuBtn .camp-menusub{font-size:11px!important}#mainMenu .kdd-emblem svg{width:24px;color:#fed683}
+#mainMenu[data-page] #gchatTab{position:static!important;transform:none!important;margin-left:auto;flex:none;min-height:40px;padding:6px 9px!important;box-shadow:none!important}#mainMenu[data-page] #gchatTab .gt-ic{display:none}#mainMenu[data-page] #learnBtn:not(.kd36off){grid-column:1/-1;flex-direction:row!important;align-items:center!important;gap:12px!important;min-height:55px!important}#mainMenu[data-page] .hallMode .g-sub{display:block!important}
+#mainMenu[data-page]{width:100%;max-width:610px!important;margin:auto!important;gap:10px!important;padding:8px 14px calc(98px + env(safe-area-inset-bottom))!important;box-sizing:border-box}
+#mainMenu[data-page] .ri-heading,#mainMenu[data-page] .kd-wordmark,#mainMenu[data-page] .menu-opts>.kd36off,#mainMenu[data-page]:not([data-page=play]) .ri-quick,#mainMenu[data-page]:not([data-page=more]) :is(#nxQpBlock,#radioBar){display:none!important}
+#mainMenu[data-page] .menu-topbar{margin:0!important;padding:0!important;min-height:46px!important}
+#mainMenu[data-page] .profilechip{background:none!important;border:none!important;box-shadow:none!important;padding:2px!important}
+#mainMenu[data-page] .ri-quick{position:relative;isolation:isolate;overflow:hidden;border:1px solid #c7a36496;border-radius:19px;align-items:center;justify-content:flex-end;min-height:clamp(165px,26dvh,238px);background:linear-gradient(180deg,#06101d36,#08101d11 38%,#060e20ed 95%),var(--kd-shared-title-art) center 34%/cover;box-shadow:0 8px 22px #0005;margin:0!important;padding:12px 6px!important;box-sizing:border-box;gap:9px!important}
+#mainMenu .royalName{font:700 clamp(23px,6.9vw,34px)/1 Georgia,serif;color:#fff2cb;letter-spacing:.045em;text-shadow:0 2px 6px black,0 0 15px black;text-transform:uppercase;margin:auto 0 4px}
+#mainMenu .royalName i{color:#f3c469;font-weight:400}
+#mainMenu[data-page] #nxQpBtn{width:min(70%,264px)!important;min-height:49px!important;border-radius:12px!important;letter-spacing:.02em;font:800 17px system-ui!important;color:#261906!important;background:linear-gradient(#ffebac,#edbd60)!important;box-shadow:0 3px 0 #8f642a,0 5px 16px #0007!important;padding:8px!important}
+#mainMenu[data-page] #nxQpSub{color:#f3e9da!important;font-size:11px!important;margin:0!important}
+#mainMenu #hallTabs{display:flex;flex:none;border-bottom:1px solid #ffffff28;gap:6px}
+#hallTabs button{position:relative;flex:1;min-height:44px;border:none;color:#aebdd0;background:none;font:700 14px system-ui;cursor:pointer;padding:0}
+#hallTabs button[aria-pressed=true]{color:#ffdb90}
+#hallTabs button[aria-pressed=true]:after{content:"";position:absolute;bottom:-1px;left:10%;width:80%;height:3px;border-radius:4px;background:#ffd388;box-shadow:0 -3px 16px #efb44670}
+#mainMenu[data-page] .menu-opts{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important;margin:0!important;flex:none}
+#mainMenu[data-page] .menu-opts>button:not(.kd36off){border:1px solid #ffffff26!important;border-radius:15px!important;box-shadow:inset 0 1px #ffffff0e,0 3px 7px #0002!important;background:linear-gradient(115deg,#1e2c41,#101b2b)!important;margin:0!important}
+#mainMenu[data-page=play] .menu-opts>button.hallMode:not(.kd36off){display:flex!important;flex-direction:column!important;align-items:flex-start!important;justify-content:center!important;position:relative;overflow:hidden;text-align:left!important;gap:3px!important;width:100%;min-height:clamp(89px,13dvh,116px)!important;padding:12px 13px!important;background:radial-gradient(ellipse at 100% 5%,var(--wash),transparent 78%),linear-gradient(115deg,#192537,#0e1626)!important;color:#fff4de!important}
+#mainMenu .hallMode svg{width:25px;height:25px;color:var(--tint);margin-bottom:5px}
+#mainMenu .hallMode b{color:#fff6e6;font:700 16px/1.2 system-ui}
+#mainMenu .hallMode small,#mainMenu #campMenuBtn .camp-menusub{color:#c0cee1!important;font:500 11.5px/1.3 system-ui!important;opacity:1;margin:0}
+#mainMenu[data-page] #kdd-open{grid-column:1/-1;position:relative}
+#mainMenu[data-page] .g-trirow:not(.kd36off){display:grid!important;grid-column:1/-1;grid-template-columns:repeat(3,1fr)!important}
+#mainMenu[data-page] .menu-opts .g-trirow #shopBtn{display:flex!important}
+#mainMenu[data-page] button:active{transform:scale(.98)}
+#mainMenu[data-page] button:focus-visible{outline:2px solid #ffe5a2;outline-offset:-3px}
+@media(max-height:720px){
+#mainMenu[data-page]{gap:6px!important}
+#mainMenu[data-page] .ri-quick{min-height:145px;padding:9px!important;gap:6px!important}
+#mainMenu[data-page=play] .menu-opts>button.hallMode:not(.kd36off){padding:9px 11px!important}
+}
+@media(max-width:355px){#mainMenu .hallMode b{font-size:14px}#mainMenu .hallMode small{font-size:10px!important}}
+@media(orientation:landscape) and (max-height:520px){
+#mainMenu[data-page]{max-width:940px!important}
+#mainMenu[data-page=play] .menu-opts{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+#mainMenu[data-page] .ri-quick{flex-direction:row!important;min-height:68px!important;justify-content:space-evenly;background-position:center 31%}
+#mainMenu[data-page] .royalName{font-size:20px;margin:0}
+#mainMenu[data-page] #nxQpBtn{width:175px!important}
+#mainMenu[data-page] #nxQpSub{max-width:28%}
+}
+</style>
+<script>
+document.addEventListener("DOMContentLoaded",()=>{
+const menu=document.querySelector('#mainMenu'),grid=menu.querySelector('.menu-opts'),quick=menu.querySelector('.ri-quick');
+const el=s=>menu.querySelector(s);
+const title=document.createElement('div');title.className='royalName';title.innerHTML='Kings <i>&amp;</i> Dice';quick.prepend(title);
+el('#nxQpBtn').textContent='Quick Play';
+const tabs=document.createElement('nav');tabs.id='hallTabs';tabs.setAttribute('aria-label','Main menu');grid.before(tabs);
+const campaign=el('#campMenuBtn');if(campaign)grid.insertBefore(campaign,el('#learnBtn'));
+const modes=[
+['[data-menu-nav=online]','Play Online','Live matches','#87d2ff','#245388','<circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18M5 6.5Q12 10 19 6.5M5 17.5Q12 14 19 17.5"/>'],
+['[data-menu-mode=ai]','Play vs AI','Pick a difficulty','#ccaeff','#49346f','<path d="M6 21h14M8 18h10c0-6 3-11-5-13L9 2v4L3 13l2 3 6-3q0 3-3 5Zm1-9h.5M15 4q7 3 6 12"/>'],
+['[data-menu-mode=local]','Pass & Play','Share one device','#84e5ce','#15584e','<circle cx="9" cy="8" r="4"/><path d="M2 21v-2a7 6 0 0 1 14 0v2M16 5a3.5 3.5 0 0 1 0 7M18 15q4 1 4 6"/>'],
+['#campMenuBtn','Campaign','The Climb','#ffda85','#694629','<path d="M6 3h12v5a6 6 0 0 1-12 0ZM6 5H2q0 7 5 6M18 5h4q0 7-5 6M12 14v5M7 21h10M9 19h6"/>']];
+for(const [sel,name,sub,tint,wash,icon] of modes){
+ const btn=el(sel);if(!btn)continue;
+ const progress=btn.querySelector('#campMenuSub');
+ btn.classList.add('hallMode');btn.style.setProperty('--tint',tint);btn.style.setProperty('--wash',wash);
+ btn.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round">'+icon+'</svg><b class="g-title"></b>';
+ btn.querySelector('b').textContent=name;
+ const note=progress||document.createElement('small');if(!progress){note.textContent=sub;note.className="g-sub";}btn.append(note);
+}
+function show(page){
+ menu.dataset.page=page;
+ for(const e of grid.children){
+ const section=e.id==='inviteMenuBtn'?'play more':e.classList.contains('hallMode')?'play':['learnBtn','kdQsBtn','kdi25-open','kdi10-open'].includes(e.id)?'practice':e.id==='kdd-open'?'play practice':'more';
+ e.classList.toggle('kd36off',!section.split(' ').includes(page));
+ }
+ for(const b of tabs.children)b.setAttribute('aria-pressed',String(page===b.dataset.page));
+ menu.scrollTop=0;
+}
+for(const text of ['Play','Practice','More']){
+ const b=document.createElement('button');b.type='button';b.textContent=text;b.dataset.page=text.toLowerCase();b.onclick=()=>show(b.dataset.page);tabs.append(b);
+}
+document.querySelector('[data-nav="home"]')?.addEventListener('click',()=>show('play'));
+const chat=document.getElementById('gchatTab');if(chat)el('.menu-topbar').insertBefore(chat,el('.topgear'));
+const direct=el('#inviteMenuBtn');
+ if(direct){
+   grid.insertBefore(direct,el('#kdd-open'));
+   direct.innerHTML='<svg width="26" height="26" viewBox="0 0 24 24" stroke="#ffda91" stroke-width="1.8" fill="none" aria-hidden="true"><circle cx="8" cy="7" r="4"/><path d="M1 21v-2a7 6 0 0 1 14 0v2M19 6v8m-4-4h8"/></svg><span><b>Invite a Friend</b><small>Private game · No account needed</small></span><span aria-hidden="true">›</span>';
+ }
+const puzzle=el('#kdd-open b');if(puzzle)puzzle.textContent='Daily Puzzle';
+const mark=el("#kdd-open .kdd-emblem");if(mark)mark.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" fill="none" stroke-width="1.6"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M3 9h18M8 1v5m8-5v5M8 15l3 3 5-6"/></svg>';
+new MutationObserver(()=>show(menu.dataset.page)).observe(grid,{childList:true});
+show('play');
+});
+</script>
+<style id="kd36q">body.show-nxplay::before,body.show-nxfriends::before{background:radial-gradient(ellipse at 30% 0%,#20345288,transparent 55%),#070e19}
+#nxPlay,#nxFriends{padding-inline:6px;padding-bottom:calc(118px + env(safe-area-inset-bottom))}
+#nxPlay .nx-topbar,#nxFriends .nx-topbar{padding:0 0 9px;border:none}
+#nxPlay .nx-iconbtn,#nxFriends .nx-iconbtn{background:#121f31;border:1px solid #384661;border-radius:12px;width:42px;height:42px}
+#nxStep2>.nx-title{display:none}
+#nxPlay #nxOppLine{border:1px solid #d9bb805e;border-radius:15px;padding:16px 8px;margin:2px 0 10px;background:linear-gradient(90deg,#07112547,#0b13229c,#08122247),var(--kd-shared-title-art) center 33%/cover;text-shadow:0 2px 5px #04091b;color:#fff0c9;text-align:center;font:700 21px Georgia,serif}
+#nxPlay #nxCatGrid{grid-template-columns:repeat(3,minmax(0,1fr));padding:0;gap:4px;margin:0 0 10px;border-bottom:1px solid #fff2}
+#nxPlay #nxCatGrid .nx-cat{align-items:center;justify-content:center;text-align:center;min-height:44px;min-width:0;background:none;box-shadow:none;border:none;border-radius:0;margin:0;padding:4px 0;color:#b9c5d9;overflow-wrap:anywhere}
+#nxPlay #nxCatGrid .nx-cat.on{box-shadow:inset 0 -3px #fbd68c;color:#ffdf99}
+#nxPlay #nxCatGrid .nx-cat-name{font:700 clamp(11px,3.4vw,14px) system-ui;color:inherit}
+#nxPlay .nx-cat-ic,#nxPlay .nx-cat-sub{display:none}
+#nxPlay #nxModeHead{font:700 11px system-ui;color:#bcc9e0;letter-spacing:.12em;margin:13px 0 8px}
+#nxPlay #nxModeGrid{display:grid;grid-template-columns:1fr;gap:7px}
+#nxPlay #nxModeGrid .nx-mode{display:flex;align-items:center;min-height:60px;padding:9px 12px;border:1px solid #37465e;border-radius:13px;background:linear-gradient(110deg,#1a293f,#111b2c);box-shadow:none;gap:12px}
+#nxPlay #nxModeGrid .nx-mode.on{background:linear-gradient(110deg,#303952,#202a40);border-color:#eaca83}
+#nxPlay #nxModeGrid .nx-mode-ic{font:23px Georgia;color:#ffe2a1;width:26px;text-align:center}
+#nxPlay #nxModeGrid .nx-mode-name{font:700 14px system-ui;color:#fff3db}
+#nxPlay #nxModeGrid .nx-mode-desc{font:500 11.5px/1.32 system-ui;color:#bfcee1}
+#nxPlay #nxModeGrid .nx-mode:not(.soon)::after{content:"";margin-left:auto;flex:none;width:14px;height:14px;border:1px solid #79899c;border-radius:50%}
+#nxPlay #nxModeGrid .nx-mode.on:not(.soon)::after{background:#ffda8b;border-color:#ffda8b;box-shadow:inset 0 0 0 3px #263048}
+#nxPlay #nxSummary{margin-top:12px;padding:12px 14px;background:#121e30;border:1px solid #34455f;border-radius:16px}
+#nxSummary .nx-sum-row{min-height:36px}
+#nxSummary #nxCustomizeBtn{padding:8px 10px;color:#ffdb92;background:#202f45;border:1px solid #42546d;border-radius:10px}
+#nxSummary.qInline .nx-sum-set,#nxSummary.qInline[data-opp=ai] #nxSumNames,#nxSummary .kdi15-group[hidden]{display:none!important}
+#nxSummary .kdi15-setup{margin-top:9px;padding-top:9px;gap:11px}
+#nxSummary .kdi15-choice{gap:6px}
+#nxSummary .kdi15-choice button{min-height:41px;border-radius:10px;background:#19283e;font-size:13px}
+#nxSummary .kdi15-choice button[aria-pressed=true]{background:#f7d28b;color:#251906;border-color:#ffe5b5}
+.qArena summary{padding:10px 0;color:#ced9eb;font:650 13px system-ui;cursor:pointer}
+#nxStartBar{background:linear-gradient(transparent,#070e19 18%);padding-top:16px}
+#nxStartBar #nxStartBtn{border-radius:14px;color:#251706;background:linear-gradient(#ffecab,#edbd60);box-shadow:inset 0 -3px #aa7d38;border:1px solid #ffebaf;min-height:52px;font:800 16px system-ui}
+#nxStartBar #nxStartBtn:disabled{opacity:.55}
+#nxSheet .nx-seg button,#nxPlay button,#nxFriends button{touch-action:manipulation}
+#nxPlay button:focus-visible,#nxSummary summary:focus-visible{outline:2px solid #acdcff;outline-offset:1px}
+body.playing #boardStage .turntimer.on{margin-left:auto;position:relative;justify-content:center;min-width:47px;overflow:hidden;font:800 13px/1 system-ui;font-variant-numeric:tabular-nums;padding:5px 6px 7px;background:#091421;color:#fff4d6;border-radius:7px;border:1px solid #445674}
+body.playing #boardStage .turntimer.on:after{content:"";position:absolute;left:0;bottom:0;width:var(--qtime,100%);height:3px;background:#efc478}
+body.playing #boardStage .turntimer.on.low{color:#ffb4a9;border-color:#d8705f;background:#361c24;animation:none}
+body.playing #boardStage .turntimer.on.low:after{background:#ff8575}
+body.playing #boardStage .playerbar.is-turn{background:linear-gradient(100deg,#2a354a,#101e30)!important;border-color:#ccaa6f99!important}
+body.playing #boardStage #rollBtn[data-readout]{background:linear-gradient(125deg,#1a2c45,#122033)!important;color:#ffdc95!important;display:flex;gap:5px;flex-direction:column;justify-content:center;align-items:center;opacity:1;text-transform:none;border-color:#465673!important}
+#rollBtn[data-readout] strong{font:750 16px/1.15 system-ui;overflow-wrap:anywhere}
+#rollBtn[data-readout] small{font:600 11px/1.2 system-ui;color:#cad6eb}
+@media(min-width:760px),(orientation:landscape) and (min-width:650px){
+#nxPlay{max-width:960px}
+#nxStep2:not([style*="display: none"]):not([style*="display:none"]){display:grid!important;grid-template-columns:1.05fr 1fr;gap:0 18px;align-items:start}
+#nxStep2 #nxOppLine,#nxStep2 #nxCatGrid,#nxStep2 #nxModeHead,#nxStep2 #nxModeGrid{grid-column:1}
+#nxStep2 #nxSummary{grid-column:2;grid-row:1/6;margin-top:2px}
+}
+@media(max-height:480px) and (orientation:landscape){
+#nxPlay #nxOppLine{padding:7px}
+#nxPlay .nx-topbar{padding-bottom:3px}
+#nxPlay #nxModeHead{display:none}
+#nxPlay #nxModeGrid .nx-mode{min-height:48px;padding:5px 8px}
+#nxSummary .kdi15-setup{gap:6px}
+}
+@media(max-height:480px) and (orientation:landscape){
+#nxStartBar{padding-block:6px calc(6px + env(safe-area-inset-bottom))}
+#nxStartBar #nxStartBtn{min-height:44px;padding:7px}
+#nxPlay #nxSummary{padding:7px 10px}
+#nxSummary .kdi15-setup{margin-top:5px;padding-top:5px}
+#nxPlay #nxCatGrid{margin-bottom:5px}
+#nxPlay #nxModeGrid{gap:5px}
+}
+#nxPlay #nxModeGrid .nx-mode-main{min-width:0}
+</style><style>
+#mainMenu[data-page] .menu-opts>#inviteMenuBtn:not(.kd36off){grid-column:1/-1;display:flex!important;align-items:center;gap:12px;min-height:61px;padding:9px 15px!important;text-align:left;color:#fff2d9;border-color:#96784a!important;background:linear-gradient(109deg,#342d28,#171e30)!important}
+#inviteMenuBtn b,#inviteMenuBtn small{display:block}#inviteMenuBtn b{font:750 15px system-ui}#inviteMenuBtn small{color:#d5ccba;font:500 11px system-ui;margin-top:2px}
+#inviteMenuBtn span:last-child{margin-left:auto;font-size:21px;color:#ffd68a}
+#srvWaitRoom .srv-invite-row button{touch-action:manipulation;min-height:44px}
+</style><style>
+#friendRoom{box-sizing:border-box;width:min(94vw,390px);max-height:90dvh;overflow:auto;padding:0;border:1px solid #947342;background:#101a2a;border-radius:21px;color:#f7f2e6;text-align:center;box-shadow:0 18px 80px #000b;font:500 14px/1.45 system-ui}
+#friendRoom::backdrop{background:#040916ef}
+#friendRoom header{display:grid;align-content:center;height:126px;background:linear-gradient(#08122330,#101a2a),var(--kd-shared-title-art) center 33%/cover;text-shadow:0 2px 4px #000}
+#friendRoom h2{font:700 25px Georgia;margin:8px 0;color:#fff3cf}
+#friendRoom small{letter-spacing:.16em;font:700 11px system-ui;color:#fed896}
+#friendRoom section{padding:0 20px 20px}
+#friendRoom p{font-size:14px;margin:10px 0;color:#d3dceb}
+#friendRoom button,#friendRoom input{display:block;box-sizing:border-box;width:100%;margin:9px 0 0;min-height:47px;border-radius:12px;font:700 15px system-ui;background:#1b2b41;border:1px solid #42536a;color:#faf5e3;cursor:pointer}
+#friendRoom #friendSend{background:linear-gradient(#ffe8ad,#e5b256);border-color:#ffd68b;color:#2b1a08}
+#friendRoom #friendCancel{background:none;border:0;color:#c2cfe0;font-size:13px}
+#friendRoom input{font-size:12px;padding:8px}
+#friendRoom [hidden]{display:none!important}
+#friendCode{font:750 25px system-ui;letter-spacing:.13em;color:#ffdd99}
+#friendRoom #friendNote{font-size:13px;color:#ffdf98}
+</style>
+<dialog id="friendRoom" aria-labelledby="friendTitle">
+<header><small>KINGS &amp; DICE</small><h2 id="friendTitle">Invite a friend</h2></header>
+<section><div id="friendCode"></div>
+<p id="friendStatus" role="status"></p>
+<div id="friendActions" hidden>
+<button type="button" id="friendSend">Share invite</button>
+<button type="button" id="friendCopy">Copy link</button>
+<input hidden id="friendManual" readonly aria-label="Invite link">
+</div><p id="friendNote" role="status"></p>
+<button type="button" id="friendCancel">Cancel</button>
+</section></dialog>
+<script>
+(()=>{
+ const el=id=>document.getElementById(id),box=el('friendRoom'),note=el('friendNote'),status=el('friendStatus'),actions=el('friendActions');
+ let watch,created,at;
+ function hide(){clearInterval(watch);box.close();}
+ function cancel(){
+  hide(); kdFriend=null;
+  if(SRV.active && SRV.phase==='waiting')srvLeaveRoom();
+  document.body.classList.remove('kd-srv');
+  goToMainMenu();
+ }
+ box.oncancel=e=>{e.preventDefault();cancel();};
+ el('friendCancel').onclick=cancel;
+ function live(){return SRV.active && SRV.roomCode && SRV.phase==='waiting' && SRV.welcomed && SRV.status==='connected';}
+ function refresh(){
+  if(!box.open){clearInterval(watch);return;}
+  if(SRV.phase==='playing'||SRV.phase==='finished'||!kdFriend||kdFriend.role!=='host'){hide();return;}
+  if(kdFriend.problem){status.textContent=kdFriend.problem;actions.hidden=true;return;}
+  if(live()){
+   if(!created){
+    created=true;el('friendCode').textContent=SRV.roomCode;
+    el('friendCancel').textContent='Close room';
+    if(location.protocol==='file:')note.textContent='This local file links to the public game. One-tap joining requires this version to be published there.';
+   }
+   const joined=SRV.lastState?.players?.[opp(SRV.mySrvColor)];
+   actions.hidden=!!joined;
+   const msg=joined?'Your friend is here. Getting the board ready…':'Send the link and keep this tab open. Your friend joins in their browser without an account.';
+   if(status.textContent!==msg)status.textContent=msg;
+  }else{
+   actions.hidden=true;
+   const msg=SRV.status==='failed'||Date.now()-at>80000?'Couldn’t reach the server. Close this window and try again.':created?'Reconnecting to your room…':'Creating a private Classic game…';
+   if(status.textContent!==msg)status.textContent=msg;
+  }
+ }
+ window.kdShowHost=()=>{
+   at=Date.now();created=false;note.textContent='';el('friendCode').textContent='';el('friendCancel').textContent='Cancel';
+   el('friendManual').hidden=true;el('friendManual').value='';actions.hidden=true;
+   el('friendSend').hidden=!navigator.share;
+   box.showModal();refresh();clearInterval(watch);watch=setInterval(refresh,250);
+ };
+ async function copy(){
+  if(!live())return;
+  const url=srvInviteLink();
+  try{await navigator.clipboard.writeText(url);note.textContent='Copied. Paste the link into your conversation.';}
+  catch{const t=el('friendManual');t.hidden=false;t.value=url;t.focus();t.select();note.textContent='Select and copy this link.';}
+ }
+ el('friendCopy').onclick=copy;
+ el('friendSend').onclick=async()=>{
+   if(!live())return;
+   try{await navigator.share({title:'Kings & Dice',text:'Play Kings & Dice with me. Open the link to join my game.',url:srvInviteLink()});}
+   catch(e){if(e.name!=='AbortError')copy();}
+ };
+})();
+</script>
+</body></html>
