@@ -30326,7 +30326,7 @@ body.kd-pure-on #kdrBtn{display:none!important}
      failure. The banner lives INSIDE #mainMenu, so it can never appear
      mid-match; a check that lands during a match simply waits on the menu.
      Presentation only — no game state is read or touched. */
-  var STAMP = 'v2026.12.18b';
+  var STAMP = 'v2026.12.18e';
   window.KD_BUILD_STAMP = STAMP;
   var lastCheck = 0, checking = false;
 
@@ -41216,10 +41216,22 @@ try{
     doMove = function(m){
       var active = hpOn() || (aliasDepth>0 && typeof G!=="undefined" && G && G.variant==="pure");
       if (active && m && m.piece==="k" && typeof isHillSquare==="function" && isHillSquare(m.tr, m.tc)){
-        var prev = G.variant;
+        var saved = { phase:G.phase, activeDie:G.activeDie, dice:G.dice,
+                      diceUsed:G.diceUsed, roll:G.roll };
         G.variant = "hill";
+        /* Base doMove's stale-input guard exempts pure/hillpure but
+           demands a live die from every other variant — aliasing to
+           "hill" made it silently refuse the centre move (Pure has
+           no dice). Present a dummy King die for this one call;
+           hillEntryAllowed + live-board revalidation still run. */
+        G.phase = "await-move"; G.activeDie = 0; G.dice = [6]; G.diceUsed = [false];
         try{ return origDoMove.apply(this, arguments); }
-        finally{ G.variant = "hillpure"; }
+        finally{
+          G.variant = "hillpure";
+          G.dice = saved.dice; G.diceUsed = saved.diceUsed; G.roll = saved.roll;
+          G.activeDie = saved.activeDie;
+          if (!G.over) G.phase = saved.phase;
+        }
       }
       var self = this, args = arguments;
       return asPure(function(){ return origDoMove.apply(self, args); });
