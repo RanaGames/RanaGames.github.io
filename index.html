@@ -4764,7 +4764,7 @@ html.comp-reduce .board.shuffle-reveal .piece,html.comp-reduce .board.shuffle-re
       <p><b>You choose the order:</b> tap any die to use it next. Each die can be used once, then it's spent.</p>
       <p>If a die's piece has <b>no legal move yet</b>, that die is <b>not lost</b> — it stays for the rest of this turn. Try another die first; that move may unblock it (for example, a pawn moves and a bishop's path opens), and then the first die can be used. A die is only lost when the turn ends — all dice spent, you tap <b>End Turn</b>, or no remaining die can move at all so no move can unblock anything.</p>
       <p>In Classic, each move must leave your King safe. Block the attack, take the attacker or move your King. A red <b>!</b> marks danger. If no die gives you a playable action, your turn passes. A Shield can buy you time.</p>
-      <p><b>You win by capturing (killing) the enemy King.</b> Capture ends Classic immediately, even mid-turn. A trapped King under attack still rolls. Only a side with no legal moves and no check is stalemated.</p>
+      <p><b>You win by capturing (killing) the enemy King.</b> Capture ends Classic immediately, even mid-turn. A trapped King still rolls. Dice chess has no stalemate: a side with no legal move keeps rolling until a die can be played.</p>
     </div>
 
     <div class="about-sec">
@@ -4808,7 +4808,7 @@ html.comp-reduce .board.shuffle-reveal .piece,html.comp-reduce .board.shuffle-re
       <p><b>Random Royals:</b> on Start, each side's back rank is arranged in a <b>random order</b> — bishops always land on opposite colours, and the <b>same arrangement is mirrored</b> for both sides, so it is fair. The arrangement is made once by the host/creator and travels in turn codes and Live rooms. <b>Castling is disabled in this mode.</b></p>
       <p><b>Shrinking Board:</b> after every <b>5 full rounds</b> the board's outer ring <b>burns away</b> and becomes lava — anything standing on it is removed, and <b>if a King burns, its owner loses</b> (both Kings burning together is a draw). Lava squares are out of play: nothing can move onto them and sliders stop at them. During the round before a burn, the doomed ring glows and the turn banner counts down.</p>
       <p><b>Zombie:</b> Captured pieces wait in the <b>graveyard</b> (the captured-piece rows by the board). When you roll a <b>WILD</b> die, you may spend it to <b>resurrect</b> one of your own captured pieces — never a King — onto any empty square of your own first two ranks, instead of moving. A captured King still ends the game as usual.</p>
-      <p><b>Royal Guard:</b> the classic check rules — these apply <b>only in this mode</b>; every other mode still wins by capturing the King. In Royal Guard no move may leave your own King attacked, so the King can never actually be captured and Kings can never stand next to each other. <b>Giving check ends your turn immediately</b> — any remaining dice are lost, even on a discovered check. When your turn starts in check, you roll as normal but only <b>escape moves</b> count (move the King, capture the attacker, block the line, or take a checking pawn en passant — castling out of, through or into check is illegal). Any die that cannot be used in an escape can be <b>rerolled once</b> with the gold button under the board. If no escape exists at all, it is <b>checkmate</b> before you roll; if escapes exist but your roll and reroll give you no die to play one, it is <b>checkmate by dice</b>. Not in check but with no legal move at all is <b>stalemate</b> — a draw; having moves that simply don't match your dice just passes the turn, as in every mode.</p>
+      <p><b>Royal Guard:</b> the classic check rules — these apply <b>only in this mode</b>; every other mode still wins by capturing the King. In Royal Guard no move may leave your own King attacked, so the King can never actually be captured and Kings can never stand next to each other. <b>Giving check ends your turn immediately</b> — any remaining dice are lost, even on a discovered check. When your turn starts in check, you roll as normal but only <b>escape moves</b> count (move the King, capture the attacker, block the line, or take a checking pawn en passant — castling out of, through or into check is illegal). Any die that cannot be used in an escape can be <b>rerolled once</b> with the gold button under the board. If no escape exists at all, it is <b>checkmate</b> before you roll; if escapes exist but your roll and reroll give you no die to play one, it is <b>checkmate by dice</b>. Not in check but with no legal move at all is <b>not stalemate</b> — dice chess has none, so you keep rolling until a die can be played; having moves that simply don't match your dice just passes the turn, as in every mode.</p>
       <p><b>Pure Chess:</b> real chess, exactly as it has always been played — <b>no dice at all</b>. One move per turn and the full classic rules: your King must never be left in check, castling out of, through or into check is illegal, en passant works as normal, pawns promote to the piece you choose, and games end in <b>checkmate</b> or <b>stalemate</b> — the enemy King is never captured. Play it vs the Computer, in 2 Players, or in Friend rooms.</p>
     </div>
 
@@ -6665,7 +6665,7 @@ var VARIANT_NOTES = {
   random: "Random Royals: the back rank is shuffled once (bishops on opposite colours), mirrored for both sides. Castling is DISABLED in this mode.",
   shrink: "Shrinking Board: after every 5 rounds the outer ring burns away. Pieces caught on it are removed — if a King burns, its owner loses.",
   zombie: "Zombie: Captured pieces wait in the graveyard (the captured rows) — spend a WILD die to resurrect one onto your first two ranks instead of moving.",
-  guard: "Royal Guard: the classic check rules. No move may leave your own King attacked, giving check ends your turn at once, and a checked player may reroll useless dice once to find an escape. Checkmate (or checkmate by dice) wins; stalemate draws."
+  guard: "Royal Guard: the classic check rules. No move may leave your own King attacked, giving check ends your turn at once, and a checked player may reroll useless dice once to find an escape. Checkmate (or checkmate by dice) wins; there is no stalemate — a side with no legal move keeps rolling."
 };
 function variantLabel(){ return VARIANT_LABELS[G.variant] || "Normal"; }
 function pendingVariantLabel(){ return VARIANT_LABELS[G.pendingVariant] || "Normal"; }
@@ -8202,12 +8202,16 @@ function startTurn(){ kdSyncLocalFlip();
   G.turnLog=[]; G.pendingEp=null;
   G.guardTurnInCheck=false; G.guardRerollUsed=false;
   if (G.over){ renderBoard(); return; }
-  /* ROYAL GUARD: checkmate / stalemate are judged at the START of the turn,
-     from the board alone (dice do not matter yet). */
+  /* ROYAL GUARD checkmate / PURE checkmate+stalemate are judged at the
+     START of the turn, from the board alone (dice do not matter yet).
+     Dice chess has NO stalemate (Inaam, 2026-12-19): a Guard player not
+     in check with no legal move simply rolls — checkDicePlayable keeps
+     them rolling until a die can be played. Pure/Hill Pure keep the
+     classic stalemate draw. */
   if (G.variant==="guard" || G.variant==="pure"){
     var gInCheck = inCheck(G.st.board, G.st.turn);
     var gLegal = legalMoves(G.st, G.st.turn, null);
-    if (!gLegal.length){
+    if (!gLegal.length && (gInCheck || G.variant==="pure")){
       G.over=true; G.phase="over";
       if (gInCheck){
         G.winner = opp(G.st.turn);
@@ -8756,7 +8760,40 @@ function checkDicePlayable(){
   if (typeof SRV!=="undefined" && SRV.active) return; // server decides turn flow; auto-end is handled from server die status
   if (G.over || G.phase!=="await-move") return;
   if (!diceLeft()) return;
-  if (anyDiePlayable()) return;
+  if (anyDiePlayable()){ G._kdKeepRolling=0; return; }
+  /* NO STALEMATE IN DICE CHESS (Inaam, 2026-12-19): a fresh roll with
+     ZERO legal moves on the board does not end the game or pass the
+     turn — the player keeps rolling until a die can be played. Only a
+     special can be playable with no legal moves (SHIELD always, SWAP
+     with 2+ pieces), so after 6 failed rerolls the next roll is
+     guaranteed a SHIELD die: the loop always terminates, never
+     soft-locks. Mid-turn (a die already spent) keeps the normal
+     all-stuck pass below. Pure/Hill Pure never reach here. */
+  if (G.variant!=="pure" && G.variant!=="hillpure"
+      && !G.diceUsed.some(function(u){ return u; })
+      && !legalMoves(G.st, G.st.turn, null).length){
+    G._kdKeepRolling = (G._kdKeepRolling||0) + 1;
+    if (G._kdKeepRolling > 40){ /* absolute guard: pass, never loop forever */
+      G._kdKeepRolling = 0;
+      toast("No playable die after all that rolling — turn passes.");
+    } else {
+      var faces = genFaces();
+      if (G._kdKeepRolling >= 6 && faces.length) faces[0] = "SHIELD";
+      G.turnLog.push("🎲 no legal move — roll again");
+      CALL_OVERRIDE = { glyph:"🎲", kind:"info", title:"No legal move — keep rolling",
+        sub:"Dice chess has <b>no stalemate</b>. " + escHtml(playerName(G.st.turn)) + " rolls again until a die can be played." };
+      setStatus("<b>No legal move — no stalemate in dice chess.</b> Rolling again…");
+      if (G._kdKeepRolling===1) toast("No legal move — no stalemate in dice chess, keep rolling!");
+      G.phase = "rolling";
+      renderBoard();
+      broadcastRoll(faces);
+      animateDice(function(f){
+        settleRolls(f);
+        if (G.mode==="ai" && G.st.turn===(G.aiColor||"b") && !G.over && G.phase==="await-move") later(aiNextDie, 800);
+      }, faces, G.st.turn);
+      return;
+    }
+  }
   for (var i=0;i<G.dice.length;i++){
     if (!G.diceUsed[i]){ G.diceUsed[i]=true; G.turnLog.push("🎲" + dieLabel(G.dice[i]) + " ✕"); }
   }
@@ -9267,15 +9304,11 @@ function finishTurn(){
       }
     }
   }
-  // A trapped, attacked king still gets a roll.
-  var moves = legalMoves(G.st, G.st.turn, null);
-  if (!moves.length && G.variant!=="guard" && G.variant!=="pure" && !sThreat()){
-    G.over=true; G.winner="draw"; G.phase="over";
-    settleCoins();
-    renderBoard(); showGameOver("Draw", nameWithColour(G.st.turn) + " has no movable piece at all — it's a draw.");
-    afterAnyMove(); broadcastState();
-    return;
-  }
+  // Dice chess has NO stalemate (Inaam, 2026-12-19): a side with no
+  // legal move at all — trapped king attacked or not — still gets its
+  // roll, and checkDicePlayable keeps it rolling until a die can be
+  // played. (36U3's sThreat() trapped-king roll is now simply every
+  // no-move dice turn.) Pure/Hill Pure stalemate is judged in startTurn.
   if (G.mode==="link"){ G.linkLocked=true; updateLinkCode(); }
   broadcastState();
   startTurn();
@@ -10955,7 +10988,8 @@ function loadCode(){
       if (G.variant!=="horde" && !findKing(G.st.board, "w")){ G.over=true; G.winner="b"; }
       else if (!findKing(G.st.board, "b")){ G.over=true; G.winner="w"; }
       else if (G.variant==="horde" && countPieces(G.st.board, "w", null)===0){ G.over=true; G.winner="b"; }
-      else if (!legalMoves(G.st, G.st.turn, null).length && !sThreat()){ G.over=true; G.winner="draw"; }
+      /* no-moves load: Pure/Hill Pure stalemate is judged by startTurn;
+         dice modes have no stalemate — the side to move keeps rolling. */
     }
     if (G.over) settleCoins();
     note.className="note ok";
@@ -30699,7 +30733,7 @@ body.kd-pure-on #kdrBtn{display:none!important}
      failure. The banner lives INSIDE #mainMenu, so it can never appear
      mid-match; a check that lands during a match simply waits on the menu.
      Presentation only — no game state is read or touched. */
-  var STAMP = 'v2026.12.19c';
+  var STAMP = 'v2026.12.19d';
   window.KD_BUILD_STAMP = STAMP;
   var lastCheck = 0, checking = false;
 
