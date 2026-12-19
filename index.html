@@ -4259,7 +4259,7 @@ html.reduce-motion body.playing #boardStage .playerbar .kdtray .kdchip{transitio
 .kdi10-replaydice .spent{opacity:.7;border-style:dashed}
 @media(max-height:450px) and (orientation:landscape){.kdi10-replaycontrols button{min-height:36px}.kdi10-replayline{padding:5px 8px}.srv-history-list .srv-hist-item{padding:8px}}
 </style>
-</head>
+<style>[data-dstate="stuck"]{outline:2px dashed #dfa558;outline-offset:-3px}[data-dstate="selected"]{outline:2px solid #ffe39a;outline-offset:-3px}</style><style>html body #mainMenu .menu-opts>.g-trirow:not(.kd36off) button#customBtn.gbtn{display:flex!important}</style></head>
 <style id="kd-playflow">
 /* ============================================================
    PLAY FLOW REDESIGN — opponent-first navigation, "Choose Your
@@ -5634,6 +5634,7 @@ html.comp-reduce .board.shuffle-reveal .piece,html.comp-reduce .board.shuffle-re
 <div class="sheetdrawer navpanel" id="panelProfile" aria-label="Profile">
   <div class="sheetcard">
     <div class="chathead"><span class="ch-title">Profile</span><button class="chatclose" type="button" data-close-panel aria-label="Close profile">✕</button></div>
+<div id="banner34" style="display:flex;align-items:center;gap:10px;padding:12px;border-radius:14px;background:linear-gradient(105deg,#161829 55%,var(--accent));color:var(--accent)"><span style="border:2px double;border-radius:50%;padding:6px 10px;font-size:22px">♔</span><div style="min-width:0;flex:1"><strong id="name34" style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></strong><small>Local banner</small></div><select id="crest34" aria-label="Local profile banner" style="background:#161829;color:inherit;padding:9px;border:1px solid;border-radius:8px"><option>Crown</option><option>Jade</option><option>Amethyst</option></select></div>
     <label class="setlabel" for="profileName">Your display name (prefills game setups)</label>
     <div class="chatinputrow"><input id="profileName" type="text" maxlength="16" placeholder="Guest Player" autocomplete="off" /><button id="profileSaveBtn" type="button">Save</button></div>
     <div class="setrow" id="acctSection">
@@ -5858,12 +5859,12 @@ html.comp-reduce .board.shuffle-reveal .piece,html.comp-reduce .board.shuffle-re
 <div class="sheetdrawer navpanel" id="panelRadio" aria-label="Radio">
   <div class="sheetcard">
     <div class="chathead"><span class="ch-title">📻 Radio</span><button class="chatclose" type="button" data-close-panel aria-label="Close radio">✕</button></div>
-    <p class="panelnote" style="margin-top:2px;">Two stations: <b>House</b> — the game's own playlist on loop, streamed from the game's own site; and <b>Centreforce 883</b> — live UK house radio, streamed live from its own stream. Pick one below, or use the 🔊 button on the menu radio bar to turn the radio off or back on.</p>
+    <p class="panelnote">Choose a station or select Off. Use the speaker button to mute or resume the radio.</p>
     <div class="radio-station-list" id="radioStationList">
-      <button type="button" data-station="house"><b>House</b><small>The game's own playlist — “Tropical Love”, “What We Had That Night”, “Running”, on loop</small><span class="rs-dot">OFF</span></button>
-      <button type="button" data-station="centreforce"><b>Centreforce 883</b><small>Live UK house radio — the same station as The Dale's car radio, streaming live</small><span class="rs-dot">OFF</span></button>
-      <button type="button" data-station="rana"><b>Rana FM</b><small>Inaam's own tracks — “Hogwarts Drill”, “The Boy Who Lived”, “Staircases Move Remix”, “Slow Fade Into the Blue”, on loop</small><span class="rs-dot">OFF</span></button>
-      <button type="button" data-station="off"><b>Off</b><small>Radio off</small><span class="rs-dot">OFF</span></button>
+      <button type="button" data-station="house"><b>House</b><small>Game soundtrack · Loop</small><span class="rs-dot">OFF</span></button>
+      <button type="button" data-station="centreforce"><b>Centreforce 883</b><small>UK house · Live</small><span class="rs-dot">OFF</span></button>
+      <button type="button" data-station="rana"><b>Rana FM</b><small>Inaam’s playlist · Loop</small><span class="rs-dot">OFF</span></button>
+      <button type="button" data-station="off"><b>Off</b><small>Silence the radio</small><span class="rs-dot">OFF</span></button>
     </div>
     <div class="ingame-only">
       <div class="setrow"><span class="setlabel">Radio in this match</span><div class="varianttoggle setseg" role="group" aria-label="Radio in this match"><button type="button" id="radioInGameOn">On</button><button type="button" id="radioInGameOff" class="on">Off</button></div></div>
@@ -7220,12 +7221,12 @@ function dieAriaText(i, prefix){
   return prefix + " " + (i+1) + ": " + f + " (" + pieceName + "). Tap to move a " + pieceName + suffix;
 }
 function renderDice(){
-  ensureDiceDOM();
+  ensureDiceDOM(); var ready26=0;
   for (var i=0;i<Math.max(3, G.dice.length);i++){
     var faceI = i < G.dice.length ? G.dice[i] : null;
     paintDie(document.getElementById("die" + i), faceI);
     var pieceName = faceI ? dieLabel(faceI) : "";
-    var waiting = dieIsWaiting(i);
+    var waiting = dieIsWaiting(i); if(faceI&&!waiting&&!G.diceUsed[i]) ready26++;
     var die = document.getElementById("die" + i);
     var prevState = die.getAttribute("data-dstate");
     die.classList.toggle("used", !!G.diceUsed[i]);
@@ -7263,8 +7264,13 @@ function renderDice(){
     if (!rolled) hint.textContent = "Hit Roll — your dice land here";
     else if (G.over) hint.textContent = "Game over";
     else if (!diceLeft()) hint.textContent = "All dice spent";
+    else if(G.phase==='await-move' && isHumanTurn() && !ready26) hint.textContent='No playable dice left';
+    else if(G.phase==='await-move' && isHumanTurn() && G.activeDie!=null && G.dice[G.activeDie] && !isSpecialFace(G.dice[G.activeDie])){
+      var face26=G.dice[G.activeDie], n26=playableMoves(G.st.turn,DIE_FOR[face26]).length;
+      hint.textContent=dieLabel(face26)+' · '+(n26?n26+' legal move'+(n26===1?'':'s'):'Blocked — try another die');
+    }
     else if (G.activeDie!==null && G.activeDie!==undefined) hint.textContent = isSpecialFace(G.dice[G.activeDie]) ? SPECIAL_INFO[G.dice[G.activeDie]].title : "Move a " + NAME_FOR[DIE_FOR[G.dice[G.activeDie]]] + " — tap a glowing one";
-    else if (isHumanTurn()) hint.textContent = "Tap a die — it says which piece to move";
+    else if (isHumanTurn()) hint.textContent = G.phase==="await-move" ? ready26+" playable · Tap a die" : "Tap a die";
     else hint.textContent = playerName(G.st.turn) + " is playing\u2026";
   }
 }
@@ -8618,7 +8624,9 @@ function rollDice(){
     settleRolls(f);
   }, faces, G.st.turn);
 }
+var kd27=new WeakMap();
 function settleRolls(faces){
+ if(G.variant==='normal' && !G.specialsOn && ['ai','local','hotseat'].includes(G.mode)&&G.history.length)kd27.set(G.history[G.history.length-1],{side:G.st.turn,total:faces.length,used:0,cap:0,miss:false});
   CALL_OVERRIDE=null;
   G.dice = faces.slice();
   G.diceUsed=faces.map(function(){ return false; }); G.activeDie=null; G.roll=null; G.rollMoves=[]; G.selected=null;
@@ -9352,6 +9360,7 @@ function doMove(m){
       return;
     }
   }
+  try{let row=kd27.get(G.history[G.history.length-1]);if(row&&row.side===G.st.turn){row.used++;if(m.capture)row.cap++;if(m.capture==='k')row.miss=false;else if(G.dice.some((d,i)=>!G.diceUsed[i]&&movesForDie(G.st.turn,d).some(x=>x.capture==='k')))row.miss=true;}}catch(e){}
   var before = { board: cloneBoard(G.st.board), turn: G.st.turn, castling: JSON.parse(JSON.stringify(G.st.castling)), ep: G.st.ep, half: G.st.half };
   // castling rights updates
   var piece = G.st.board[m.fr][m.fc];
@@ -9526,7 +9535,9 @@ function showGameOver(title, msg){
   b.addEventListener("click", function(){ closeModal(); newGame(G.mode); });
   var b2=document.createElement("button"); b2.type="button"; b2.className="ghost"; b2.textContent="Look at the board";
   b2.addEventListener("click", closeModal);
-  box.appendChild(big); box.appendChild(h); box.appendChild(p); if (typeof coinP!=="undefined" && coinP) box.appendChild(coinP); box.appendChild(b); box.appendChild(b2);
+  box.appendChild(big); box.appendChild(h); box.appendChild(p); if (typeof coinP!=="undefined" && coinP) box.appendChild(coinP); let rows=G.history.map(x=>kd27.get(x)).filter(Boolean);
+ if(rows.length){let panel=document.createElement('details');panel.style.cssText='font-size:14px;line-height:1.6;margin:8px 0;color:inherit';panel.innerHTML='<summary style="cursor:pointer;color:#edc675">Turn review · '+rows.length+' recorded rolls</summary>';for(let c of ['w','b']){let r=rows.filter(x=>x.side===c);if(!r.length)continue;let sum=k=>r.reduce((n,x)=>n+Number(x[k]),0);let line=document.createElement('div');line.textContent=(c==='w'?'White':'Black')+' · '+sum('used')+'/'+sum('total')+' dice used · '+sum('cap')+' captures · '+sum('miss')+' turns passing up an immediate king capture';panel.append(line)}panel.append('Blocked dice count toward rolls. Only recorded turns in this session are included.');box.append(panel)}
+ box.appendChild(b); box.appendChild(b2);
   document.getElementById("overlay").classList.add("on");
   setStatus("<b>"+title+".</b> " + msg + (G.coinResult ? " <b>" + escHtml(G.coinResult) + "</b>" : ""));
 }
@@ -12615,7 +12626,10 @@ function radioRenderUI(){
       var on = btns[i].getAttribute("data-station")===MUSIC.station;
       btns[i].classList.toggle("on", on);
       var d = btns[i].querySelector(".rs-dot");
-      if (d) d.textContent = on ? "ON" : "OFF";
+      var state=String(on);
+      if(btns[i].getAttribute('aria-pressed')!==state) btns[i].setAttribute('aria-pressed',state);
+      var badge=on ? '✓' : '';
+      if(d && d.textContent!==badge) d.textContent=badge;
     }
   }
 }
@@ -13714,15 +13728,20 @@ function srvSaveSession(){
       try{ sessionStorage.removeItem(SRV_SESSION_KEY); }catch(e){}
       return;
     }
-    var store = srvSessionStore();
-    var other = store===localStorage ? sessionStorage : localStorage;
-    store.setItem(SRV_SESSION_KEY, JSON.stringify(data));
-    try{ other.removeItem(SRV_SESSION_KEY); }catch(e){}
+    var persistent=!!srvStayLoggedIn(), raw=JSON.stringify(data);
+    try{ (persistent?localStorage:sessionStorage).setItem(SRV_SESSION_KEY,raw); }
+    catch(err){if(!persistent)return; sessionStorage.setItem(SRV_SESSION_KEY,raw); return;}
+    try{(persistent?sessionStorage:localStorage).removeItem(SRV_SESSION_KEY);}catch(err){}
   }catch(e){}
 }
 function srvLoadSession(){
-  try{ var v = JSON.parse(localStorage.getItem(SRV_SESSION_KEY) || "null"); if (v && typeof v==="object") return v; }catch(e){}
-  try{ var s = JSON.parse(sessionStorage.getItem(SRV_SESSION_KEY) || "null"); return s && typeof s==="object" ? s : null; }catch(e){ return null; }
+  var best=null;
+  for(var i=0;i<2;i++)try{
+    var v=JSON.parse((i?sessionStorage:localStorage).getItem(SRV_SESSION_KEY));
+    if(!v||Array.isArray(v)||!(typeof v.token==='string'&&v.token||typeof v.code==='string'&&v.code))continue;
+    if(!best||(+v.updatedAt||0)>(+best.updatedAt||0))best=v;
+  }catch(e){}
+  return best;
 }
 function srvSetStatus(txt, cls){
   SRV.statusText = txt;
@@ -14011,10 +14030,22 @@ function srvConnect(onReady){
     if (token) hello.playerToken = token;
     try{ sock.send(JSON.stringify(hello)); }catch(e){}
   };
+  var lastFrame24=null, retry24=0;
   sock.onmessage = function(ev){
     if (SRV.ws!==sock) return;
     var msg; try{ msg = JSON.parse(ev.data); }catch(e){ return; }
+    if (!msg || typeof msg.type!=='string') return;
+    if(msg.type==='state'){
+      if((msg.board!=null && (!Array.isArray(msg.board)||msg.board.length!==64)) || (msg.moveLog!=null && (!Array.isArray(msg.moveLog)||msg.moveLog.some(e=>!e)))){
+        lastFrame24=null;
+        if(Date.now()>=retry24){retry24=Date.now()+2500;srvSendRaw({type:'getState'});}
+        return;
+      }
+      if(!SRV.pendingAction && lastFrame24===ev.data && Date.now()-sock.lastTime24<150) return;
+    }
+    lastFrame24=null;
     srvOnMessage(msg);
+    if(msg.type==='state' && !SRV.pendingAction){lastFrame24=ev.data;sock.lastTime24=Date.now();}
   };
   sock.onclose = function(){
     if (SRV.ws!==sock) return;
@@ -17148,19 +17179,26 @@ function openPreview(itemId){
     if (it.assets){ d.style.background = it.assets.bg || ""; d.style.borderColor = it.assets.border || ""; }
     vp.appendChild(d);
     paintDie(d, 5);
+    var busy=false, started=false;
+    d.tabIndex=0;
     var rollIt = function(){
+      if(busy || !d.isConnected)return;
+      started=true;
+      if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){paintDie(d,1+Math.floor(Math.random()*6));skinRollSound(it);return;}
+      busy=true;
       d.classList.remove("rolling"); void d.offsetWidth; d.classList.add("rolling");
       var ticks = 0;
-      var iv = setInterval(function(){
+      var iv = setInterval(function(){if(!d.isConnected){clearInterval(iv);busy=false;return;}
         paintDie(d, 1 + Math.floor(Math.random()*6)); sfxDiceTick(); KDHaptics.tap();
-        if (++ticks >= 6){ clearInterval(iv); paintDie(d, 1 + Math.floor(Math.random()*6)); skinRollSound(it); sparkleBurst(vp, it.assets && it.assets.particle); }
+        if (++ticks >= 6){busy=false; clearInterval(iv); paintDie(d, 1 + Math.floor(Math.random()*6)); skinRollSound(it); sparkleBurst(vp, it.assets && it.assets.particle); }
       }, 70);
     };
     d.addEventListener("click", rollIt);
-    setTimeout(rollIt, 250);
+    d.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();if(!e.repeat)rollIt();}});
+    setTimeout(function(){if(!started)rollIt();},250);
   } else if (it.category==="board_arena" || it.category==="piece_theme"){
     var holder = document.createElement("div"); holder.innerHTML = miniBoardHTML(it);
-    vp.appendChild(holder.firstChild);
+    var mini=holder.firstChild;vp.appendChild(mini);if(it.category==="piece_theme" && mini.animate && !matchMedia("(prefers-reduced-motion: reduce)").matches)mini.animate([{opacity:.4},{opacity:1}],280);
   } else if (it.category==="emote"){
     if (it.assets && it.assets.emotes){
       var pe = document.createElement("div"); pe.className = "pack-emotes";
@@ -18354,21 +18392,25 @@ function trnRenderDetail(){
   h += '</div>';
   /* bracket */
   if (msg.matches && msg.matches.length){
-    var byRound = {}, order = [];
+    var byRound = Object.create(null), order = [];
     msg.matches.forEach(function(m){
       var key = (m.roundIndex!=null ? m.roundIndex : 0);
       if (!byRound[key]){ byRound[key] = { round: m.round, matches: [] }; order.push(key); }
       byRound[key].matches.push(m);
     });
     order.sort(function(a,b){ return a-b; });
-    h += '<div class="trn-block"><h4>Bracket</h4><div class="trn-bracket">';
+    h += '<div class="trn-block"><h4>Bracket</h4><div class="trn-bracket" tabindex="0" role="region" aria-label="Tournament rounds">';
     order.forEach(function(k){
       var col = byRound[k];
-      h += '<div class="trn-roundcol"><h5>' + escHtml(trnRoundWord(col.round)) + '</h5>' + col.matches.map(trnMatchHtml).join("") + '</div>';
+      h += '<div class="trn-roundcol"><h5>' + escHtml(trnRoundWord(col.round)) + ' · ' + col.matches.filter(function(x){return ['finalized','bye','no_show'].includes(x.state)}).length + '/' + col.matches.length + ' resolved</h5>' + col.matches.map(trnMatchHtml).join("") + '</div>';
     });
     h += '</div></div>';
   }
+  var oldGrid=body.querySelector('.trn-bracket'), offset=0;
+  if(oldGrid && oldGrid.dataset.tid===String(t.id)) offset=oldGrid.scrollLeft;
   body.innerHTML = h;
+  var grid=body.querySelector('.trn-bracket');
+  if(grid){grid.dataset.tid=String(t.id);grid.scrollLeft=offset;}
   trnTick();
 }
 function trnOnDetail(msg){
@@ -19051,6 +19093,13 @@ function lbIsBlocked(username){
   for (var i=0;i<LB.blocked.length;i++) if (lbSameName(LB.blocked[i], username)) return true;
   return false;
 }
+function kdSeason29(start,end,now){
+ if(!start||!end)return null;
+ var a=+new Date(start),b=+new Date(end);
+ if(!(b>a))return null;
+ var left=now<a?a-now:b-now;
+ return [Math.min(100,Math.max(0,100*(now-a)/(b-a))),now>=b?'Season ended':(now<a?'Starts in ':'Ends in ')+(left>=86400000?Math.floor(left/86400000)+'d '+Math.floor(left%86400000/3600000)+'h':left>=3600000?Math.floor(left/3600000)+'h '+Math.floor(left%3600000/60000)+'m':Math.ceil(left/60000)+'m')];
+}
 function lbFmtDate(iso){
   try{ var d = new Date(iso); if (isNaN(d.getTime())) return ""; return d.toLocaleDateString("en-US", { month:"short", day:"numeric", year:"numeric" }); }catch(e){ return ""; }
 }
@@ -19096,6 +19145,11 @@ function lbSyncChrome(){
     if (LB.board==="season" && LB.data && LB.data.season){
       var a = lbFmtDate(LB.data.season.startsAt), b = lbFmtDate(LB.data.season.endsAt);
       sl.textContent = "Season: " + a + (b ? " – " + b : "");
+      var phase29=kdSeason29(LB.data.season.startsAt,LB.data.season.endsAt,Date.now());
+      if(phase29){
+        sl.appendChild(document.createTextNode(' · '+phase29[1]));
+        var bar29=document.createElement('progress');bar29.max=100;bar29.value=phase29[0];bar29.setAttribute('aria-label','Season time elapsed');bar29.style.cssText='display:block;width:100%;height:7px;margin-top:6px;accent-color:#daa94f';sl.appendChild(bar29);
+      }
       sl.style.display = "";
     } else sl.style.display = "none";
   }
@@ -19801,18 +19855,19 @@ function specPostBars(s){
 }
 function specRenderChrome(){
   var cnt = document.getElementById("specCount");
-  if (cnt) cnt.textContent = SPEC.count + (SPEC.count===1 ? " watching" : " watching");
+  if(cnt) cnt.textContent = SPEC.lost ? "Offline" : Number.isSafeInteger(SPEC.count) && SPEC.count>=0 ? SPEC.count + (SPEC.count===1 ? " viewer":" viewers") : "Spectating";
   var turn = document.getElementById("specTurn");
   if (turn){
     var s = SPEC.lastState;
-    if (SPEC.lost) turn.textContent = "";
+    turn.setAttribute("role","status");
+    if (SPEC.lost) turn.textContent = "Connection lost · last position";
     else if (!s) turn.textContent = "Joining…";
     else if (s.phase==="finished") turn.textContent = "Game over";
     else if (s.phase==="waiting") turn.textContent = "Waiting to start";
     else turn.textContent = playerName(s.turn) + " (" + colourWord(s.turn) + ") to move";
   }
   var ck = document.getElementById("specClocks");
-  if (ck) ck.textContent = SPEC.lastState ? specClockText(SPEC.lastState) : "";
+  if (ck) ck.textContent = !SPEC.lost && SPEC.lastState ? specClockText(SPEC.lastState) : "";
   var lost = document.getElementById("specLost");
   if (lost) lost.style.display = SPEC.lost ? "" : "none";
 }
@@ -21034,14 +21089,23 @@ function nxRenderModes(){
   var grid = nxEl("nxModeGrid");
   if (!grid) return;
   grid.innerHTML = "";
-  (NX_MODES[NX.category] || []).forEach(function(m){
+  const modes=NX_MODES[NX.category] || [];
+  const groups=NX.category==='arcade'?[['Board objectives',['hill','shrink']],['Army variants',['double','horde','random']],['Special dice & revival',['chaos','zombie']],['More variants',null]]:[['',null]];
+  const seen=new Set();
+  for(const [title,ids] of groups){
+    const items=modes.filter(m=>!seen.has(m)&&(!ids||ids.includes(m.id)));
+    if(!items.length)continue;
+    if(title){const h=document.createElement('h3');h.style.cssText='grid-column:1/-1;margin:6px 0 0;color:var(--gold-bright);font-size:14px;text-align:left';h.textContent=title;grid.appendChild(h)}
+    items.forEach(function(m){seen.add(m);
     var b = document.createElement("button");
+    b.setAttribute('aria-pressed',String(m.id===NX.modeId));
     b.type = "button";
     b.className = "nx-mode" + (m.id === NX.modeId ? " on" : "") + (m.play === "soon" ? " soon" : "");
     b.innerHTML = '<span class="nx-mode-ic" aria-hidden="true">' + m.icon + '</span><span class="nx-mode-main"><span class="nx-mode-name">' + escHtml(m.name) + '</span><span class="nx-mode-desc">' + escHtml(m.desc) + '</span></span>' + (m.play === "soon" ? '<span class="nx-soon-tag">SOON</span>' : "");
     b.addEventListener("click", function(){ nxSelectMode(m, true); });
     grid.appendChild(b);
   });
+}
 }
 function nxTimerLabel(){
   var m = nxModeObj();
@@ -21068,19 +21132,20 @@ function nxNamesLine(){
 function nxRenderSummary(){
   var m = nxModeObj();
   var sm = nxEl("nxSumMode");
-  if (sm && m) sm.innerHTML = "Mode: <b>" + escHtml(m.name) + "</b> · " + escHtml(NX_OPP_LABEL[NX.opponent] || "");
-  var st = nxEl("nxSumTimer"); if (st) st.textContent = nxTimerLabel();
+  if (sm && m) sm.innerHTML = "<b>" + escHtml(m.name) + "</b> · " + escHtml(NX_OPP_LABEL[NX.opponent] || "");
+  var st = nxEl("nxSumTimer"); if (st) st.textContent = m && m.play === "custom" ? "Choose rules in setup" : m && m.play === "gauntlet" ? "See tournament rules" : nxTimerLabel();
   var ss = nxEl("nxSumStake"); if (ss) ss.textContent = (m && m.play === "alliance") ? "Casual team play" : nxStakeLabel();
   var sn = nxEl("nxSumNames"); if (sn) sn.textContent = nxNamesLine();
   var btn = nxEl("nxStartBtn");
   if (btn && m){
+    btn.setAttribute("aria-describedby", "nxSumMode nxSumTimer nxSumNames");
     if (m.play === "soon"){ btn.disabled = true; btn.textContent = "COMING SOON"; }
     else if (m.play === "alliance"){ btn.disabled = false; btn.textContent = "🤝 PLAY 2V2"; }
     else if (m.play === "gauntlet"){ btn.disabled = false; btn.textContent = "🏆 OPEN TOURNAMENTS"; }
     else if (m.play === "custom"){ btn.disabled = false; btn.textContent = "OPEN SETUP"; }
     else if (m.play === "comp"){ btn.disabled = false; btn.textContent = "⚔ FIND MATCH"; }
     else if (m.play === "shuffle"){ btn.disabled = false; btn.textContent = "♞ FIND SHUFFLE MATCH"; }
-    else { btn.disabled = false; btn.textContent = "⚔ START MATCH"; }
+    else { btn.disabled = false; btn.textContent = NX.opponent === "ai" ? "PLAY VS COMPUTER" : NX.opponent === "local" ? "START LOCAL MATCH" : "⚔ START MATCH"; }
   }
 }
 function nxSelectCategory(cat){
@@ -26229,7 +26294,7 @@ function campShowSplash(rung){
 
 /* ---------------- match lifecycle ---------------- */
 function campDeactivate(){
-  KD_CAMP.session++; KD_CAMP.active = false; KD_CAMP.personaName = null; KD_CAMP.bossChance = null; if(typeof G!=="undefined")G.campaignStyle=null;
+  KD_CAMP.session++; KD_CAMP.active = false; window.dispatchEvent(new Event("kdCampaignActivity")); KD_CAMP.personaName = null; KD_CAMP.bossChance = null; if(typeof G!=="undefined")G.campaignStyle=null;
   window.KD_CAMP_CHANCE = null; campRestoreBudget();
   if (campEls.intro) campEls.intro.classList.remove("on");
   if (campEls.result) campEls.result.classList.remove("on");
@@ -26243,7 +26308,7 @@ function campStartMatch(rung){
   if (campEls.result) campEls.result.classList.remove("on");
   if (campEls.splash) campEls.splash.classList.remove("on");
   CAMP_SAVE.att[rung] = (CAMP_SAVE.att[rung] || 0) + 1; campSave();
-  KD_CAMP.active = true; KD_CAMP.rung = rung; KD_CAMP.personaName = p.name;
+  KD_CAMP.active = true; window.dispatchEvent(new Event("kdCampaignActivity")); KD_CAMP.rung = rung; KD_CAMP.personaName = p.name;
   KD_CAMP.bossChance = p.bchance || null;
   KD_CAMP.t = { counts:null, moveAt:0, moves:0, rollKey:"", usedSeen:{}, checkW:false, checkB:false,
     matState:"even", kingChecked:false, clockStage:0, lastLineAt:0, lastLineMove:-2, pools:{}, over:false, budgetRound:-1 };
@@ -27779,17 +27844,23 @@ function render(){
                         '<button class="kdf-btn small ghost" type="button" data-kdf-cancel="' + esc(c.username) + '">Cancel</button>');
     });
   }
-  h += '<div class="kdf-sec">Friends · ' + state.friends.length + '</div>';
-  if (!state.friends.length) h += '<p class="kdf-empty">No friends yet — add one by username above.</p>';
-  state.friends.forEach(function(c){
+  var roster=state.friends.slice().sort((a,b)=>Number(!!b.online)-Number(!!a.online)||a.username.localeCompare(b.username));
+  h += '<div class="kdf-sec">Friends · '+roster.filter(c=>c.online).length+' online / '+roster.length+' total</div>';
+  if(!roster.length) h+='<p class="kdf-empty">No friends yet — add one by username above.</p>';
+  else h+='<div class="kdf-addrow"><input type="search" id="kdFind30" aria-label="Search friends" placeholder="Search friends"></div><p hidden id="kdNone30" role="status">No matching friends</p>';
+  roster.forEach(function(c){
     var confirming = !!confirmRemove[c.username];
     h += friendRow(c, '<button class="kdf-btn small" type="button" data-kdf-compare="' + esc(c.username) + '">Compare</button>' +
       (confirming
         ? '<button class="kdf-btn small danger" type="button" data-kdf-remove="' + esc(c.username) + '">Remove?</button>'
         : '<button class="kdf-btn small ghost" type="button" data-kdf-askremove="' + esc(c.username) + '" aria-label="Remove friend">✕</button>'));
   });
+  var old=$('kdFind30'), query=old?old.value:'', active=old&&old===document.activeElement;
   body.innerHTML = h;
   wire(body);
+  var search=$('kdFind30');
+  if(search){search.value=query; if(active)search.focus(); search.oninput=function(){var n=0;body.querySelectorAll('[data-kdf-compare]').forEach(function(btn){var ok=btn.dataset.kdfCompare.toLowerCase().includes(search.value.trim().toLowerCase());btn.closest('.kdf-row').style.display=ok?'':'none';if(ok)n++});$('kdNone30').hidden=n>0};search.oninput()}
+
 }
 function statRow(label, a, b, winA, winB){
   return '<div class="kdf-stat"><b class="' + (winA ? 'win' : '') + '">' + a + '</b><span>' + label + '</span><b class="' + (winB ? 'win' : '') + '">' + b + '</b></div>';
@@ -29061,7 +29132,7 @@ try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&typeof s==='obje
 function saveProg(){try{localStorage.setItem(KEY,JSON.stringify(prog));}catch(_){}}
 function ymd(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 function todayStr(){return ymd(new Date());}
-function todayIndex(){const n=new Date();const start=new Date(n.getFullYear(),0,0);return Math.floor((n-start)/864e5)%PUZZLES.length;}
+function todayIndex(){const n=new Date();return ((Date.UTC(n.getFullYear(),n.getMonth(),n.getDate())-Date.UTC(n.getFullYear(),0,0))/864e5)%PUZZLES.length;}
 function effStreak(){if(!prog.lastSolved)return 0;const t=todayStr();if(prog.lastSolved===t)return prog.streak;const y=new Date();y.setDate(y.getDate()-1);return prog.lastSolved===ymd(y)?prog.streak:0;}
 function solvedToday(){return prog.lastSolved===todayStr();}
 function pack(pos){const b=Array.from({length:8},()=>Array(8).fill(null));for(const [sq,p] of Object.entries(pos)){const i=idx(sq);b[i>>3][i%8]={t:p.toLowerCase(),c:p===p.toUpperCase()?'w':'b'};}return {board:b,turn:'w',castling:{wK:false,wQ:false,bK:false,bQ:false},ep:null};}
@@ -29090,11 +29161,11 @@ function btn(txt,fn){const b=E('button','',txt);b.type='button';b.onclick=fn;ret
 function reset(){st=pack(cur.pos);used=new Set();active=0;selected=-1;done='';log=[];undoStack=[];showSol=false;msg=solvedToday()?'Already solved today \u2014 replaying for fun. Capture the black king with these three dice.':'Capture the black king this turn \u2014 three dice, any order.';render();}
 function curMoves(){return (active<0||used.has(active)||done)?[]:legalFor(st,cur.dice[active]);}
 function anyMovesLeft(){return cur.dice.some((f,j)=>!used.has(j)&&legalFor(st,f).length>0);}
-function recordSolve(){const t=todayStr();if(prog.lastSolved===t)return;const y=new Date();y.setDate(y.getDate()-1);prog.streak=(prog.lastSolved===ymd(y))?(prog.streak||0)+1:1;prog.totalSolved=(prog.totalSolved||0)+1;prog.lastSolved=t;saveProg();}
+function recordSolve(){const t=todayStr();if(prog.lastSolved===t)return;const y=new Date();y.setDate(y.getDate()-1);prog.streak=(prog.lastSolved===ymd(y))?(prog.streak||0)+1:1;prog.totalSolved=(prog.totalSolved||0)+1;prog.best=Math.max(prog.best||0,prog.streak);prog.lastSolved=t;saveProg();}
 function click(i){if(done)return;const p=st.board[i>>3][i%8];const ms=curMoves();const m=ms.find(x=>x.fr*8+x.fc===selected&&x.tr*8+x.tc===i);
  if(m){undoStack.push({st:JSON.parse(JSON.stringify(st)),used:[...used],active,log:log.slice()});applyOnBoard(st.board,m);used.add(active);log.push(coord(selected)+'\u2192'+coord(i));selected=-1;
   if(m.capture==='k'&&!findKing(st.board,'b')){done='win';recordSolve();msg='Solved in '+log.length+(log.length===1?' move':' moves')+'! \uD83D\uDD25 Streak '+effStreak()+' \u00B7 '+prog.totalSolved+' solved all-time.';refreshBadge();}
-  else{const nx=cur.dice.findIndex((_,j)=>!used.has(j));active=nx;if(nx<0||!anyMovesLeft()){done='fail';failedAttempts++;msg='Not this time \u2014 try again.';}else msg='Move recorded. Choose the next die.';}
+  else{const nx=cur.dice.findIndex((f,j)=>!used.has(j)&&legalFor(st,f).length);active=nx;if(nx<0||!anyMovesLeft()){done='fail';failedAttempts++;msg='Not this time \u2014 try again.';}else msg='Move recorded. Choose the next die.';}
   render();return;}
  if(p&&p.c==='w'&&ms.some(x=>x.fr*8+x.fc===i)){selected=i;msg='Choose a highlighted destination.';}
  else{selected=-1;msg='That move is not available for the selected die.';}
@@ -29102,7 +29173,7 @@ function click(i){if(done)return;const p=st.board[i>>3][i%8];const ms=curMoves()
 function render(){body.replaceChildren();
  const d=new Date();const dateLine=d.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});
  body.append(E('h3','',cur.name),E('small','',dateLine+' \u00B7 White to move \u00B7 '+cur.goal));
- const stats=E('div','kdd-stats');stats.append(E('span','',"\uD83D\uDD25 Streak: "+effStreak()),E('span','',"\u2713 Solved: "+prog.totalSolved),E('span','',solvedToday()?'\u2713 Today: solved':'\u25CB Today: unsolved'));body.append(stats);
+ const stats=E('div','kdd-stats');stats.append(E('span','',"\uD83D\uDD25 Streak: "+effStreak()),E('span','',"\u2713 Solved: "+prog.totalSolved),E('span','',solvedToday()?'\u2713 Today: solved':'\u25CB Today: unsolved'));stats.append(E('span','','Best streak: '+Math.max(prog.best||0,prog.streak||0)));body.append(stats);
  const dice=E('div','kdd-dice');dice.setAttribute('role','group');dice.setAttribute('aria-label','Puzzle dice');
  cur.dice.forEach((f,j)=>{const b=btn((used.has(j)?'\u2713 ':'')+f+' \u00B7 '+NAME_FOR[DIE_FOR[f]],()=>{active=j;selected=-1;msg='Select a '+NAME_FOR[DIE_FOR[f]].toLowerCase()+'.';render();});b.disabled=used.has(j)||!!done;b.setAttribute('aria-pressed',String(active===j&&!used.has(j)));b.setAttribute('aria-label','Die '+(j+1)+': '+NAME_FOR[DIE_FOR[f]]+(used.has(j)?', spent':''));dice.append(b);});
  body.append(dice);
@@ -29116,6 +29187,7 @@ function render(){body.replaceChildren();
  const actions=E('div','kdd-nav');
  const undo=btn('Undo move',()=>{const prev=undoStack.pop();if(!prev)return;st=prev.st;used=new Set(prev.used);active=prev.active;log=prev.log;selected=-1;done='';msg='Move undone. Try another sequence.';render();});undo.disabled=!undoStack.length||done==='win';
  actions.append(btn('Hint',()=>{msg=cur.hint;render();}),undo,btn('Retry',()=>reset()));
+ if(done==='win'){const result='Kings & Dice · '+todayStr()+' · '+cur.name+' | Solved in '+log.length+'/3 moves | Streak: '+effStreak();actions.prepend(btn('Share result',async()=>{try{if(navigator.share){await navigator.share({text:result});return;}await navigator.clipboard.writeText(result);status.textContent='Result copied.';}catch(err){if(err.name!=='AbortError')window.prompt('Copy your result',result);}}));}
  if(failedAttempts>0&&done!=='win'){const sol=btn('Show solution',()=>{showSol=true;render();});actions.append(sol);}
  body.append(actions,E('p','kdd-note','One new puzzle every day \u2014 everyone gets the same one. Puzzles are just for fun: they never touch your account, campaign or ranked games. Any legal winning line counts.'));
 }
@@ -30435,7 +30507,7 @@ body.kd-pure-on #kdrBtn{display:none!important}
      failure. The banner lives INSIDE #mainMenu, so it can never appear
      mid-match; a check that lands during a match simply waits on the menu.
      Presentation only — no game state is read or touched. */
-  var STAMP = 'v2026.12.18e';
+  var STAMP = 'v2026.12.18f';
   window.KD_BUILD_STAMP = STAMP;
   var lastCheck = 0, checking = false;
 
@@ -36416,6 +36488,8 @@ decorate(); setTimeout(decorate,400); setTimeout(decorate,1500);
         heal();
       }
     } else animatingSince = 0;
+    // 36C: defer to identity-aware recovery while installed.
+    if(window.KD_DESYNC_FIX && typeof window.KD_DESYNC_FIX.watchdog==='function'){pendingSince=0;return;}
     /* Stale pending action: server never answered (state/gameOver
        normally clears it via srvAcceptPending). */
     if (s.pendingAction){
@@ -37020,7 +37094,12 @@ function noteCampaignCheck(){
 window.KD_RULES_FIX.noteCampaignCheck = noteCampaignCheck;
 /* Belt and braces: poll far faster than campTick's 350ms and
    regardless of lastMove.at, so swap/Fate checks register. */
-setInterval(noteCampaignCheck, 100);
+let kdStarTimer=null;
+function syncStarTimer(){
+ if(window.KD_CAMP?.active){if(kdStarTimer===null)kdStarTimer=setInterval(noteCampaignCheck,100);}
+ else if(kdStarTimer!==null){clearInterval(kdStarTimer);kdStarTimer=null;}
+}
+window.addEventListener('kdCampaignActivity',syncStarTimer);syncStarTimer();
 if (typeof maybeTriggerFate === 'function'){
   var origFate = maybeTriggerFate;
   maybeTriggerFate = function(){
@@ -37551,8 +37630,7 @@ function gesture(){
   sweepMissing(true);
   enforceGates();
 }
-window.addEventListener('pointerdown', gesture);
-window.addEventListener('touchstart', gesture);
+window.addEventListener(window.PointerEvent ? 'pointerdown' : 'touchstart', gesture, {passive:true});
 document.addEventListener('visibilitychange', function(){ if (!document.hidden) sweepMissing(false); });
 document.addEventListener('click', function(e){
   var b = e.target && e.target.closest ? e.target.closest('[data-kdi-sound]') : null;
@@ -38474,7 +38552,7 @@ window.KD_AUDIO_FIX = {
     try {
       try { if (typeof clearTimers === "function") clearTimers(); } catch(e){}
       try { if (typeof closeModal === "function") closeModal(); } catch(e){}
-      try { if (window.KD_CAMP) { window.KD_CAMP.active = false; window.KD_CAMP.personaName = null; } } catch(e){}
+      try { if (window.KD_CAMP) { window.KD_CAMP.active = false; window.dispatchEvent(new Event("kdCampaignActivity")); window.KD_CAMP.personaName = null; } } catch(e){}
       try { if (window.KD_MP) { window.KD_MP.active = false; window.KD_MP.personaName = null; } } catch(e){}
       G.mode = snap.mode;
       G.variant = snap.variant;
@@ -38945,6 +39023,7 @@ window.KD_AUDIO_FIX = {
     } catch (e) {}
   }
 
+  function releaseSpotify(){active=false;if(frame){frame.remove();frame=null;}setExpanded(false);}
   /* While Spotify owns audio, the legacy radio/menu music must not
      restart itself (pointerdown unlock, musicSync on view change…).
      Picking a station clears the flag first (below), so the legacy
@@ -38959,6 +39038,7 @@ window.KD_AUDIO_FIX = {
   if (typeof radioSetStation === 'function') {
     var origSetStation = radioSetStation;
     radioSetStation = function () {
+      if(arguments[0] && arguments[0] !== 'off') releaseSpotify();
       active = false;
       return origSetStation.apply(this, arguments);
     };
@@ -39008,7 +39088,7 @@ window.KD_AUDIO_FIX = {
     if (!ID_RE.test(id)) return false;
     current = id;
     try { localStorage.setItem(KEY, id); } catch (e) {}
-    active = true;
+    window.KD_YTMINI?.releaseAudio?.(); active = true;
     pauseGameAudio();
     if (errBox) errBox.classList.remove('on');
     renderChips();
@@ -39027,7 +39107,7 @@ window.KD_AUDIO_FIX = {
     if (expanded) {
       /* First expand is the first Spotify request, and taking over
          audio here matches the note: expand = listen to Spotify. */
-      active = true;
+      window.KD_YTMINI?.releaseAudio?.(); active = true;
       pauseGameAudio();
       ensureFrame();
     }
@@ -39133,13 +39213,13 @@ window.KD_AUDIO_FIX = {
      top window with the iframe as activeElement. */
   window.addEventListener('blur', function () {
     if (frame && document.activeElement === frame) {
-      active = true;
+      window.KD_YTMINI?.releaseAudio?.(); active = true;
       pauseGameAudio();
     }
   });
 
   window.KD_SPOTIFY = {
-    parse: parsePlaylistId,
+    releaseAudio: releaseSpotify, parse: parsePlaylistId,
     select: select,
     expand: function () { setExpanded(true); },
     current: function () { return current; },
@@ -39658,6 +39738,7 @@ window.KD_AUDIO_FIX = {
   if (typeof radioSetStation === 'function') {
     var origSetStation = radioSetStation;
     radioSetStation = function () {
+      if (active && arguments[0] && arguments[0] !== "off") { pendingPlay = false; command("pauseVideo"); playing = false; syncButtons(); }
       active = false;
       return origSetStation.apply(this, arguments);
     };
@@ -39880,7 +39961,7 @@ window.KD_AUDIO_FIX = {
     try { localStorage.setItem(HIDDEN_KEY, '0'); } catch (e) {}
     wrap.classList.add('on');
     applySize();
-    active = true;
+    window.KD_SPOTIFY?.releaseAudio?.(); active = true;
     pauseGameAudio();
     syncButtons();
     return true;
@@ -40069,7 +40150,7 @@ window.KD_AUDIO_FIX = {
   /* Best-effort play detection + state sync from the embed. */
   window.addEventListener('blur', function () {
     if (frame && document.activeElement === frame) {
-      active = true;
+      window.KD_SPOTIFY?.releaseAudio?.(); active = true;
       pauseGameAudio();
     }
   });
@@ -40087,7 +40168,7 @@ window.KD_AUDIO_FIX = {
   });
 
   window.KD_YTMINI = {
-    parse: parseYouTube,
+    releaseAudio:function(){pendingPlay=false;if(active || playing) command("pauseVideo");active=false;playing=false;syncButtons();}, parse: parseYouTube,
     load: load,
     open: openPlayer,
     hide: hidePlayer,
@@ -40600,7 +40681,14 @@ window.KD_VOICE_UI={ask:askFlow,cancel:cancelAsk,sync:sync,state:function(){retu
     }, 120);
   });
   /* settle passes: match start churn (bars/chat/clocks appearing) */
-  setInterval(apply, 1000);
+  var desktopTick=null;
+  function syncDesktopTick(){
+    if(desktopTick!==null){clearInterval(desktopTick);desktopTick=null;}
+    if(!document.hidden && MQ.matches){desktopTick=setInterval(apply,1000);apply();}
+  }
+  document.addEventListener('visibilitychange',syncDesktopTick);
+  if(MQ.addEventListener) MQ.addEventListener('change',syncDesktopTick); else MQ.addListener(syncDesktopTick);
+  syncDesktopTick();
   window.kdDesktopApply = apply;
 })();
 </script>
@@ -41732,7 +41820,7 @@ try{
      Fix: picking any station (not Off) = hear it now, in menu and in
      match, persisted (kd-radio-live). Off / in-match Off toggle =
      silence + legacy menu track. Fresh devices keep legacy behaviour
-     until first pick. Splice script before </body>, AFTER
+     until first pick. Splice script before <style>#mainMenu{overflow-y:auto;scroll-padding-block:12px}@media(max-height:480px) and (orientation:landscape){#kdHub36{width:100%;grid-template-columns:repeat(auto-fit,minmax(88px,1fr))}}</style></body>, AFTER
      kd-hiphop-radio + kd-volume-mixer. Both builds, no new strings. -->
 <script id="kd-radio-fix">
 (function () {
@@ -41984,5 +42072,20 @@ body.playing .utilrow,body.playing #boardDock{backdrop-filter:none!important;-we
 .volrow .volval { font-variant-numeric:tabular-nums; min-width:4ch; text-align:right; }
 @media(pointer:coarse){.volrow input[type="range"]{min-height:36px;}}
 </style>
-</body>
+<script>(()=>{const key='kd.classic.resume.23b',b=document.createElement('button');let owned=false;
+b.textContent='Resume Classic match';b.style.cssText='position:fixed;bottom:max(14px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:99999;background:#152239;color:#ffe3a1;border:1px solid #d6aa57;border-radius:22px;padding:12px 20px;font-weight:bold;white-space:nowrap';b.hidden=true;document.body.append(b);
+function read(){try{let x=JSON.parse(localStorage.getItem(key));if(x?.s?.board?.length===8&&x.s.board.every(r=>Array.isArray(r)&&r.length===8)&&['ai','local'].includes(x.mode)&&['await-roll','await-move'].includes(x.phase)&&x.dice.length===x.used.length&&x.s.variant==='normal'&&!x.s.coins)return x}catch{}}
+function menu(){b.hidden=!!window.KD_RESUME?.load()||!(document.body.classList.contains('show-menu')&& !Array.from(document.body.classList).some(c=>c.startsWith('show-')&&c!=='show-menu')&&read())}
+new MutationObserver(menu).observe(document.body,{attributes:true,attributeFilter:['class']});menu();
+b.onclick=()=>{let x=read();if(!x||window.KD_RESUME?.load()||window.SRV?.active)return;clearTimers();closeModal();resetGameOnly();restore(x.s);G.mode=x.mode;G.timerSec=0;G.stake=G.pot=0;G.orientation=x.orientation;G.aiDifficulty=x.diff;G.dice=x.dice;G.diceUsed=x.used;G.phase=x.phase;G.turnLog=x.log;G.pendingEp=x.ep;G.specialsOn=x.s.specialsOn;G.aiPlan=null;syncVariantUI();syncModeUI();enterGameView();setStatus(G.phase==='await-roll'?'Roll when ready.':'Choose a remaining die.');if(window.KD_RESUME?.save()&&window.KD_RESUME.load()){try{localStorage.removeItem(key)}catch{}}};})();
+</script><script>(()=>{const p=document.getElementById('srvCreatePassword'),b=document.getElementById('srvCreateBtn');if(!p||!b)return;
+const out=document.createElement('div');out.setAttribute('role','status');out.style.cssText='color:#f4d598;font-size:13px;line-height:1.5;margin:6px 0;flex-basis:100%';b.parentElement.before(out);
+function refresh(){const t=Number(G.pendingTimerSec)||0;out.textContent=srvSupported()?[srvServerMode()==='hill'?'King of the Hill':'Normal',t?Math.floor(t/60)+':'+String(t%60).padStart(2,'0'):'Untimed','Host: White','Special dice on',p.value.trim()?'Password set':'No password'].join(' · '):'Use Friend (P2P) for '+pendingVariantLabel();}
+for(const e of ['click','input','change'])document.addEventListener(e,()=>requestAnimationFrame(refresh),true);window.addEventListener('pageshow',refresh);refresh();})();
+</script><script>(()=>{const q=id=>document.getElementById(id),a=q('crest34'),b=q('banner34'),n=q('profileName'),k='kd-local-crest34';function paint(){b.style.setProperty('--accent',['#ffdb85','#70e4cb','#d4baff'][a.selectedIndex]);q('name34').textContent=n.value.trim()||'Guest Player'}try{a.value=localStorage.getItem(k)||'Crown';if(a.selectedIndex<0)a.selectedIndex=0}catch{}a.onchange=()=>{paint();try{localStorage.setItem(k,a.value)}catch{}};n.addEventListener('input',paint);new MutationObserver(paint).observe(q('panelProfile'),{attributes:true});paint()})();</script><style>#mainMenu .menu-opts>.kd36off,#mainMenu .g-trirow #shopBtn{display:none!important}#mainMenu .menu-opts>.g-trirow:not(.kd36off){grid-template-columns:1fr 1fr!important}#kdHub36 button[aria-pressed=true]{background:#ffdf96;color:#132039}#kdHub36{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;width:min(100%,460px);margin:6px auto;flex:none}#kdHub36 button{background:#132039;color:#ffe3a2;border:1px solid #98794a;border-radius:9px;min-height:44px;font:bold 13px system-ui;padding:2px}#kdHub36 button:focus-visible{outline:2px solid #ffe298;outline-offset:1px}@media(hover:hover){#kdHub36 button:not([aria-pressed=true]):hover{background:#303853}}#kdHub36{grid-template-columns:repeat(3,minmax(0,1fr))}#kdHub36 button{min-width:0;overflow-wrap:anywhere;touch-action:manipulation}@media(max-width:360px){#kdHub36 button{font-size:12px}}</style><script>(()=>{const m=document.querySelector('#mainMenu .menu-opts');if(!m)return;const n=document.createElement('nav');n.id='kdHub36';n.setAttribute('aria-label','Game destinations');m.before(n);const row=m.querySelector('.g-trirow');if(!row)return;
+const daily=document.createElement('button');daily.type='button';daily.className='gbtn g-blue';daily.textContent='Daily Puzzle';daily.onclick=()=>window.KD_DAILY.open();
+if(window.KD_DAILY?.open&&!m.querySelector("#kdd-open"))m.insertBefore(daily,row);
+function show(section){for(const el of m.children){const visible=el===row?section==='Arcade':el===daily||['learnBtn','kdd-open','kdQsBtn','kdi25-open','kdi10-open'].includes(el.id)?section==='Challenges':(el.matches('.gbtn.g-blue,#kdf-open,#kd-discord-open')||el.hasAttribute('data-menu-mode'))?section==='Play':true;el.classList.toggle('kd36off',!visible)}for(const el of n.children)if(el.hasAttribute('aria-pressed'))el.setAttribute('aria-pressed',String(el.textContent===section))}
+for(const [label,target] of Object.entries({Play:null,Compete:'[data-nav="leaderboard"]',Arcade:null,Challenges:null,Collection:'#shopBtn',Profile:'[data-nav="profile"]'})){const btn=document.createElement('button');btn.type='button';btn.textContent=label;if(!target)btn.setAttribute('aria-pressed','false');btn.onclick=()=>target?document.querySelector(target)?.click():show(label);n.append(btn)}show('Play')})();
+</script><style>#mainMenu{overflow-y:auto;scroll-padding-block:12px}@media(max-height:480px) and (orientation:landscape){#kdHub36{width:100%;grid-template-columns:repeat(auto-fit,minmax(88px,1fr))}}</style></body>
 </html>
